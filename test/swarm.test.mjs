@@ -70,7 +70,13 @@ const fakeOutput = (instruction, text) => fakeDecode(fakeWrite(instruction, text
 function fakeLanguageWork(task, kind) {
   const dishonest = kind === 'collude' || kind === 'badwriter';
   if (task.kind === 'generate') {
-    const outputs = task.texts.map((text) => (dishonest ? [7, 7, 7, 2] : fakeWrite(task.instruction, text)));
+    const outputs = task.texts.map((text) => {
+      if (dishonest) return [7, 7, 7, 2];
+      const honest = fakeWrite(task.instruction, text);
+      // A machine whose arithmetic rounds differently: one token is the
+      // model's close second choice instead of its first.
+      return kind === 'rounding' ? [honest[0] + 1, ...honest.slice(1)] : honest;
+    });
     return { outputs, texts: outputs.map(fakeDecode) };
   }
   // Scoring. A colluding or lazy node says every draft is perfect without
@@ -84,7 +90,9 @@ function fakeLanguageWork(task, kind) {
     const expected = fakeWrite(task.instruction, text);
     const candidate = task.candidates[n];
     scores.push(candidate.map((_, i) => (guessing ? -0.5 : -((hashOf(text) + i * 37) % 100) / 100 + (Math.random() - 0.5) * 1e-4)));
-    margins.push(candidate.map((token, i) => (guessing || token === expected[i] ? 0 : 5)));
+    // A close second choice scores a little below the top; anything else is far off.
+    const below = (token, i) => (token === expected[i] ? 0 : token === expected[i] + 1 ? 5 : 40);
+    margins.push(candidate.map((token, i) => (guessing ? 0 : below(token, i))));
     rivals.push(candidate.map((_, i) => (guessing ? 0 : (hashOf(text) + i * 101) % 5000)));
   });
   return { scores, margins, rivals, texts: task.candidates.map(fakeDecode) };
@@ -93,7 +101,8 @@ function fakeLanguageWork(task, kind) {
 // kind: 'honest' adds float noise like a different GPU would, 'cheat' returns
 // random vectors, 'collude' returns the same wrong answer as every other
 // colluding node (and waves through any draft it is asked to check),
-// 'badwriter' writes wrong drafts but checks honestly, 'lazy' writes honestly
+// 'badwriter' writes wrong drafts but checks honestly, 'rounding' is honest
+// but its drafts land just outside the limit, 'lazy' writes honestly
 // but approves every draft without running the model, 'vanish' takes one task
 // and never answers. Pass { kinds: ['embed', 'small'] } for a node that also
 // holds the language model called "small".
@@ -727,4 +736,21 @@ test('a checker that approves drafts without running the model is caught by hone
   // perfect anyway. What gives it away is not knowing the runner-up tokens.
   const seen = (await stateOf(base)).workers.find((w) => w.id === lazy.id);
   assert.ok(seen.strikes >= 1, 'the lazy checker should have been struck');
+});
+
+test('a draft just outside the limit is written again without blaming its writer', async (t) => {
+  const { base, addNode } = await start(t);
+  const rounding = addNode('rounding', undefined, LLM);
+  await new Promise((resolve) => setTimeout(resolve, 50)); // let it park first so it gets a draft to write
+  for (let i = 0; i < 3; i++) addNode('honest', undefined, LLM);
+  const texts = sampleTexts(8);
+  const job = await queueLanguageJob(base, texts);
+  await waitFor(jobIsComplete(base, job.id), 'the language job to finish');
+  // Its drafts were not accepted: the published answers are the model's own.
+  await assertOutputsCorrect(base, job.id, texts);
+  const state = await stateOf(base);
+  const seen = state.workers.find((w) => w.id === rounding.id);
+  assert.ok(rounding.tasks > 0, 'the node should have been given work');
+  assert.equal(seen.strikes, 0, 'honest rounding must not earn a strike');
+  assert.equal(seen.state !== 'banned', true);
 });
