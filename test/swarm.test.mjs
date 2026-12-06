@@ -28,7 +28,7 @@ function fakeEmbed(text) {
 // Starts a coordinator for one test and shuts it and its nodes down afterwards,
 // whether the test passed or not.
 async function start(t, options = {}) {
-  const coordinator = createCoordinator({ pollMs: 150, chunkSize: 8, apiKey: '', ...options });
+  const coordinator = createCoordinator({ pollMs: 150, chunkSize: 8, apiKey: '', fee: 0, ...options });
   await new Promise((resolve) => coordinator.server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${coordinator.server.address().port}`;
   const nodes = [];
@@ -45,9 +45,45 @@ async function start(t, options = {}) {
   return { coordinator, base, addNode };
 }
 
+// A stand-in for a language model. What it "writes" for a text is fixed, the
+// way greedy decoding is, and scoring a draft tells whether each token is the
+// one the model would have written.
+const hashOf = (text) => {
+  let hash = 2166136261;
+  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
+  return hash >>> 0;
+};
+const fakeWrite = (instruction, text) => {
+  const hash = hashOf(`${instruction}|${text}`);
+  return [hash % 1000, (hash >>> 5) % 1000, (hash >>> 11) % 1000, 2];
+};
+const fakeDecode = (ids) => ids.join('-');
+const fakeOutput = (instruction, text) => fakeDecode(fakeWrite(instruction, text));
+
+function fakeLanguageWork(task, kind) {
+  const dishonest = kind === 'collude' || kind === 'badwriter';
+  if (task.kind === 'generate') {
+    const outputs = task.texts.map((text) => (dishonest ? [7, 7, 7, 2] : fakeWrite(task.instruction, text)));
+    return { outputs, texts: outputs.map(fakeDecode) };
+  }
+  // Scoring. A colluding node says every draft is perfect without looking.
+  const scores = [];
+  const margins = [];
+  task.texts.forEach((text, n) => {
+    const expected = fakeWrite(task.instruction, text);
+    const candidate = task.candidates[n];
+    scores.push(candidate.map((_, i) => (kind === 'collude' ? -0.5 : -((hashOf(text) + i * 37) % 100) / 100 + (Math.random() - 0.5) * 1e-4)));
+    margins.push(candidate.map((token, i) => (kind === 'collude' || token === expected[i] ? 0 : 5)));
+  });
+  return { scores, margins, texts: task.candidates.map(fakeDecode) };
+}
+
 // kind: 'honest' adds float noise like a different GPU would, 'cheat' returns
 // random vectors, 'collude' returns the same wrong answer as every other
-// colluding node, 'vanish' takes one task and never answers.
+// colluding node (and waves through any draft it is asked to check),
+// 'badwriter' writes wrong drafts but checks honestly, 'vanish' takes one task
+// and never answers. Pass { kinds: ['embed', 'generate'] } for a node that
+// also runs the language model.
 function simulateNode(base, kind, accountKey, extra = {}) {
   const node = { kind, stopped: false, id: null, tasks: 0 };
   node.done = (async () => {
@@ -56,7 +92,7 @@ function simulateNode(base, kind, accountKey, extra = {}) {
       body: JSON.stringify({ label: `sim ${kind}`, device: 'simulated', account: accountKey, ...extra }),
     }).then((r) => r.json());
     node.id = joined.nodeId;
-    const headers = { authorization: `Bearer ${joined.token}`, 'x-node-id': joined.nodeId };
+    const headers = { authorization: `Bearer ${joined.token}`, 'x-node-id': joined.nodeId, 'x-node-kinds': (extra.kinds ?? ['embed']).join(',') };
     while (!node.stopped) {
       const poll = await fetch(`${base}/api/nodes/poll`, { method: 'POST', headers });
       if (poll.status === 403) return; // banned
@@ -64,6 +100,14 @@ function simulateNode(base, kind, accountKey, extra = {}) {
       const task = await poll.json();
       node.tasks += 1;
       if (kind === 'vanish') return;
+      if (task.kind !== 'embed') {
+        await fetch(`${base}/api/tasks/${task.taskId}/result`, {
+          method: 'POST',
+          headers: { ...headers, 'content-type': 'application/json' },
+          body: JSON.stringify(fakeLanguageWork(task, kind)),
+        });
+        continue;
+      }
       const data = new Float32Array(task.texts.length * DIM);
       task.texts.forEach((text, index) => {
         const vector = fakeEmbed(kind === 'collude' ? `wrong ${text}` : text);
@@ -436,4 +480,162 @@ test('under strict pairing, two nodes at one address cannot verify each other', 
   addNode('honest', undefined, { trusted: true });
   await waitFor(async () => (await stateOf(base)).jobs[0].status === 'complete', 'the job to finish');
   await assertResultsCorrect(base, job.id, texts);
+});
+
+// ---- language-model jobs ----
+
+const LLM = { kinds: ['embed', 'generate'] };
+const INSTRUCTION = 'Summarise the text in one short sentence.';
+
+async function queueLanguageJob(base, texts, accountKey) {
+  const response = await fetch(`${base}/api/jobs`, {
+    method: 'POST',
+    headers: accountKey ? { 'x-account-key': accountKey } : {},
+    body: JSON.stringify({ kind: 'generate', instruction: INSTRUCTION, texts, public: true }),
+  });
+  assert.equal(response.status, 201);
+  return response.json();
+}
+
+const jobIsComplete = (base, id) => async () => (await fetch(`${base}/api/jobs/${id}`).then((r) => r.json())).status === 'complete';
+
+async function assertOutputsCorrect(base, jobId, texts) {
+  const outputs = await fetch(`${base}/api/jobs/${jobId}/result`).then((r) => r.json());
+  assert.deepEqual(outputs, texts.map((text) => fakeOutput(INSTRUCTION, text)));
+}
+
+test('one node writes, two others check, and the answer counts once the scores agree', async (t) => {
+  const { base, addNode } = await start(t);
+  const accounts = await Promise.all(['A', 'B', 'C'].map((name) => newAccount(base, name)));
+  for (const account of accounts) addNode('honest', account.key, LLM);
+  const embedOnly = addNode('honest');
+  const texts = sampleTexts(10);
+  const job = await queueLanguageJob(base, texts);
+  assert.equal(job.kind, 'generate');
+  assert.equal(job.tasks, 3); // 10 texts in chunks of 4
+  await waitFor(jobIsComplete(base, job.id), 'the language job to finish');
+  await assertOutputsCorrect(base, job.id, texts);
+
+  // Per text: 6 credits to the writer and 2 to each of two checkers.
+  const balances = await Promise.all(accounts.map((account) => accountOf(base, account.key)));
+  assert.equal(balances.reduce((sum, account) => sum + account.earned, 0), 10 * (6 + 2 * 2));
+
+  const state = await stateOf(base);
+  assert.equal(state.totals.strikes, 0);
+  assert.equal(state.workers.find((w) => w.id === embedOnly.id).done, 0, 'a node without the language model must not get language work');
+
+  const lines = (await fetch(`${base}/api/jobs/${job.id}/download`).then((r) => r.text())).trim().split('\n').map((line) => JSON.parse(line));
+  assert.deepEqual(lines[4], { text: texts[4], output: fakeOutput(INSTRUCTION, texts[4]) });
+});
+
+test('a draft the model would not have written is rejected and written again', async (t) => {
+  const { base, addNode } = await start(t);
+  const bad = addNode('badwriter', undefined, LLM);
+  await new Promise((resolve) => setTimeout(resolve, 50)); // let it park first so it gets a draft to write
+  for (let i = 0; i < 3; i++) addNode('honest', undefined, LLM);
+  const texts = sampleTexts(8);
+  const job = await queueLanguageJob(base, texts);
+  await waitFor(jobIsComplete(base, job.id), 'the language job to finish');
+  await assertOutputsCorrect(base, job.id, texts);
+  const seen = (await stateOf(base)).workers.find((w) => w.id === bad.id);
+  assert.ok(seen.strikes >= 1, 'the bad writer should have been struck');
+});
+
+test('a trusted node and a single volunteer are enough for language jobs', async (t) => {
+  const { base, addNode } = await start(t);
+  addNode('honest', undefined, { ...LLM, trusted: true });
+  addNode('honest', undefined, LLM);
+  const texts = sampleTexts(12);
+  const job = await queueLanguageJob(base, texts);
+  await waitFor(jobIsComplete(base, job.id), 'the language job to finish');
+  await assertOutputsCorrect(base, job.id, texts);
+});
+
+test('a ring that waves its own fake drafts through is undone by a trusted node', async (t) => {
+  const { base, addNode } = await start(t);
+  const accounts = await Promise.all(['X', 'Y', 'Z'].map((name) => newAccount(base, name)));
+  const ring = accounts.map((account) => addNode('collude', account.key, LLM));
+  const texts = sampleTexts(8);
+  const job = await queueLanguageJob(base, texts);
+  await waitFor(jobIsComplete(base, job.id), 'the ring to finish the job');
+  const fake = await fetch(`${base}/api/jobs/${job.id}/result`).then((r) => r.json());
+  assert.equal(fake[0], '7-7-7-2'); // the lie was accepted, and paid for
+  assert.ok((await accountOf(base, accounts[0].key)).earned > 0);
+
+  addNode('honest', undefined, { ...LLM, trusted: true });
+  await waitFor(async () => {
+    const state = await stateOf(base);
+    return state.totals.unchecked === 0 && state.jobs[0].status === 'complete' && state.totals.openTasks === 0;
+  }, 'the trusted node to redo the job');
+  await assertOutputsCorrect(base, job.id, texts);
+  const state = await stateOf(base);
+  for (const node of ring) assert.equal(state.workers.find((w) => w.id === node.id).state, 'banned');
+  for (const account of accounts) assert.ok((await accountOf(base, account.key)).balance <= 0);
+});
+
+// ---- making money: bought credits, the operator's fee, unlisted jobs ----
+
+test('bought credits pay for unlisted jobs and the operator keeps a fee', async (t) => {
+  const { base, addNode } = await start(t, { fee: 0.25 });
+  const buyer = await newAccount(base, 'Buyer');
+  const outsider = { 'x-forwarded-for': '203.0.113.9' };
+  const grant = (headers) =>
+    fetch(`${base}/api/accounts/grant`, { method: 'POST', headers, body: JSON.stringify({ account: buyer.id, credits: 100, note: 'test sale' }) });
+  assert.equal((await grant(outsider)).status, 403); // only the operator hands out credits
+  assert.equal((await grant({})).status, 200);
+  assert.equal((await accountOf(base, buyer.key)).purchasedBalance, 100);
+
+  const texts = sampleTexts(8);
+  const queued = await fetch(`${base}/api/jobs`, {
+    method: 'POST',
+    headers: { 'x-account-key': buyer.key },
+    body: JSON.stringify({ texts, unlisted: true, name: 'private work' }),
+  });
+  assert.equal(queued.status, 201);
+  const job = await queued.json();
+  assert.equal(job.cost, 20); // 8 texts x 2 nodes, plus the 25% fee
+  assert.equal(job.unlisted, true);
+  let state = await stateOf(base);
+  assert.deepEqual(state.treasury, { fees: 4, granted: 100 });
+  assert.equal(state.jobs.length, 0, 'an unlisted job must not be on the public board');
+  assert.equal((await fetch(`${base}/api/jobs/${job.id}`, { headers: outsider })).status, 404);
+  assert.equal((await fetch(`${base}/api/jobs/${job.id}`, { headers: { 'x-account-key': buyer.key } })).status, 200);
+
+  addNode('honest');
+  addNode('honest');
+  await waitFor(async () => (await fetch(`${base}/api/jobs/${job.id}`, { headers: { 'x-account-key': buyer.key } }).then((r) => r.json())).status === 'complete', 'the unlisted job to finish');
+  assert.equal((await fetch(`${base}/api/jobs/${job.id}/download`, { headers: outsider })).status, 404);
+  const mine = await fetch(`${base}/api/jobs/${job.id}/download`, { headers: { 'x-account-key': buyer.key } });
+  assert.equal(mine.status, 200);
+  assert.equal((await mine.text()).trim().split('\n').length, 8);
+  const after = await accountOf(base, buyer.key);
+  assert.equal(after.balance, 80);
+  assert.equal(after.purchasedBalance, 80);
+  const listed = await fetch(`${base}/api/accounts/me/jobs`, { headers: { 'x-account-key': buyer.key } }).then((r) => r.json());
+  assert.deepEqual(listed.map((j) => j.name), ['private work']);
+});
+
+test('earned credits cannot buy an unlisted job, and language jobs cost more', async (t) => {
+  const { base, addNode } = await start(t, { fee: 0.1 });
+  const donor = await newAccount(base, 'Donor');
+  addNode('honest', donor.key, LLM);
+  addNode('honest', undefined, LLM);
+  addNode('honest', undefined, LLM);
+  await runJob(base, sampleTexts(64)); // a free operator job: the donor earns 64
+  const headers = { 'x-account-key': donor.key };
+  const earned = (await accountOf(base, donor.key)).balance;
+  assert.ok(earned >= 32);
+
+  const unlisted = await fetch(`${base}/api/jobs`, { method: 'POST', headers, body: JSON.stringify({ texts: ['hi'], unlisted: true }) });
+  assert.equal(unlisted.status, 402);
+
+  const language = await fetch(`${base}/api/jobs`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ kind: 'generate', instruction: INSTRUCTION, texts: sampleTexts(2), public: true }),
+  });
+  assert.equal(language.status, 201);
+  assert.equal((await language.json()).cost, 22); // 2 texts x (6 + 2 x 2) credits, plus the 10% fee
+  const missing = await fetch(`${base}/api/jobs`, { method: 'POST', headers, body: JSON.stringify({ kind: 'generate', texts: ['hi'], public: true }) });
+  assert.equal(missing.status, 400); // no instruction
 });

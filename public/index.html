@@ -28,8 +28,8 @@
 
       <h1>Lend your GPU to open AI work</h1>
       <p class="lede">
-        While this tab is open, your graphics card computes text embeddings that anyone can download. You earn
-        credits for the work, and spend them to queue jobs of your own. Nothing to install.
+        While this tab is open, your graphics card does AI work for other people. You earn credits for it, and spend
+        them to put an open language model to work on your own texts. Nothing to install.
       </p>
 
       <button id="toggle">Start donating</button>
@@ -39,6 +39,16 @@
         <span id="status">Not running.</span>
       </div>
       <progress id="progress" max="100" value="0" hidden></progress>
+
+      <label class="check" style="margin-top: 20px">
+        <input id="llm" type="checkbox" />
+        <span>
+          Also run the language model <code id="llm-name">-</code>. It is a large one-time download (several GB) and
+          needs a capable GPU, and it earns far more: <span id="llm-earn">more credits per text</span>.
+        </span>
+      </label>
+      <p class="fine" id="llm-status" aria-live="polite"></p>
+      <progress id="llm-progress" max="100" value="0" hidden></progress>
 
       <h2>This tab</h2>
       <div class="stats">
@@ -66,6 +76,7 @@
               <button class="quiet" id="copy-key">Copy</button>
             </span>
           </label>
+          <p class="fine">Account id, safe to share and needed to buy credits: <code id="account-id">-</code></p>
           <p class="fine">
             <span id="lifetime"></span>
             <a href="/submit">Spend credits on a job</a>
@@ -84,13 +95,19 @@
       <h2>What you are agreeing to</h2>
       <ul class="fine">
         <li>Your browser downloads the model <code id="model">-</code> once (about 90 MB) and keeps it cached.</li>
-        <li>The coordinator sends short pieces of text. Your GPU turns each into a list of numbers and sends it back.</li>
+        <li>
+          The coordinator sends short pieces of text. Your GPU turns each into a list of numbers, or with the language
+          model writes a response to it or checks one that another node wrote, and sends that back.
+        </li>
         <li>Every result is checked against a second volunteer, so no single node is trusted, including yours.</li>
         <li>
           You earn 1 credit for each text your device embeds and another node confirms. Queuing a job costs
           <span id="price">2</span> credits per text, because that many nodes compute each one.
         </li>
-        <li>Everything is public. Anyone can read the texts in a job and download its results.</li>
+        <li>
+          Jobs are public by default: anyone can read their texts and download their results. Whatever a job's
+          setting, the texts in a task are visible to the node that runs it.
+        </li>
         <li>Expect your fans to spin up and your battery to drain faster while this runs.</li>
       </ul>
     </main>
