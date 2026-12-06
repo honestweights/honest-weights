@@ -144,6 +144,7 @@ Nobody marks their own work. The runner-up token is what stops a lazy checker: t
 | The M4 GPU itself | 0 | 0 | 100% | 40.4 | 8 of 8 |
 | The M4's CPU | 0.90 | 0.72 | 96.9% | 40.6 | 6 of 8 |
 | macOS, Apple M1 GPU (virtual) | 0.42 | 0.45 | 95.1% | 40.6 | 6 of 8 |
+| macOS, Apple M2 Pro GPU (virtual) | 1.46 | 1.54 | 94.7% | 40.5 | 6 of 8 |
 | Windows, AMD EPYC 7763 | 0.75 | 0.94 | 95.1% | 40.5 | 4 of 8 |
 | Linux, ARM | 1.32 | 1.42 | 94.7% | 40.8 | 4 of 8 |
 | Linux, AMD EPYC 9V45 | 1.75 | 1.84 | 94.7% | 40.7 | 5 of 8 |
@@ -231,7 +232,7 @@ Not yet tested:
 - **The top models need donors with big machines.** See "Which language models" above. Catalogue entries above 8B are untested.
 - **Installing a program is a bigger ask than opening a tab.** The native app is unsigned and runs from source.
 - **Language-model answers are short and one-shot.** Up to 256 tokens per text, one instruction per job, no conversation. Live chat needs a different design.
-- **The limits come from six machines and 225 tokens.** No NVIDIA or AMD graphics card and no Intel processor is among them. A machine that differs more would have its drafts rewritten, and beyond 10 would be struck. Each catalogue entry can carry its own limits for that reason.
+- **The limits come from seven machines and 225 tokens.** No NVIDIA or AMD graphics card and no Intel processor is among them. A machine that differs more would have its drafts rewritten, and beyond 10 would be struck. Each catalogue entry can carry its own limits for that reason.
 - **The browser model is heavy.** It is a 2.8 GB download and wants several GB of GPU memory. One copy ran well on a 16 GB Mac; two copies in one browser did not.
 - **One account per machine and coordinator** for the native app: every native node started on a machine shares its saved key.
 - **Collusion is only caught while someone trusted is checking.** Without a trusted node online, nodes that agree on a lie are believed and paid. Credits they already spent are not recovered: their balance just goes negative.
