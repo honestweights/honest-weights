@@ -66,6 +66,18 @@ node node.mjs --url http://localhost:8787
 - It is built on [node-llama-cpp](https://github.com/withcatai/node-llama-cpp). On Apple silicon, `--cpu` makes that library compile llama.cpp on first use, which needs Xcode's command-line tools.
 - To reach a coordinator that uses a mkcert certificate, set `NODE_EXTRA_CA_CERTS` to mkcert's `rootCA.pem`.
 
+### Does your machine agree with everyone else's?
+
+Nodes on different hardware only work together if their scores for the same text are close. This command measures that for your machine. It needs no coordinator:
+
+```bash
+cd native && npm install && node crosscheck.mjs
+```
+
+It downloads the 4B model (2.5 GB), re-scores a set of reference drafts recorded on an Apple M4's GPU (`native/crosscheck.json`), and prints how far your machine is from that reference, ending in a `RESULT` line. If your hardware is not in the table under "What has been tested", please open an issue with that line: every new GPU measured makes the limits safer for everyone. A free Google Colab notebook with a GPU is one way to try it on an NVIDIA card.
+
+The same check runs on GitHub's Linux, Windows and Mac machines from the "Cross-machine check" workflow.
+
 ### See cheats get caught
 
 | Open this | What it does | What happens |
@@ -119,21 +131,29 @@ Different hardware gives slightly different floating-point results, so results a
 Two honest machines can write different text, so agreement on the text itself would punish honest nodes. Instead:
 
 1. **One node writes.** It follows the instruction for each text with greedy decoding (always the model's most likely next token) and returns the token ids.
-2. **Two other nodes score the draft.** One pass of the model gives, for every token in the draft, how likely the model found it and how far it sat below the model's top choice. This costs a fraction of writing.
-3. **The scores are numbers**, so they are verified by agreement like embeddings are.
-4. **The draft is judged by the agreed scores.** If every token was the model's top choice, within a tolerance, the draft is accepted and the writer is paid. If not, the writer is struck and someone else writes it.
+2. **Two other nodes score the draft.** One pass of the model gives, for every token in the draft, how likely the model found it, how far it sat below the model's top choice, and which token the model would have picked instead (the runner-up). This costs a fraction of writing.
+3. **The checkers must agree with each other.** Their scores have to be close and they have to name the same runner-up for at least 80% of tokens.
+4. **The draft is judged by the agreed scores.** If every token was the model's top choice, within a limit, the draft is accepted and the writer is paid. If not, someone else writes it.
 
-The tolerance exists because honest machines differ slightly. Measured on one Apple M4:
+Nobody marks their own work. The runner-up token is what stops a lazy checker: the model is sure of most tokens, so "everything scored perfectly" is usually nearly right, but naming the runner-up out of 150,000 possibilities cannot be done without running the model.
 
-| | Honest draft, worst token | One token swapped |
-| --- | --- | --- |
-| Browser, Qwen3 4B, re-read on the same GPU | 0.16 below the top choice | 35 below |
-| Native, Qwen3 4B, re-read on the same GPU | 0 | 38 below |
-| Native, Qwen3 4B, written on GPU and re-read on CPU | 0.90 | not measured |
+**How far honest machines differ.** Drafts written by Qwen3 4B on an Apple M4's GPU were re-scored on other machines with `native/crosscheck.mjs`:
 
-The limits are 0.5 for the browser model and 2 for native ones. Within that limit a dishonest writer could swap in a token the model rated nearly as likely, which is a small amount of steering, not a different answer.
+| Machine | Worst honest token | Largest score gap | Same runner-up | One token swapped | Wrote the same text |
+| --- | --- | --- | --- | --- | --- |
+| The M4 GPU itself | 0 | 0 | 100% | 40.4 | 8 of 8 |
+| The M4's CPU | 0.90 | 0.72 | 96.9% | 40.6 | 6 of 8 |
+| macOS, Apple M1 GPU (virtual) | 0.42 | 0.45 | 95.1% | 40.6 | 6 of 8 |
+| macOS, Apple M2 Pro GPU (virtual) | 1.46 | 1.54 | 94.7% | 40.5 | 6 of 8 |
+| Windows, AMD EPYC 7763 | 0.75 | 0.94 | 95.1% | 40.5 | 4 of 8 |
+| Linux, ARM | 1.32 | 1.42 | 94.7% | 40.8 | 4 of 8 |
+| Linux, AMD EPYC 9V45 | 1.75 | 1.84 | 94.7% | 40.7 | 5 of 8 |
 
-Nobody marks their own work, and a lazy checker cannot guess the scores: they are real numbers that depend on running the model.
+The last column is why text is never compared: honest machines word about a third of the answers differently.
+
+The limits follow from this table. A draft is accepted if no token is more than 3 below the top choice. Between 3 and 10 it is written again and nobody is blamed, because that could still be honest rounding. Beyond 10 it counts against the writer. Two checkers agree if no score differs by more than 4. Within the limit of 3, a dishonest writer could swap in a token the model rated nearly as likely, which is a small amount of steering, not a different answer.
+
+The browser model uses the same limits, but it has only been measured against itself on one GPU (0.16 for an honest draft, 35 for a swapped token).
 
 ### Trusted nodes and known-answer checks
 
@@ -188,7 +208,7 @@ With no trusted node online the swarm still runs, on agreement alone, and the da
 
 ## What has been tested
 
-- `node --test` runs the coordinator over real HTTP with simulated nodes: 26 tests covering routing by model, model prices, "best available", honest nodes with float noise, cheats, colluding pairs and rings, a trusted node, a node that vanishes, malformed results, auth, language jobs (written, checked, rejected, rewritten), earned and purchased credits, the fee, unlisted jobs, strict pairing, and a restart with saved state.
+- `node --test` runs the coordinator over real HTTP with simulated nodes: 28 tests covering a lazy checker, a draft just outside the limit, routing by model, model prices, "best available", honest nodes with float noise, cheats, colluding pairs and rings, a trusted node, a node that vanishes, malformed results, auth, language jobs (written, checked, rejected, rewritten), earned and purchased credits, the fee, unlisted jobs, strict pairing, and a restart with saved state.
 - All real-node runs were on one Apple M4 Mac with 16 GB of memory, in an embedded Chromium browser.
 - **Embeddings:** a WebGPU tab and a CPU tab agreed on every task of several jobs, including one reached over HTTPS at the network address. A cheating tab was banned. Two colluding tabs got a fake job accepted; a trusted tab then re-checked it, banned both, took back their credits and replaced the results.
 - **Language jobs, default 4B model (Qwen3-4B):** one trusted tab wrote four accurate one-sentence summaries as a real job in 34 seconds. Separately, the same model scored its own two drafts in 1.7 seconds against 22.6 seconds to write them. The honest drafts scored at most 0.16 below the model's top choice; a draft with one token swapped scored 35.
@@ -198,10 +218,13 @@ With no trusted node online the swarm still runs, on agreement alone, and the da
 - **Native donor app, Qwen3 8B:** a single trusted node chose the 8B model by itself on this 16 GB Mac, verified the file's checksum, and completed an eight-passage "best available" job in 45 seconds with accurate summaries. Checking between two nodes was not run on the 8B model.
 - **Browser tabs after the catalogue change:** three tabs on a small model completed a language job in 4 seconds, and the submit page and job board showed models, prices and node counts correctly.
 
+- **Other machines:** the cross-check ran on GitHub's Linux (AMD and ARM), Windows and macOS machines. All four agreed with the reference within the limits (table above), and the donor app's installer and model downloader worked on Linux and Windows.
+
 Not yet tested:
 
 - The full write-and-check flow with two real nodes on the 4B model. Loading a second copy of it on this 16 GB Mac ended the test session, so it needs two machines.
-- Nodes on different machines, other GPU vendors, other browsers, or anything over the public internet.
+- NVIDIA and AMD graphics cards, and Intel processors. `native/crosscheck.mjs` exists so anyone with one can measure it.
+- A swarm with nodes on different machines talking to one coordinator, other browsers, or anything over the public internet.
 - Taking real payments.
 
 ## Limits you should know about
@@ -209,7 +232,7 @@ Not yet tested:
 - **The top models need donors with big machines.** See "Which language models" above. Catalogue entries above 8B are untested.
 - **Installing a program is a bigger ask than opening a tab.** The native app is unsigned and runs from source.
 - **Language-model answers are short and one-shot.** Up to 256 tokens per text, one instruction per job, no conversation. Live chat needs a different design.
-- **Score tolerances are measured on one machine**, over a small sample. Different GPU vendors may differ more than a GPU and a CPU on the same Mac did, and honest nodes would then be struck. Each catalogue entry carries its own tolerances for that reason.
+- **The limits come from seven machines and 225 tokens.** No NVIDIA or AMD graphics card and no Intel processor is among them. A machine that differs more would have its drafts rewritten, and beyond 10 would be struck. Each catalogue entry can carry its own limits for that reason.
 - **The browser model is heavy.** It is a 2.8 GB download and wants several GB of GPU memory. One copy ran well on a 16 GB Mac; two copies in one browser did not.
 - **One account per machine and coordinator** for the native app: every native node started on a machine shares its saved key.
 - **Collusion is only caught while someone trusted is checking.** Without a trusted node online, nodes that agree on a lie are believed and paid. Credits they already spent are not recovered: their balance just goes negative.
@@ -244,6 +267,7 @@ Not yet tested:
 | `submit.mjs` | Command-line client for operator jobs |
 | `grant.mjs` | Add purchased credits to an account |
 | `native/node.mjs`, `engine.mjs`, `models.mjs` | The native donor app: joins the swarm, runs the model, picks and fetches a model |
+| `native/crosscheck.mjs`, `crosscheck.json` | Measures how far a machine's scores are from the recorded reference |
 | `test/swarm.test.mjs` | Tests with simulated nodes |
 
 ## Licence

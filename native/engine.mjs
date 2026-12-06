@@ -62,15 +62,16 @@ export async function createEngine({ modelPath, promptTemplate, gpu = 'auto', co
     const input = all.slice(0, -1).map((token, index) => {
       const k = index - (prompt.length - 1);
       if (k < 0) return token;
-      // Ask for two raw scores at this position, the draft's token and the
-      // model's top choice, plus the total weight needed to turn a raw score
-      // into a probability. (`includeTop`, not `includeMax`: the latter does
+      // Ask for the raw scores of the draft's token and of the model's two
+      // top choices, plus the total weight needed to turn a raw score into a
+      // probability. (`includeTop`, not `includeMax`: the latter does
       // not return the top token.)
-      return [token, { generateNext: { logits: { filter: { tokens: [safe[k]], includeTop: 1 } }, totalLogitWeight: true } }];
+      return [token, { generateNext: { logits: { filter: { tokens: [safe[k]], includeTop: 2 } }, totalLogitWeight: true } }];
     });
     const output = await sequence.controlledEvaluate(input);
     const scores = [];
     const margins = [];
+    const rivals = [];
     candidate.forEach((_, k) => {
       const next = output[prompt.length - 1 + k]?.next;
       const logits = next?.logits;
@@ -78,17 +79,30 @@ export async function createEngine({ modelPath, promptTemplate, gpu = 'auto', co
       if (!valid[k] || own === undefined || !(next.totalLogitWeight > 0)) {
         scores.push(-IMPOSSIBLE);
         margins.push(IMPOSSIBLE);
+        rivals.push(-1);
         return;
       }
       let top = -Infinity;
-      for (const value of logits.values()) top = Math.max(top, value);
+      // The rival is the model's best choice other than the draft's token.
+      // Nobody can name it without running the model, so it shows a checker
+      // really did the work.
+      let rival = -1;
+      let rivalScore = -Infinity;
+      for (const [token, value] of logits) {
+        top = Math.max(top, value);
+        if (token !== safe[k] && value > rivalScore) {
+          rival = token;
+          rivalScore = value;
+        }
+      }
+      rivals.push(rival);
       // totalLogitWeight is the sum of exp(score - top) over the vocabulary,
       // so this is the token's log-probability. Unlike a raw score it does
       // not move if a backend shifts every score at a position by a constant.
       scores.push(Number((own - top - Math.log(next.totalLogitWeight)).toFixed(4)));
       margins.push(Number((top - own).toFixed(4)));
     });
-    return { scores, margins };
+    return { scores, margins, rivals };
   }
 
   return {
@@ -105,12 +119,14 @@ export async function createEngine({ modelPath, promptTemplate, gpu = 'auto', co
     async score({ texts, instruction, candidates }) {
       const scores = [];
       const margins = [];
+      const rivals = [];
       for (let i = 0; i < texts.length; i++) {
         const scored = await scoreOne(instruction, texts[i], candidates[i]);
         scores.push(scored.scores);
         margins.push(scored.margins);
+        rivals.push(scored.rivals);
       }
-      return { scores, margins, texts: candidates.map((candidate) => decode(candidate.filter((token) => token >= 0 && token < vocabulary))) };
+      return { scores, margins, rivals, texts: candidates.map((candidate) => decode(candidate.filter((token) => token >= 0 && token < vocabulary))) };
     },
 
     async dispose() {
