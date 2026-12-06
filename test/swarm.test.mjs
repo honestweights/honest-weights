@@ -73,22 +73,28 @@ function fakeLanguageWork(task, kind) {
     const outputs = task.texts.map((text) => (dishonest ? [7, 7, 7, 2] : fakeWrite(task.instruction, text)));
     return { outputs, texts: outputs.map(fakeDecode) };
   }
-  // Scoring. A colluding node says every draft is perfect without looking.
+  // Scoring. A colluding or lazy node says every draft is perfect without
+  // running the model, so it cannot know the runner-up tokens and has to
+  // make them up.
+  const guessing = kind === 'collude' || kind === 'lazy';
   const scores = [];
   const margins = [];
+  const rivals = [];
   task.texts.forEach((text, n) => {
     const expected = fakeWrite(task.instruction, text);
     const candidate = task.candidates[n];
-    scores.push(candidate.map((_, i) => (kind === 'collude' ? -0.5 : -((hashOf(text) + i * 37) % 100) / 100 + (Math.random() - 0.5) * 1e-4)));
-    margins.push(candidate.map((token, i) => (kind === 'collude' || token === expected[i] ? 0 : 5)));
+    scores.push(candidate.map((_, i) => (guessing ? -0.5 : -((hashOf(text) + i * 37) % 100) / 100 + (Math.random() - 0.5) * 1e-4)));
+    margins.push(candidate.map((token, i) => (guessing || token === expected[i] ? 0 : 5)));
+    rivals.push(candidate.map((_, i) => (guessing ? 0 : (hashOf(text) + i * 101) % 5000)));
   });
-  return { scores, margins, texts: task.candidates.map(fakeDecode) };
+  return { scores, margins, rivals, texts: task.candidates.map(fakeDecode) };
 }
 
 // kind: 'honest' adds float noise like a different GPU would, 'cheat' returns
 // random vectors, 'collude' returns the same wrong answer as every other
 // colluding node (and waves through any draft it is asked to check),
-// 'badwriter' writes wrong drafts but checks honestly, 'vanish' takes one task
+// 'badwriter' writes wrong drafts but checks honestly, 'lazy' writes honestly
+// but approves every draft without running the model, 'vanish' takes one task
 // and never answers. Pass { kinds: ['embed', 'small'] } for a node that also
 // holds the language model called "small".
 function simulateNode(base, kind, accountKey, extra = {}) {
@@ -706,4 +712,19 @@ test('a job that asks for the best model gets the largest one enough nodes can s
     body: JSON.stringify({ kind: 'generate', instruction: INSTRUCTION, texts: ['hi'], model: 'nope' }),
   });
   assert.equal(unknown.status, 400);
+});
+
+test('a checker that approves drafts without running the model is caught by honest ones', async (t) => {
+  const { base, addNode } = await start(t);
+  const lazy = addNode('lazy', undefined, LLM);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  for (let i = 0; i < 3; i++) addNode('honest', undefined, LLM);
+  const texts = sampleTexts(24);
+  const job = await queueLanguageJob(base, texts);
+  await waitFor(jobIsComplete(base, job.id), 'the language job to finish');
+  await assertOutputsCorrect(base, job.id, texts);
+  // Its made-up scores are within the limits, since most tokens score near
+  // perfect anyway. What gives it away is not knowing the runner-up tokens.
+  const seen = (await stateOf(base)).workers.find((w) => w.id === lazy.id);
+  assert.ok(seen.strikes >= 1, 'the lazy checker should have been struck');
 });

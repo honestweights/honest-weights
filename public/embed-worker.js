@@ -127,6 +127,7 @@ function halfToFloat(bits) {
 async function score({ id, texts, instruction, candidates }) {
   const scores = [];
   const margins = [];
+  const rivals = [];
   const decoded = [];
   for (let n = 0; n < texts.length; n++) {
     const inputs = promptFor(instruction, texts[n]);
@@ -140,24 +141,39 @@ async function score({ id, texts, instruction, candidates }) {
     const read = raw instanceof Uint16Array ? (i) => halfToFloat(raw[i]) : (i) => raw[i];
     const logprobs = [];
     const below = [];
+    const others = [];
     for (let position = promptIds.length; position < ids.length; position++) {
       const token = ids[position];
       const offset = (position - 1) * vocabulary; // the model's view just before this token
       let top = -Infinity;
-      for (let v = 0; v < vocabulary; v++) top = Math.max(top, read(offset + v));
+      // The rival is the model's best choice other than the draft's token.
+      // Nobody can name it without running the model, so it shows a checker
+      // really did the work.
+      let rival = -1;
+      let rivalScore = -Infinity;
+      for (let v = 0; v < vocabulary; v++) {
+        const value = read(offset + v);
+        if (value > top) top = value;
+        if (v !== token && value > rivalScore) {
+          rival = v;
+          rivalScore = value;
+        }
+      }
       let sum = 0;
       for (let v = 0; v < vocabulary; v++) sum += Math.exp(read(offset + v) - top);
       // A token id outside the vocabulary cannot be something the model wrote.
       const logit = token < vocabulary ? read(offset + token) : top - 1000;
       logprobs.push(Number((logit - top - Math.log(sum)).toFixed(5)));
       below.push(Number((top - logit).toFixed(5)));
+      others.push(token < vocabulary ? rival : -1);
     }
     logits.dispose?.();
     scores.push(logprobs);
     margins.push(below);
+    rivals.push(others);
     decoded.push(decode(candidates[n]));
   }
-  self.postMessage({ type: 'result', id, payload: { scores, margins, texts: decoded } });
+  self.postMessage({ type: 'result', id, payload: { scores, margins, rivals, texts: decoded } });
 }
 
 // ---- messages --------------------------------------------------------------

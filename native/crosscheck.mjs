@@ -70,6 +70,7 @@ if (has('record')) {
         written: drafts.texts,
         scores: scored.scores,
         margins: scored.margins,
+        rivals: scored.rivals,
       },
       null,
       1,
@@ -93,7 +94,22 @@ const scored = await engine.score({ texts, instruction, candidates: reference.dr
 const scoreSeconds = seconds(started);
 const flat = (lists) => lists.flat();
 const worstMargin = Math.max(...flat(scored.margins));
-const largestScoreGap = Math.max(...flat(scored.scores).map((score, i) => Math.abs(score - flat(reference.scores)[i])));
+const gaps = flat(scored.scores).map((score, i) => Math.abs(score - flat(reference.scores)[i]));
+const largestScoreGap = Math.max(...gaps);
+// Honest machines differ a lot on a few near-tie tokens and hardly at all on
+// the rest, so the average gap is far smaller than the largest one. A checker
+// that guessed its scores would be off everywhere.
+const averageScoreGap = gaps.reduce((sum, gap) => sum + gap, 0) / gaps.length;
+// The runner-up token at each position: how often does this machine name the
+// same one as the reference?
+const sameRival = flat(scored.rivals).filter((rival, i) => rival === flat(reference.rivals)[i]).length / gaps.length;
+const sorted = [...gaps].sort((a, b) => a - b);
+const typicalScoreGap = sorted[Math.floor(sorted.length / 2)];
+// What a lazy checker's best constant guess would score: the average distance
+// of the real scores from their own middle value.
+const real = flat(reference.scores).slice().sort((a, b) => a - b);
+const middle = real[Math.floor(real.length / 2)];
+const guessGap = real.reduce((sum, score) => sum + Math.abs(score - middle), 0) / real.length;
 const sameText = JSON.stringify(scored.texts) === JSON.stringify(reference.written);
 
 // 3. Write the answers here and see whether greedy decoding lands on the same tokens.
@@ -108,12 +124,20 @@ tampered[0][Math.min(3, tampered[0].length - 1)] += 1;
 const tamperedMargin = Math.max(...flat((await engine.score({ texts, instruction, candidates: tampered })).margins));
 
 const tokens = flat(reference.drafts).length;
-const withinTolerance = samePrompt && sameText && worstMargin <= model.marginTolerance && largestScoreGap <= model.scoreTolerance;
+const withinTolerance =
+  samePrompt &&
+  sameText &&
+  worstMargin <= model.marginTolerance &&
+  largestScoreGap <= model.scoreTolerance &&
+  sameRival >= model.rivalAgreement;
 say('');
 say(`Same prompt tokens:                      ${samePrompt ? 'yes' : 'NO'}`);
 say(`Same decoded text:                       ${sameText ? 'yes' : 'NO'}`);
 say(`Honest drafts, worst token (limit ${model.marginTolerance}):    ${worstMargin.toFixed(4)} below this machine's top choice`);
 say(`Score gap to the reference (limit ${model.scoreTolerance}):  ${largestScoreGap.toFixed(4)} at most, over ${tokens} tokens`);
+say(`Same runner-up token (at least ${Math.round(model.rivalAgreement * 100)}%):     ${(100 * sameRival).toFixed(1)}% of tokens`);
+say(`Average score gap:                       ${averageScoreGap.toFixed(4)} (half the tokens are within ${typicalScoreGap.toFixed(4)})`);
+say(`A checker guessing one number would get: ${guessGap.toFixed(4)} average gap`);
 say(`One token swapped:                       ${tamperedMargin.toFixed(2)} below the top choice`);
 say(`Drafts written identically here:         ${identicalDrafts} of ${texts.length}`);
 say(`Time: ${scoreSeconds} s to check ${texts.length} answers, ${writeSeconds} s to write them`);
@@ -127,6 +151,10 @@ const result = {
   sameText,
   worstMargin: Number(worstMargin.toFixed(4)),
   largestScoreGap: Number(largestScoreGap.toFixed(4)),
+  sameRival: Number(sameRival.toFixed(4)),
+  averageScoreGap: Number(averageScoreGap.toFixed(4)),
+  typicalScoreGap: Number(typicalScoreGap.toFixed(4)),
+  guessGap: Number(guessGap.toFixed(4)),
   tamperedMargin: Number(tamperedMargin.toFixed(2)),
   identicalDrafts: `${identicalDrafts}/${texts.length}`,
   checkSeconds: Number(scoreSeconds),
@@ -138,7 +166,7 @@ say(`RESULT ${JSON.stringify(result)}`);
 if (process.env.GITHUB_STEP_SUMMARY) {
   appendFileSync(
     process.env.GITHUB_STEP_SUMMARY,
-    `### ${machine}\n\n| | |\n| --- | --- |\n| Would agree with the reference | ${withinTolerance ? 'yes' : '**no**'} |\n| Honest drafts, worst token | ${result.worstMargin} (limit ${model.marginTolerance}) |\n| Score gap to the reference | ${result.largestScoreGap} (limit ${model.scoreTolerance}) |\n| One token swapped | ${result.tamperedMargin} |\n| Drafts written identically | ${result.identicalDrafts} |\n| Check / write time | ${scoreSeconds} s / ${writeSeconds} s |\n\n`,
+    `### ${machine}\n\n| | |\n| --- | --- |\n| Would agree with the reference | ${withinTolerance ? 'yes' : '**no**'} |\n| Honest drafts, worst token | ${result.worstMargin} (limit ${model.marginTolerance}) |\n| Score gap to the reference | ${result.largestScoreGap} at most (limit ${model.scoreTolerance}), ${result.averageScoreGap} on average |\n| Same runner-up token | ${(100 * result.sameRival).toFixed(1)}% (at least ${Math.round(model.rivalAgreement * 100)}%) |\n| One token swapped | ${result.tamperedMargin} |\n| Drafts written identically | ${result.identicalDrafts} |\n| Check / write time | ${scoreSeconds} s / ${writeSeconds} s |\n\n`,
   );
 }
 await engine.dispose();

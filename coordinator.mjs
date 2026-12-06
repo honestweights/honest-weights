@@ -467,6 +467,7 @@ export function createCoordinator(options = {}) {
           credits: model.credits,
           marginTolerance: model.marginTolerance,
           scoreTolerance: model.scoreTolerance,
+          rivalAgreement: model.rivalAgreement,
         });
       }
       // Unlisted jobs are the paid tier: only purchased credits buy them.
