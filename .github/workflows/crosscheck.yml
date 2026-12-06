@@ -1,0 +1,43 @@
+name: Cross-machine check
+
+# Runs the native donor app's cross-check on GitHub's own machines. They have
+# no graphics cards, but they are different computers from the one that
+# recorded the reference: other operating systems and processor families.
+# Each job re-scores the reference drafts and reports how far that machine is
+# from the reference, on the run's summary page. A job fails if its machine
+# would not agree with the reference at the catalogue's limits.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - native/**
+      - lib/catalogue.mjs
+      - .github/workflows/crosscheck.yml
+
+permissions:
+  contents: read
+
+jobs:
+  crosscheck:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, macos-latest]
+    name: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # The 2.5 GB model file. The donor app verifies its checksum either way.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.gpu-swarm/models
+          key: model-qwen3-4b-7485fe6f-${{ runner.os }}-${{ runner.arch }}
+      - run: npm ci
+        working-directory: native
+      - run: node crosscheck.mjs
+        working-directory: native

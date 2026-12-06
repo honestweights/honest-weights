@@ -66,6 +66,18 @@ node node.mjs --url http://localhost:8787
 - It is built on [node-llama-cpp](https://github.com/withcatai/node-llama-cpp). On Apple silicon, `--cpu` makes that library compile llama.cpp on first use, which needs Xcode's command-line tools.
 - To reach a coordinator that uses a mkcert certificate, set `NODE_EXTRA_CA_CERTS` to mkcert's `rootCA.pem`.
 
+### Does your machine agree with everyone else's?
+
+Nodes on different hardware only work together if their scores for the same text are close. This command measures that for your machine. It needs no coordinator:
+
+```bash
+cd native && npm install && node crosscheck.mjs
+```
+
+It downloads the 4B model (2.5 GB), re-scores a set of reference drafts recorded on an Apple M4's GPU (`native/crosscheck.json`), and prints how far your machine is from that reference, ending in a `RESULT` line. If your hardware is not in the table under "What has been tested", please open an issue with that line: every new GPU measured makes the limits safer for everyone. A free Google Colab notebook with a GPU is one way to try it on an NVIDIA card.
+
+The same check runs on GitHub's Linux, Windows and Mac machines from the "Cross-machine check" workflow.
+
 ### See cheats get caught
 
 | Open this | What it does | What happens |
@@ -244,6 +256,7 @@ Not yet tested:
 | `submit.mjs` | Command-line client for operator jobs |
 | `grant.mjs` | Add purchased credits to an account |
 | `native/node.mjs`, `engine.mjs`, `models.mjs` | The native donor app: joins the swarm, runs the model, picks and fetches a model |
+| `native/crosscheck.mjs`, `crosscheck.json` | Measures how far a machine's scores are from the recorded reference |
 | `test/swarm.test.mjs` | Tests with simulated nodes |
 
 ## Licence
