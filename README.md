@@ -1,36 +1,70 @@
 # gpu-swarm
 
-Donate your GPU by opening a browser tab. A volunteer swarm for batch AI jobs, where no node is trusted, every result is checked by a second one, and everything computed is public.
+**Lend us your GPU while you are away. Get AI when you are back.**
 
-This is a working prototype of the first, deliberately narrow version: **batch text embeddings**. Latency does not matter for batch work, and embeddings are easy to compare, which makes them the right place to start.
+Open a browser tab, or run the native donor app, and your graphics card does AI work for other people. You earn credits, and spend them to put an open language model to work on your own texts. No node is trusted: every result is checked by other nodes before it counts.
+
+This is a working prototype. It runs two kinds of batch job:
+
+- **Language-model jobs.** An open language model follows your instruction for every text: summarise, classify, label, extract, translate.
+- **Embedding jobs.** Each text becomes a vector for search or clustering.
 
 ## Why would anyone donate?
 
-Two reasons, both built in:
+- **You get AI back.** Idle GPU time earns credits. Credits buy language-model work on your own texts.
+- **The output is open by default.** Unless someone pays to keep a job unlisted, its texts and results are a public download.
 
-- **You get compute back.** A node earns 1 credit for every text it embeds that another node confirms. Queuing a job costs 2 credits per text, because two nodes compute each one. Give compute while your machine is idle, spend it when you need some.
-- **The output belongs to everyone.** Every job's texts and embeddings are a public download. Donors are building open datasets, not doing a stranger's private work.
+## How this can make money
+
+The code is MIT licensed. The income is in running a swarm:
+
+| Lever | How it works here |
+| --- | --- |
+| **Sell credits** | People who would rather pay than donate buy credits. `node grant.mjs <account id> <credits>` adds them; a payment provider's webhook would make the same call. |
+| **Operator fee** | Every paid job costs 10% more than the nodes are paid for it (`--fee`). The difference is yours. |
+| **Unlisted jobs** | Free-tier jobs are public. Keeping a job off the public board is only possible with purchased credits. |
+
+The dashboard shows credits sold and fees kept. Taking actual payments is not built: that needs your own payment account.
 
 ## Try it
 
-Needs Node 20 or newer and a browser. Nothing to install.
+Needs Node 20 or newer and a browser with WebGPU. Nothing to install.
 
 ```bash
 node coordinator.mjs
 ```
 
-1. Open `http://localhost:8787/` in **two** tabs and press **Start donating** in each. The first run downloads the model (about 90 MB).
-2. Open `http://localhost:8787/dashboard` and press **Seed a demo job**. Both tabs earn credits.
-3. Open `http://localhost:8787/submit` and spend some of those credits on a job of your own.
-4. Back on the dashboard, download the results of any finished job.
+1. Open `http://localhost:8787/?trusted=1` and press **Start donating**. Tick **Also run the language model** (a 2.8 GB download).
+2. Open `http://localhost:8787/` in a second tab and do the same.
+3. Open `http://localhost:8787/dashboard` and press **Seed a language job**. Both tabs earn credits.
+4. Open `http://localhost:8787/submit` and spend those credits on a job of your own.
 
-From the command line, the operator can queue a free job, one text per line:
+Language jobs need either three nodes, or two if one is trusted (see below). Embedding jobs need two of any kind.
+
+From the command line, the operator can queue a free embedding job, one text per line:
 
 ```bash
 node submit.mjs texts.txt --out embeddings.jsonl
 ```
 
-Add `?cpu=1` to a tab to force the CPU path instead of WebGPU.
+Add `?cpu=1` to a tab to force the CPU path instead of WebGPU, and `?llm=1` to tick the language-model box for you.
+
+### The native donor app
+
+A browser tab can hold a model of about 4 billion parameters. The native app has no such ceiling: it runs the largest model in the swarm's catalogue that fits the machine.
+
+```bash
+cd native && npm install
+node node.mjs --url http://localhost:8787
+```
+
+- It detects the GPU and memory, picks a model, downloads its weight file once into `~/.gpu-swarm/models`, and checks the file's SHA-256 against the catalogue before using it.
+- `node node.mjs --list` shows the swarm's models and which fit this machine, without joining.
+- `--model <id>` picks a model yourself. `--share 0.5` rests as long as it works. It pauses on battery power unless told `--keep-on-battery` (macOS only so far).
+- `--trusted` joins as a trusted node, on the coordinator's machine or with `SWARM_API_KEY` set.
+- Your account key is kept in `~/.gpu-swarm/accounts.json`.
+- It is built on [node-llama-cpp](https://github.com/withcatai/node-llama-cpp). On Apple silicon, `--cpu` makes that library compile llama.cpp on first use, which needs Xcode's command-line tools.
+- To reach a coordinator that uses a mkcert certificate, set `NODE_EXTRA_CA_CERTS` to mkcert's `rootCA.pem`.
 
 ### See cheats get caught
 
@@ -40,130 +74,176 @@ Add `?cpu=1` to a tab to force the CPU path instead of WebGPU.
 | `/?collude=1` in two tabs | both return the same wrong vectors | they agree with each other, so with no trusted node they are believed and paid |
 | `/?trusted=1` | a trusted node, only allowed on the coordinator machine | re-checks the colluders' work, bans them, takes back their credits, replaces the wrong results |
 
-To let other machines on your network join, bind to all interfaces:
-
-```bash
-node coordinator.mjs --host 0.0.0.0
-```
-
-Other devices then join at `http://<this machine's address>:8787/`. Over plain `http://` they run on **CPU only**: browsers offer WebGPU, and the cache that stores the model, only on HTTPS pages or on localhost.
-
-### HTTPS, so other devices can use their GPUs
+### Other machines
 
 ```bash
 node coordinator.mjs --host 0.0.0.0 --https
 ```
 
-This adds an HTTPS listener on port 8443 and prints the addresses to share, such as `https://192.168.1.20:8443/`. The certificate is made for this machine's local names and addresses and kept in `.certs/`, which is ignored by git. It is remade when the machine's addresses change.
+This also serves HTTPS on port 8443 and prints the addresses to share, such as `https://192.168.1.20:8443/`. HTTPS matters: browsers only offer WebGPU, and the cache that stores models, on HTTPS pages or on localhost.
 
 - With [mkcert](https://github.com/FiloSottile/mkcert) installed, the certificate comes from mkcert's local authority. This machine trusts it. Another device shows a warning until you install mkcert's root certificate on it (`mkcert -CAROOT` shows where the file is). Never share the `rootCA-key.pem` beside it.
 - Without mkcert, the certificate is self-signed with openssl and every browser warns first.
 
 This is for a home or office network. For strangers on the internet, put the coordinator behind a real domain with a real certificate, and set `SWARM_API_KEY`.
 
+## Which language models
+
+A swarm offers a catalogue of models (`lib/catalogue.mjs`, or your own with `--catalogue file.json`). Two nodes can only check each other if they run the same weights, so every entry pins one exact file by checksum. A job names a model, or asks for the best available and gets the largest one that enough nodes can serve right now.
+
+| Model | Runs in | Download | Fits roughly | Run here? |
+| --- | --- | --- | --- | --- |
+| Qwen3 4B (browser) | a browser tab | 2.8 GB | a GPU with 6 GB | yes |
+| Qwen3 4B | native app | 2.5 GB | 8 GB GPU, 8 GB Mac | yes |
+| Qwen3 8B | native app | 5.0 GB | 8 GB GPU, 16 GB Mac | writing only |
+| Qwen3 14B | native app | 9.0 GB | 12 to 16 GB GPU, 24 GB Mac | no |
+| Qwen3 32B | native app | 19.8 GB | 24 GB GPU, 48 GB Mac | no |
+
+Be clear about the ceiling. What a swarm can run is set by its donors' hardware. The largest open models, at 70 to 120 billion parameters and more, need 48 to 80 GB of GPU memory, which very few single machines have. Adding one to the catalogue is a few lines; having donors who can run it is the hard part. Only the entries marked "yes" have been run by this project; the others are listed with their real files and checksums but are untested.
+
 ## How it works
 
-```
-donor's job ──texts──▶ coordinator ──task (16 texts)──▶ browser tab A ─┐
-(paid in credits)          ▲         ──same task──────▶ browser tab B ─┤
-                           └────────── embeddings, compared ◀──────────┘
-                           │
-                           └──▶ credits to A and B, results published
-```
+- **Coordinator** (`coordinator.mjs`, `lib/`): a dependency-free Node server. It splits jobs into tasks, hands them to nodes over HTTP long-polling, checks what comes back, pays credits, and publishes results.
+- **Node** (`public/`): a web page that runs the models with [Transformers.js](https://github.com/huggingface/transformers.js) on WebGPU, inside a web worker.
 
-- **Coordinator** (`coordinator.mjs`, `lib/`): a dependency-free Node server. It splits a job into tasks, hands each task to two different nodes over HTTP long-polling, compares what comes back, pays credits, and publishes results.
-- **Node** (`public/`): a web page that runs the embedding model with [Transformers.js](https://github.com/huggingface/transformers.js) on WebGPU, inside a web worker, falling back to CPU (WASM) when there is no GPU.
-
-### Verification
+### Checking embeddings
 
 Different hardware gives slightly different floating-point results, so results are never compared bit for bit.
 
-- Two results **agree** when every text's vectors have a cosine similarity of at least 0.999.
+- A task of 16 texts goes to two nodes. Their results **agree** when every text's vectors have a cosine similarity of at least 0.999.
 - A task is **verified** when two nodes agree. Only verified results reach the job output, and only verified work earns credits.
-- If two nodes disagree, the task is **disputed** and a third node breaks the tie. The node left out of the agreeing group gets a **strike**. Three strikes ban it.
-- New nodes are on **probation**: a node may have only two unverified results outstanding, plus one for every result it has had verified. This stops a fast cheat from taking the whole queue before its first strike lands.
-- A node that takes a task and disappears loses its lease after 60 seconds and the task is reassigned.
+- If two nodes disagree, a third breaks the tie. The node left out gets a **strike**. Three strikes ban it.
+
+### Checking language-model output
+
+Two honest machines can write different text, so agreement on the text itself would punish honest nodes. Instead:
+
+1. **One node writes.** It follows the instruction for each text with greedy decoding (always the model's most likely next token) and returns the token ids.
+2. **Two other nodes score the draft.** One pass of the model gives, for every token in the draft, how likely the model found it and how far it sat below the model's top choice. This costs a fraction of writing.
+3. **The scores are numbers**, so they are verified by agreement like embeddings are.
+4. **The draft is judged by the agreed scores.** If every token was the model's top choice, within a tolerance, the draft is accepted and the writer is paid. If not, the writer is struck and someone else writes it.
+
+The tolerance exists because honest machines differ slightly. Measured on one Apple M4:
+
+| | Honest draft, worst token | One token swapped |
+| --- | --- | --- |
+| Browser, Qwen3 4B, re-read on the same GPU | 0.16 below the top choice | 35 below |
+| Native, Qwen3 4B, re-read on the same GPU | 0 | 38 below |
+| Native, Qwen3 4B, written on GPU and re-read on CPU | 0.90 | not measured |
+
+The limits are 0.5 for the browser model and 2 for native ones. Within that limit a dishonest writer could swap in a token the model rated nearly as likely, which is a small amount of steering, not a different answer.
+
+Nobody marks their own work, and a lazy checker cannot guess the scores: they are real numbers that depend on running the model.
 
 ### Trusted nodes and known-answer checks
 
-Agreement cannot stop two nodes that agree on a lie, and once work earns credits that lie pays. The fix is a node the operator runs and trusts, started with `/?trusted=1` on the coordinator machine (or with the operator key).
+Agreement cannot stop nodes that agree on a lie, and once work earns credits that lie pays. The fix is a node the operator runs and trusts, started with `/?trusted=1` on the coordinator machine (or with the operator key).
 
 - A trusted node's answer is taken as correct. Any task it computes becomes a known-answer check on whoever else computed it.
-- It goes first to **live tasks** that the least-proven nodes are working on, as their partner. A node whose answer does not match is banned on the spot.
-- With no live task to join, it **re-computes tasks that two untrusted nodes already agreed on**, suspects first, then the least-proven nodes, in a random order. If they agreed on a wrong answer, both are banned, the credits they earned this session are taken back, the rest of their unchecked work jumps the queue, and the published result is replaced with the right one.
-- Nodes cannot tell which of their tasks are being checked. The check tasks are real tasks from real jobs, not recycled old ones. Recycled tasks would not work here: finished jobs are public, so a cheat could look the answers up.
-- While a trusted node is online, a new node may pile up only 4 unchecked tasks. That allowance doubles with every check it passes, so honest nodes are soon unrestricted and a colluding pair is stopped after a handful of tasks.
-- The job board shows how many of each job's tasks a trusted node has confirmed.
+- It goes first to **live tasks** that the least-proven nodes are working on. A node whose answer does not match is banned on the spot.
+- With no live task to join, it **re-computes tasks that untrusted nodes already agreed on**, suspects first, in a random order. If they agreed on a wrong answer, they are banned, the credits they earned this session are taken back, and the published result is replaced. For a language job, a draft that was waved through is thrown out and written again.
+- Nodes cannot tell which of their tasks are being checked.
+- While a trusted node is online, a new node may pile up only 4 unchecked tasks. That allowance doubles with every check it passes.
+- A draft written by a trusted node is accepted without scoring, and a trusted node's scores stand alone. That is why two nodes are enough for language jobs when one is trusted.
 
-With no trusted node online the swarm still runs, on agreement alone, and the dashboard says so. Unchecked work is re-checked when a trusted node returns, as long as the coordinator has not restarted in between.
+With no trusted node online the swarm still runs, on agreement alone, and the dashboard says so.
 
-`--strict-pairing` adds a cheaper defence for public use: two nodes from the same account or the same address are never paired with each other. It is off by default because it would stop the two-tabs-on-one-machine demo from working.
+`--strict-pairing` never pairs two nodes from the same account or address. It is off by default because it would stop the tabs-on-one-machine demo from working.
 
-### Accounts and credits
+### Credits and prices
 
-- An account is a random key made by the coordinator and kept in the donor's browser. There are no emails or passwords. The donate page shows the key so it can be copied to another device.
-- Only a hash of each key is saved on the coordinator.
-- A donor's job costs `texts × 2` credits up front. A job that fails (its tasks never reach agreement) is refunded in full.
+| | Credits per text |
+| --- | --- |
+| Earned for embedding a text another node confirms | 1 |
+| Earned for writing a language-model answer that passes its check | 6 on a 4B model, rising to 44 on a 32B |
+| Earned for checking an answer another node wrote | 2 on a 4B model, rising to 15 on a 32B |
+| Cost of an embedding job | 2, plus the fee |
+| Cost of a language-model job | one writer plus two checkers, plus the fee: 11 on a 4B model |
+
+- An account is a random key made by the coordinator and kept in the donor's browser. There are no emails or passwords. Only a hash of each key is saved.
+- A job that fails is refunded in full, fee included.
 - The operator can queue jobs for free, from the coordinator's own machine or with `SWARM_API_KEY`. That is how the first credits enter circulation.
 
 ### What is public, and what is saved
 
-- Anyone can list jobs, read a job's texts, and download its embeddings. There is no private mode.
-- Accounts and jobs are saved under `data/` (change with `--data`, or `--no-save` to keep nothing). Finished jobs and balances survive a restart. A job that was still running is queued again from the start.
+- Anyone can list public jobs, read their texts, and download their results. An unlisted job can only be read with its owner's account key.
+- Whatever a job's setting, the texts in a task are visible to the nodes that run it.
+- Accounts, jobs, results and the record of credits sold are saved under `data/` (change with `--data`, or `--no-save` to keep nothing). A job that was still running at a restart is queued again from the start.
 
 ### API
 
 | Request | Who | What |
 | --- | --- | --- |
-| `GET /api/state` | anyone | nodes, jobs, top donors |
-| `GET /api/jobs/:id` | anyone | a job's details |
-| `GET /api/jobs/:id/texts` | anyone | its input texts |
-| `GET /api/jobs/:id/download` | anyone | texts and embeddings, one JSON object per line |
-| `GET /api/jobs/:id/result` | anyone | raw float32 embeddings |
+| `GET /api/state` | anyone | nodes, public jobs, top donors, operator income |
+| `GET /api/jobs/:id` | anyone, or the owner if unlisted | a job's details |
+| `GET /api/jobs/:id/texts` | same | its input texts |
+| `GET /api/jobs/:id/download` | same | texts with results, one JSON object per line |
+| `GET /api/jobs/:id/result` | same | raw float32 embeddings, or a JSON array of outputs |
 | `POST /api/accounts` | anyone | make an account, returns its key |
 | `GET /api/accounts/me` | `x-account-key` | balance |
-| `POST /api/jobs` | `x-account-key`, or the operator | queue a job |
+| `GET /api/accounts/me/jobs` | `x-account-key` | that account's jobs, including unlisted ones |
+| `GET /api/config` | anyone | the model catalogue with prices, and how many nodes hold each model |
+| `POST /api/jobs` | `x-account-key`, or the operator | queue a job: `kind` is `embed` or `generate`, and `model` is a catalogue id or `best` |
+| `POST /api/accounts/grant` | the operator | add purchased credits to an account |
 
 ## What has been tested
 
-- `node --test` runs the coordinator over real HTTP with simulated nodes: honest nodes with float noise, a cheat, a colluding pair, a trusted node, a node that vanishes, malformed results, auth, earning and spending credits, refusals when credits are short, public downloads, strict pairing, and a restart with saved state.
-- End to end in a browser on one Apple Silicon Mac: a WebGPU tab and a CPU tab agreed on every task of several jobs, including one reached over HTTPS at the network address. A cheating tab was banned after 4 results. Two accounts each earned 320 credits from a seeded job, one spent 12 on a 6-text job, and its results downloaded correctly before and after a restart. Output embeddings were checked for sense: paraphrases scored 0.67 to 0.81, unrelated sentences near 0. Two colluding tabs got a fake 320-text job accepted and paid; a trusted tab then re-checked all 20 tasks, banned both, took back their 640 credits and replaced the results, in memory and on disk.
+- `node --test` runs the coordinator over real HTTP with simulated nodes: 26 tests covering routing by model, model prices, "best available", honest nodes with float noise, cheats, colluding pairs and rings, a trusted node, a node that vanishes, malformed results, auth, language jobs (written, checked, rejected, rewritten), earned and purchased credits, the fee, unlisted jobs, strict pairing, and a restart with saved state.
+- All real-node runs were on one Apple M4 Mac with 16 GB of memory, in an embedded Chromium browser.
+- **Embeddings:** a WebGPU tab and a CPU tab agreed on every task of several jobs, including one reached over HTTPS at the network address. A cheating tab was banned. Two colluding tabs got a fake job accepted; a trusted tab then re-checked it, banned both, took back their credits and replaced the results.
+- **Language jobs, default 4B model (Qwen3-4B):** one trusted tab wrote four accurate one-sentence summaries as a real job in 34 seconds. Separately, the same model scored its own two drafts in 1.7 seconds against 22.6 seconds to write them. The honest drafts scored at most 0.16 below the model's top choice; a draft with one token swapped scored 35.
+- **Language jobs, full write-and-check flow:** three WebGPU tabs running a small 360M model completed an eight-passage job in 4 seconds, each tab writing and checking in turn, with no strikes or disputes and credits paid as priced. The small model's summaries contained mistakes (an invented name, a wrong figure) that the 4B model did not make.
 
-Not yet tested: nodes on different machines, other GPU vendors, other browsers, or anything over the public internet.
+- **Native donor app, Qwen3 4B:** three native nodes (a trusted one and a volunteer on the GPU, and a volunteer on the CPU) completed a 16-passage job in 25 seconds with accurate summaries, no strikes and no disputes. Every node both wrote and checked, including a draft written on the CPU and checked on the GPU. Natively the model wrote four summaries in 4.9 seconds and checked them in 2.4, against 34 seconds to write four in a browser tab.
+- **Native donor app, Qwen3 8B:** a single trusted node chose the 8B model by itself on this 16 GB Mac, verified the file's checksum, and completed an eight-passage "best available" job in 45 seconds with accurate summaries. Checking between two nodes was not run on the 8B model.
+- **Browser tabs after the catalogue change:** three tabs on a small model completed a language job in 4 seconds, and the submit page and job board showed models, prices and node counts correctly.
+
+Not yet tested:
+
+- The full write-and-check flow with two real nodes on the 4B model. Loading a second copy of it on this 16 GB Mac ended the test session, so it needs two machines.
+- Nodes on different machines, other GPU vendors, other browsers, or anything over the public internet.
+- Taking real payments.
 
 ## Limits you should know about
 
-- **Collusion is only caught while someone trusted is checking.** Without a trusted node online, two nodes that return the same wrong answer are believed and paid. A trusted node catches them later only if the coordinator has not restarted, and credits they already spent are not recovered: their balance just goes negative.
-- **One trusted node is a bottleneck and a single point of trust.** It can only re-check as fast as one machine computes, and whoever runs it could publish wrong answers unchallenged.
-- **Being caught costs a cheat very little.** Accounts are free, so a banned cheat can come back as a new node and get a few more tasks in before the next check.
-- **Anyone can publish text through it.** A donor's job is shown and served to everyone. A public swarm would need limits and moderation.
-- **Credits are not money** and nothing stops inflation: operator jobs mint them, and a dispute pays three nodes for a job that charged for two.
-- **Accounts are a key in a browser.** Lose the key and the credits are gone. Over plain `http://` the key travels unencrypted.
-- **Throughput is halved** by design: every text is computed twice.
-- **One model per coordinator**, and embeddings only.
-- **Storage is plain files** read whole into memory on download. Fine for a prototype, not for millions of texts.
+- **The top models need donors with big machines.** See "Which language models" above. Catalogue entries above 8B are untested.
+- **Installing a program is a bigger ask than opening a tab.** The native app is unsigned and runs from source.
+- **Language-model answers are short and one-shot.** Up to 256 tokens per text, one instruction per job, no conversation. Live chat needs a different design.
+- **Score tolerances are measured on one machine**, over a small sample. Different GPU vendors may differ more than a GPU and a CPU on the same Mac did, and honest nodes would then be struck. Each catalogue entry carries its own tolerances for that reason.
+- **The browser model is heavy.** It is a 2.8 GB download and wants several GB of GPU memory. One copy ran well on a 16 GB Mac; two copies in one browser did not.
+- **One account per machine and coordinator** for the native app: every native node started on a machine shares its saved key.
+- **Collusion is only caught while someone trusted is checking.** Without a trusted node online, nodes that agree on a lie are believed and paid. Credits they already spent are not recovered: their balance just goes negative.
+- **One trusted node is a bottleneck and a single point of trust.**
+- **Being caught costs a cheat very little.** Accounts are free, so a banned cheat can come back as a new node.
+- **No payments.** Selling credits is a manual step until a payment provider is wired to the grant call.
+- **Unlisted is not private.** Donor nodes see the texts they process.
+- **Anyone with credits can publish text through it.** A public swarm would need limits and moderation.
+- **Storage is plain files** read whole into memory on download.
 
 ## Where this could go
 
-1. Make cheating cost something: credits that only become spendable once checked, and a waiting period or stake for new accounts.
-2. Several trusted nodes that also check each other, and once nodes are proven, spot-checking instead of duplicating everything, to win back throughput.
-3. A first flagship dataset that people would want to exist, embedded in public by the swarm.
-4. More workloads: dataset labelling and model evals first, then batch LLM inference.
-5. Deterministic inference across hardware, so a result can be checked exactly instead of approximately.
+1. A signed, one-click desktop version of the native donor app, and checks across GPU vendors.
+2. Payments wired to credits, and credits that only become spendable once checked.
+3. Several trusted nodes that also check each other, and spot-checking instead of checking everything once nodes are proven.
+4. Live chat: streaming from one node with scoring after the fact.
+5. A flagship public dataset that people would want to exist, built in the open by the swarm.
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `coordinator.mjs` | HTTP and HTTPS server, routes, command line |
-| `lib/swarm.mjs` | Scheduling, verification, strikes |
-| `lib/ledger.mjs` | Accounts and credits |
+| `coordinator.mjs` | HTTP and HTTPS server, routes, prices, command line |
+| `lib/swarm.mjs` | Scheduling, verification, language-task flow, strikes, re-checks |
+| `lib/catalogue.mjs` | The language models on offer: exact files, memory needs, pay, tolerances |
+| `lib/ledger.mjs` | Accounts, earned and purchased credits, operator income |
 | `lib/store.mjs` | Saving accounts, jobs and results as files |
 | `lib/certs.mjs` | Local HTTPS certificate |
 | `public/index.html`, `app.js`, `embed-worker.js`, `account.js` | The donate page and the model worker |
 | `public/submit.html`, `submit.js` | Queue a job with credits |
-| `public/dashboard.html`, `dashboard.js` | Job board, donor board, live nodes |
+| `public/dashboard.html`, `dashboard.js` | Job board, donor board, live nodes, operator income |
 | `submit.mjs` | Command-line client for operator jobs |
+| `grant.mjs` | Add purchased credits to an account |
+| `native/node.mjs`, `engine.mjs`, `models.mjs` | The native donor app: joins the swarm, runs the model, picks and fetches a model |
 | `test/swarm.test.mjs` | Tests with simulated nodes |
 
 ## Licence

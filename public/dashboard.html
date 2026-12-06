@@ -15,7 +15,10 @@
 
       <div class="row">
         <h1>The swarm, live</h1>
-        <button class="quiet" id="demo">Seed a demo job</button>
+        <span class="inline">
+          <button class="quiet" id="demo-llm">Seed a language job</button>
+          <button class="quiet" id="demo">Seed an embedding job</button>
+        </span>
       </div>
       <p class="lede" id="summary">Connecting.</p>
 
@@ -26,6 +29,8 @@
         <div class="stat"><b id="open">0</b><span>tasks waiting</span></div>
         <div class="stat"><b id="checks">0</b><span>known-answer checks passed</span></div>
         <div class="stat"><b id="strikes">0</b><span>bad results caught</span></div>
+        <div class="stat"><b id="fees">0</b><span>credits kept as operator fees</span></div>
+        <div class="stat"><b id="sold">0</b><span>credits sold</span></div>
       </div>
 
       <h2>Jobs</h2>
@@ -34,6 +39,7 @@
           <thead>
             <tr>
               <th>Job</th>
+              <th>Type</th>
               <th>Queued by</th>
               <th>Status</th>
               <th>Progress</th>
@@ -70,6 +76,7 @@
             <tr>
               <th>Node</th>
               <th>Hardware</th>
+              <th>Runs</th>
               <th>State</th>
               <th class="num">Returned</th>
               <th class="num">Agreed</th>

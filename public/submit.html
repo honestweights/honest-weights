@@ -13,10 +13,10 @@
         <nav><a href="/">Donate</a> <a href="/dashboard">Job board</a></nav>
       </header>
 
-      <h1>Queue an open job</h1>
+      <h1>Put the swarm to work</h1>
       <p class="lede">
-        Spend the credits you earned to have the swarm embed your texts. The texts and the results are published for
-        anyone to download.
+        Spend credits to have an open language model work through your texts, or to embed them. Earn credits by
+        donating GPU time, or buy them.
       </p>
 
       <div class="stats">
@@ -27,12 +27,43 @@
       <p class="fine" id="no-account" hidden>
         This browser has no account yet. <a href="/">Donate first</a> to earn credits, then come back.
       </p>
+      <p class="fine" id="rate"></p>
 
       <h2>The job</h2>
       <form class="card" id="form">
+        <fieldset class="choice">
+          <legend>What should happen to each text?</legend>
+          <label class="check">
+            <input type="radio" name="kind" value="generate" checked />
+            <span>
+              <strong>Ask the language model.</strong> It follows your instruction for every text: summarise, classify,
+              label, extract, translate.
+            </span>
+          </label>
+          <label class="check">
+            <input type="radio" name="kind" value="embed" />
+            <span><strong>Embed.</strong> Turn each text into a vector for search or clustering.</span>
+          </label>
+        </fieldset>
+
+        <div id="generate-fields">
+          <label class="field">
+            <span>Model. Larger models answer better and cost more. One with no nodes online will wait.</span>
+            <select id="model"></select>
+          </label>
+          <label class="field">
+            <span>Instruction, applied to every text</span>
+            <input id="instruction" maxlength="2000" placeholder="Summarise the text in one short sentence." />
+          </label>
+          <label class="field">
+            <span>Longest answer, in tokens (a token is about three quarters of a word)</span>
+            <input id="max-tokens" type="number" min="1" max="256" value="64" />
+          </label>
+        </div>
+
         <label class="field">
           <span>Name</span>
-          <input id="name" maxlength="60" required placeholder="Abstracts of open-access papers on coral reefs" />
+          <input id="name" maxlength="60" required placeholder="One-line summaries of open-access abstracts" />
         </label>
         <label class="field">
           <span>What it is and where the texts came from (shown on the job board)</span>
@@ -46,17 +77,47 @@
           <span>Or load a text file</span>
           <input id="file" type="file" accept=".txt,text/plain" />
         </label>
+
         <label class="check">
           <input id="public" type="checkbox" />
           <span>
-            These texts are mine to share, contain nothing private, and may be published together with their
-            embeddings.
+            These texts are mine to share, contain nothing private, and may be published together with the results.
+          </span>
+        </label>
+        <label class="check">
+          <input id="unlisted" type="checkbox" />
+          <span>
+            Keep this job unlisted, so only I can see and download it. Paid for with purchased credits only (you have
+            <span id="purchased">0</span>). The donor nodes that run it still see the texts they are given.
           </span>
         </label>
         <button id="send" disabled>Queue the job</button>
         <p class="fine" id="problem" aria-live="polite"></p>
         <p class="fine" id="note" aria-live="polite"></p>
       </form>
+
+      <h2>Your jobs</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Job</th>
+              <th>Type</th>
+              <th>Status</th>
+              <th class="num">Cost</th>
+              <th>Results</th>
+            </tr>
+          </thead>
+          <tbody id="mine"></tbody>
+        </table>
+        <div class="empty" id="no-mine">You have not queued anything yet.</div>
+      </div>
+
+      <h2>Buying credits</h2>
+      <p class="fine">
+        Credits can be bought from whoever runs this swarm. Give them your account id,
+        <code id="account-id">-</code>, and they add the credits to it. Never give anyone your account key.
+      </p>
     </main>
     <script type="module" src="/submit.js"></script>
   </body>

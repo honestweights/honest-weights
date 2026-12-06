@@ -33,7 +33,8 @@ function progressCell(job) {
 function jobCell(job) {
   const td = document.createElement('td');
   td.textContent = job.name;
-  if (job.description) td.title = job.description;
+  const about = [job.instruction && `Instruction: ${job.instruction}`, job.description].filter(Boolean).join(' | ');
+  if (about) td.title = about;
   return td;
 }
 
@@ -50,8 +51,10 @@ function downloadCell(job) {
 function draw(state) {
   const { totals } = state;
   $('summary').textContent =
-    `Model ${state.model}. Each task of ${state.config.chunkSize} texts goes to ${state.config.replication} nodes, ` +
-    `and counts only when their answers match. Every job and its results are public. ` +
+    `Language models on offer: ${state.models.map((model) => `${model.name} (${model.nodes} ${model.nodes === 1 ? 'node' : 'nodes'})`).join(', ')}. ` +
+    `One node writes each answer and ${state.config.replication} others check it against the model before it counts. ` +
+    `Embeddings go to ${state.config.replication} nodes and count only when they agree. ` +
+    `Jobs and results are public unless paid to be unlisted. ` +
     (totals.trustedOnline
       ? `A trusted node is online and re-checking work${totals.unchecked ? `: ${totals.unchecked} tasks to go` : ''}.`
       : 'No trusted node is online, so results are only cross-checked between volunteers.');
@@ -61,6 +64,8 @@ function draw(state) {
   $('open').textContent = totals.openTasks.toLocaleString();
   $('checks').textContent = totals.checksPassed.toLocaleString();
   $('strikes').textContent = totals.strikes;
+  $('fees').textContent = state.treasury.fees.toLocaleString();
+  $('sold').textContent = state.treasury.granted.toLocaleString();
 
   const order = { computing: 0, idle: 1, banned: 2, offline: 3 };
   const workers = [...state.workers].sort((a, b) => order[a.state] - order[b.state] || a.joinedAt - b.joinedAt);
@@ -70,6 +75,7 @@ function draw(state) {
       row.append(
         cell(`${worker.label} ${worker.id}${worker.trusted ? ' (trusted)' : ''}`),
         cell(worker.device),
+        cell(worker.kinds.map((kind) => (kind === 'embed' ? 'embeddings' : (state.models.find((model) => model.id === kind)?.name ?? kind))).join(', ')),
         tagCell(worker.state),
         cell(worker.done, 'num'),
         cell(worker.agreed, 'num'),
@@ -87,10 +93,11 @@ function draw(state) {
       const took = ((job.completedAt ?? state.now) - job.createdAt) / 1000;
       row.append(
         jobCell(job),
+        cell(job.kind === 'generate' ? (state.models.find((model) => model.id === job.model)?.name ?? 'language model') : 'embedding'),
         cell(job.owner),
         tagCell(job.status),
         progressCell(job),
-        cell(`${job.checked} of ${job.tasks}${job.corrected ? `, ${job.corrected} corrected` : ''}`),
+        cell(`${Math.min(job.checked, job.tasks)} of ${job.tasks}${job.corrected ? `, ${job.corrected} corrected` : ''}`),
         cell(job.texts.toLocaleString(), 'num'),
         cell(`${took.toFixed(1)} s`, 'num'),
         downloadCell(job),
@@ -133,18 +140,38 @@ function demoTexts(count) {
   return texts;
 }
 
-$('demo').addEventListener('click', async () => {
-  $('demo').disabled = true;
-  const response = await fetch('/api/jobs', {
-    method: 'POST',
-    body: JSON.stringify({ name: 'demo sentences', texts: demoTexts(320) }),
-  }).catch(() => null);
+// Eight short passages for the language model to summarise.
+const DEMO_PASSAGES = [
+  'The city council voted on Tuesday to close the old river bridge for repairs after engineers found cracks in two of its supports. Traffic will be sent over the northern bridge for at least six months.',
+  'A bakery on the high street has started giving away its unsold bread every evening. The owner says throwing food out never sat right with her, and a local shelter now collects about forty loaves a day.',
+  'Researchers tracking swifts found that the birds can stay in the air for ten months without landing. They eat, sleep and mate on the wing, coming down only to nest.',
+  'The school replaced its paper timetables with a phone app this term. Parents welcomed the reminders, but several teachers said pupils without phones were being left out.',
+  'After three dry winters the reservoir has fallen to a third of its capacity. The water company has banned hosepipes and asked farmers to cut irrigation by a fifth.',
+  'A small museum reopened this week after volunteers spent two years restoring its roof. The first exhibition shows photographs of the town taken a century ago.',
+  'The bus company will run electric buses on its two busiest routes from March. It expects fuel savings to repay the higher purchase price within seven years.',
+  'An amateur astronomer spotted a comet that professional surveys had missed. It will be brightest in late spring and visible with binoculars just after sunset.',
+];
+
+async function seed(button, job) {
+  $(button).disabled = true;
+  const response = await fetch('/api/jobs', { method: 'POST', body: JSON.stringify(job) }).catch(() => null);
   $('demo-note').textContent = response?.ok
     ? ''
     : 'Free demo jobs can only be seeded from the machine running the coordinator. Anyone else queues jobs with credits.';
-  $('demo').disabled = false;
+  $(button).disabled = false;
   tick();
-});
+}
+
+$('demo').addEventListener('click', () => seed('demo', { name: 'demo sentences', texts: demoTexts(320) }));
+$('demo-llm').addEventListener('click', () =>
+  seed('demo-llm', {
+    kind: 'generate',
+    name: 'one-line summaries',
+    instruction: 'Summarise the text in one short sentence.',
+    maxNewTokens: 48,
+    texts: DEMO_PASSAGES,
+  }),
+);
 
 tick();
 setInterval(tick, 1000);

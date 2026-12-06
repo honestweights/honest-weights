@@ -12,7 +12,7 @@ const trusted = params.has('trusted'); // the operator's node, whose answers are
 const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const state = { running: false, texts: 0, tasks: 0, recent: [], abort: null, engine: null, node: null, account: null };
+const state = { running: false, texts: 0, tasks: 0, recent: [], abort: null, engine: null, node: null, account: null, kinds: ['embed'] };
 
 function setStatus(text, mode = '') {
   $('status').textContent = text;
@@ -38,33 +38,99 @@ function createEngine(config) {
     onReady = resolve;
     onFail = reject;
   });
+  let llmLoaded;
+  let llmFailed;
   worker.onmessage = ({ data }) => {
     if (data.type === 'progress') {
       $('progress').hidden = false;
       $('progress').value = data.percent;
     } else if (data.type === 'ready') {
       onReady(data);
+    } else if (data.type === 'llm-progress') {
+      $('llm-progress').hidden = false;
+      $('llm-progress').value = data.percent;
+      $('llm-status').textContent = `Downloading the language model: ${Math.round(data.percent)}% of ${(data.megabytes / 1000).toFixed(1)} GB.`;
+    } else if (data.type === 'llm-ready') {
+      llmLoaded();
     } else if (data.type === 'result') {
-      pending.get(data.id)?.resolve(data.data);
+      pending.get(data.id)?.resolve(data.payload ?? data.data);
       pending.delete(data.id);
     } else if (data.type === 'error') {
-      if (data.id === undefined) onFail(new Error(data.message));
+      if (data.about === 'init') onFail(new Error(data.message));
+      if (data.about === 'init-llm') llmFailed(new Error(data.message));
       pending.get(data.id)?.reject(new Error(data.message));
       pending.delete(data.id);
     }
   };
-  worker.onerror = (event) => onFail(new Error(event.message || 'the model worker failed to start'));
+  const ask = (type, fields) => {
+    const id = nextId++;
+    return new Promise((resolve, reject) => {
+      pending.set(id, { resolve, reject });
+      worker.postMessage({ type, id, ...fields });
+    });
+  };
+  // A worker that dies (out of memory is the usual reason) must not leave the
+  // page waiting forever on a model that will never arrive.
+  worker.onerror = (event) => {
+    const error = new Error(event.message || 'the model worker stopped, most likely out of memory');
+    onFail(error);
+    llmFailed?.(error);
+    for (const waiting of pending.values()) waiting.reject(error);
+    pending.clear();
+  };
   worker.postMessage({ type: 'init', model: config.model, dtype: config.dtype, forceWasm });
   return {
     ready,
-    embed(texts) {
-      const id = nextId++;
+    embed: (texts) => ask('embed', { texts }),
+    // Language work: write drafts, or score someone else's.
+    write: (task) => ask('write', { texts: task.texts, instruction: task.instruction, maxNewTokens: task.maxNewTokens }),
+    score: (task) => ask('score', { texts: task.texts, instruction: task.instruction, candidates: task.candidates }),
+    loadLlm(llm) {
       return new Promise((resolve, reject) => {
-        pending.set(id, { resolve, reject });
-        worker.postMessage({ type: 'embed', id, texts });
+        llmLoaded = resolve;
+        llmFailed = reject;
+        worker.postMessage({ type: 'init-llm', model: llm.model, dtype: llm.dtype });
       });
     },
   };
+}
+
+// The language model is big, so it loads after the node has joined and is
+// already doing embedding work. Once it is in, the node says so on its polls.
+async function loadLanguageModel(config) {
+  if (cheat || !config.llm || !$('llm').checked || state.kinds.includes(config.llm.id) || state.llmLoading) return;
+  if (state.engineInfo.device !== 'webgpu') {
+    $('llm-status').textContent = 'The language model needs a GPU that this browser can use, so this tab will only do embeddings.';
+    return;
+  }
+  state.llmLoading = true;
+  $('llm').disabled = true;
+  $('llm-status').textContent = 'Loading the language model.';
+  try {
+    await state.engine.loadLlm(config.llm);
+    state.kinds.push(config.llm.id); // from now on this node says it holds that model
+    $('llm-status').textContent = `Language model ready (${config.llm.model}). This tab now takes writing and checking work too.`;
+  } catch (error) {
+    $('llm-status').textContent = `The language model could not be loaded here: ${error.message}`;
+  } finally {
+    state.llmLoading = false;
+    $('llm-progress').hidden = true;
+  }
+}
+
+// Does one task and returns the request body to send back.
+async function compute(task) {
+  if (task.kind === 'generate') {
+    setStatus(`Writing ${task.texts.length} outputs with the language model.`, 'live');
+    return { body: JSON.stringify(await state.engine.write(task)), type: 'application/json' };
+  }
+  if (task.kind === 'score') {
+    setStatus(`Checking ${task.texts.length} outputs another node wrote.`, 'live');
+    return { body: JSON.stringify(await state.engine.score(task)), type: 'application/json' };
+  }
+  setStatus(`Embedding ${task.texts.length} texts.`, 'live');
+  const data = collude ? sameWrongVectors(task.texts) : cheat ? randomVectors(task.texts.length) : await state.engine.embed(task.texts);
+  return { body: data, type: 'application/octet-stream' };
 }
 
 function randomVectors(count, dim = 384) {
@@ -99,6 +165,7 @@ async function join(info) {
         device,
         account: state.account?.key,
         trusted: trusted && !cheat,
+        kinds: state.kinds,
       }),
     });
   let response = await register();
@@ -129,7 +196,11 @@ async function workLoop() {
     const idle = setTimeout(() => state.running && setStatus('Connected. Waiting for work.', 'live'), 1500);
     try {
       state.abort = new AbortController();
-      const poll = await fetch('/api/nodes/poll', { method: 'POST', headers: state.node.headers, signal: state.abort.signal });
+      const poll = await fetch('/api/nodes/poll', {
+        method: 'POST',
+        headers: { ...state.node.headers, 'x-node-kinds': state.kinds.join(',') },
+        signal: state.abort.signal,
+      });
       clearTimeout(idle);
       if (poll.status === 403) return removed();
       if (poll.status === 401) {
@@ -140,14 +211,13 @@ async function workLoop() {
       if (poll.status === 204) continue;
       if (!poll.ok) throw new Error(`coordinator answered HTTP ${poll.status}`);
       const task = await poll.json();
-      setStatus(`Embedding ${task.texts.length} texts.`, 'live');
       const started = performance.now();
-      const data = collude ? sameWrongVectors(task.texts) : cheat ? randomVectors(task.texts.length) : await state.engine.embed(task.texts);
+      const { body, type } = await compute(task);
       const ms = Math.round(performance.now() - started);
       const sent = await fetch(`/api/tasks/${task.taskId}/result`, {
         method: 'POST',
-        headers: { ...state.node.headers, 'content-type': 'application/octet-stream', 'x-compute-ms': String(ms) },
-        body: data,
+        headers: { ...state.node.headers, 'content-type': type, 'x-compute-ms': String(ms) },
+        body,
       });
       if (sent.status === 403) return removed();
       state.texts += task.texts.length;
@@ -189,6 +259,7 @@ async function start() {
     $('toggle').classList.add('quiet');
     setStatus('Connected. Waiting for work.', 'live');
     workLoop();
+    loadLanguageModel(config);
   } catch (error) {
     setStatus(`Could not start: ${error.message}`, 'bad');
   } finally {
@@ -214,7 +285,11 @@ function showAccount(account) {
   $('credits').textContent = account.balance.toLocaleString();
   $('key').value = account.key;
   if (document.activeElement !== $('name')) $('name').value = account.name;
-  $('lifetime').textContent = `Earned ${account.earned.toLocaleString()} credits so far, spent ${account.spent.toLocaleString()}.`;
+  $('account-id').textContent = account.id;
+  $('lifetime').textContent =
+    `Earned ${account.earned.toLocaleString()} credits so far` +
+    (account.purchased ? `, bought ${account.purchased.toLocaleString()}` : '') +
+    `, spent ${account.spent.toLocaleString()}.`;
 }
 
 async function refreshAccount() {
@@ -245,6 +320,10 @@ $('use-key').addEventListener('click', async () => {
 });
 
 $('toggle').addEventListener('click', () => (state.running ? pause() : start()));
+if (params.has('llm')) $('llm').checked = params.get('llm') !== '0';
+$('llm').addEventListener('change', async () => {
+  if (state.running) loadLanguageModel(await fetch('/api/config').then((r) => r.json()));
+});
 $('cheat-banner').hidden = !cheat;
 if (collude) {
   $('cheat-banner').textContent =
@@ -258,7 +337,18 @@ fetch('/api/config')
 currentAccount().then(showAccount).catch(() => {});
 fetch('/api/config')
   .then((r) => r.json())
-  .then((config) => ($('price').textContent = config.creditsPerText))
+  .then((config) => {
+    $('price').textContent = config.price.embed;
+    const model = config.models.find((candidate) => candidate.id === config.llm?.id);
+    if (!model) {
+      $('llm').disabled = true;
+      $('llm-status').textContent = 'This swarm offers no language model for browser tabs.';
+      return;
+    }
+    $('llm-name').textContent = model.name;
+    $('llm-size').textContent = `${model.downloadGb} GB`;
+    $('llm-earn').textContent = `${model.credits.write} credits for each text it writes and ${model.credits.check} for each one it checks`;
+  })
   .catch(() => {});
 setInterval(render, 1000);
 setInterval(refreshAccount, 3000);

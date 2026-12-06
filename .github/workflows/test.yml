@@ -1,0 +1,29 @@
+name: Tests
+
+# Runs the coordinator's test suite, which drives it over real HTTP with
+# simulated nodes. It needs no dependencies and no GPU. The native donor app
+# in native/ is not exercised here: that needs model files and real hardware.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    name: Node ${{ matrix.node }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --test

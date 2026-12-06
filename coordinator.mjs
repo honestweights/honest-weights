@@ -10,12 +10,14 @@ import http from 'node:http';
 import https from 'node:https';
 import path from 'node:path';
 import { readFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { timingSafeEqual } from 'node:crypto';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { Swarm, SwarmError } from './lib/swarm.mjs';
 import { ensureCertificate } from './lib/certs.mjs';
 import { Ledger } from './lib/ledger.mjs';
+import { Catalogue, DEFAULT_CATALOGUE } from './lib/catalogue.mjs';
 import { Store } from './lib/store.mjs';
 
 const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -33,35 +35,62 @@ export function createCoordinator(options = {}) {
   const cfg = {
     model: 'Xenova/all-MiniLM-L6-v2',
     dtype: 'fp32', // one precision for every node, or results will not agree
+    // The language models on offer; see lib/catalogue.mjs. Setting `llmModel`
+    // instead offers just that one model, to browser nodes.
+    catalogue: null,
+    llmModel: null,
+    llmDtype: 'q4f16',
+    fee: 0.1, // the operator's cut, added on top of what a job pays the nodes
     apiKey: process.env.SWARM_API_KEY ?? '',
     pollMs: 20_000,
     maxBodyBytes: 32 * 1024 * 1024,
     dataDir: null, // where accounts and jobs are saved; null keeps everything in memory
     ...options,
   };
+  const catalogue = new Catalogue(
+    cfg.catalogue ??
+      (cfg.llmModel
+        ? [{ id: 'custom', name: cfg.llmModel, runtime: 'browser', size: 1, source: { repo: cfg.llmModel, dtype: cfg.llmDtype }, credits: { write: 6, check: 2 } }]
+        : DEFAULT_CATALOGUE),
+  );
   const store = cfg.dataDir ? new Store(cfg.dataDir) : null;
   const ledger = new Ledger({ store });
   const swarm = new Swarm({
     ...cfg,
-    // One credit per text, to each node whose result was confirmed.
-    onAgreed: (worker, texts) => worker.accountId && ledger.earn(worker.accountId, texts),
+    // Credits to each node whose result was confirmed.
+    onAgreed: (worker, credits) => worker.accountId && ledger.earn(worker.accountId, credits),
     onRevoked: (worker, credits) => worker.accountId && ledger.revoke(worker.accountId, credits),
     // A trusted node replaced a wrong answer in a job that was already saved.
-    onJobCorrected: (job) => {
-      if (!store) return;
-      store.saveResult(job.id, swarm.jobResult(job).data);
-      store.updateJob(swarm.jobRecord(job));
-    },
+    onJobCorrected: (job) => saveFinished(job),
     onJobFinished: (job) => {
       // A failed job produced nothing its owner can use, so it costs nothing.
-      if (job.status === 'failed' && job.owner) ledger.refund(job.owner.id, job.cost);
-      if (!store) return;
-      if (job.status === 'complete') store.saveResult(job.id, swarm.jobResult(job).data);
-      store.updateJob(swarm.jobRecord(job));
+      if (job.status === 'failed' && job.owner) {
+        ledger.refund(job.owner.id, job.cost, job.paidCost);
+        ledger.keepFee(-job.fee);
+      }
+      saveFinished(job);
     },
   });
-  // A job costs its owner one credit for every text each node computes.
-  const priceOf = (texts) => texts * swarm.opts.replication;
+
+  function saveFinished(job) {
+    if (!store) return;
+    if (job.status === 'complete') {
+      if (job.kind === 'generate') store.saveOutputs(job.id, swarm.jobOutputs(job));
+      else store.saveResult(job.id, swarm.jobResult(job).data);
+    }
+    store.updateJob(swarm.jobRecord(job));
+  }
+
+  // What a job pays the nodes that do it: per text, one credit to each node
+  // that embeds it, or for a language job the writer's credit plus each
+  // checker's. The operator's fee goes on top.
+  function priceOf(kind, texts, model = null) {
+    const { replication } = swarm.opts;
+    const perText = kind === 'generate' ? model.credits.write + replication * model.credits.check : replication;
+    const toNodes = texts * perText;
+    const cost = Math.ceil(toNodes * (1 + cfg.fee));
+    return { cost, fee: cost - toNodes };
+  }
 
   // Bring back what an earlier run saved: finished jobs as they were, and
   // unfinished ones back in the queue from the start.
@@ -76,7 +105,16 @@ export function createCoordinator(options = {}) {
     res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
     res.end(text);
   };
-  const sendTask = (res, task) => json(res, 200, { taskId: task.id, texts: task.texts });
+  // A node is told what kind of work a task is, and for language work the
+  // instruction to follow and, when checking, the drafts to score.
+  const sendTask = (res, task) =>
+    json(res, 200, {
+      taskId: task.id,
+      kind: task.kind,
+      texts: task.texts,
+      ...(task.kind === 'embed' ? {} : { model: task.model, instruction: task.instruction, maxNewTokens: task.maxNewTokens }),
+      ...(task.kind === 'score' ? { candidates: task.candidates } : {}),
+    });
 
   // Offer open work to every parked node. Called whenever work may have appeared.
   function wake() {
@@ -151,7 +189,66 @@ export function createCoordinator(options = {}) {
   }
 
   const requireWorker = (req) => swarm.authWorker(req.headers['x-node-id'], bearer(req));
+  // What a node says it can run: 'embed', and the id of each catalogue model
+  // it has loaded. A node that says nothing is taken to embed.
+  function setKinds(worker, kinds) {
+    const listed = (Array.isArray(kinds) ? kinds : []).filter(Boolean);
+    const known = listed.filter((kind) => kind === 'embed' || catalogue.has(kind));
+    worker.kinds = new Set(listed.length ? known : ['embed']);
+  }
+
+  // How many online nodes hold a model, and how many of those are trusted.
+  function capable(model) {
+    let nodes = 0;
+    let trusted = 0;
+    for (const worker of swarm.workers.values()) {
+      if (!worker.kinds.has(model.id) || !swarm.isOnline(worker)) continue;
+      nodes += 1;
+      if (worker.trusted) trusted += 1;
+    }
+    return { nodes, trusted };
+  }
+
+  // The catalogue as pages and donor apps see it, with live prices and node counts.
+  const describeModels = () =>
+    catalogue.bySize.map((model) => ({
+      id: model.id,
+      name: model.name,
+      runtime: model.runtime,
+      size: model.size,
+      source: model.source,
+      downloadGb: model.downloadGb,
+      memoryGb: model.memoryGb,
+      promptTemplate: model.promptTemplate,
+      credits: model.credits,
+      tested: model.tested === true,
+      price: priceOf('generate', 100, model).cost / 100,
+      ...capable(model),
+    }));
+  // The one model a browser tab is offered, in the shape the pages expect.
+  const browserModel = () => {
+    const model = catalogue.browser;
+    return model ? { id: model.id, model: model.source.repo, dtype: model.source.dtype } : null;
+  };
   const requireAccount = (req) => ledger.auth(req.headers['x-account-key']);
+
+  // An unlisted job can only be read by its owner or the operator.
+  function requireReader(req, job) {
+    if (!job.unlisted) return;
+    const account = req.headers['x-account-key'] ? requireAccount(req) : null;
+    if (account && account.id === job.owner?.id) return;
+    try {
+      requireOperator(req);
+    } catch {
+      throw new SwarmError(404, 'no such job');
+    }
+  }
+
+  function outputsOf(job) {
+    if (!job.archived) return swarm.jobOutputs(job);
+    if (job.status !== 'complete') throw new SwarmError(409, 'job failed: some tasks never reached agreement');
+    return store.readOutputs(job.id);
+  }
 
   // Finished jobs from an earlier run are read from disk; current ones from memory.
   function resultOf(job) {
@@ -161,10 +258,20 @@ export function createCoordinator(options = {}) {
   }
   const textsOf = (job) => (job.archived ? store.readTexts(job.id) : swarm.jobTexts(job));
 
-  // One JSON object per line: {"text": ..., "embedding": [...]}.
+  // One JSON object per line: {"text": ..., "embedding": [...]}, or for a
+  // language job {"text": ..., "output": ...}.
   async function sendJsonl(res, job) {
-    const { dim, data } = resultOf(job);
     const texts = textsOf(job);
+    if (job.kind === 'generate') {
+      const outputs = outputsOf(job);
+      res.writeHead(200, {
+        'content-type': 'application/x-ndjson; charset=utf-8',
+        'content-disposition': `attachment; filename="${job.id}.jsonl"`,
+      });
+      res.end(texts.map((text, i) => `${JSON.stringify({ text, output: outputs[i] })}\n`).join(''));
+      return;
+    }
+    const { dim, data } = resultOf(job);
     res.writeHead(200, {
       'content-type': 'application/x-ndjson; charset=utf-8',
       'content-disposition': `attachment; filename="${job.id}.jsonl"`,
@@ -205,11 +312,33 @@ export function createCoordinator(options = {}) {
     let match;
 
     if (method === 'GET' && pathname === '/api/config') {
-      return json(res, 200, { model: cfg.model, dtype: cfg.dtype, creditsPerText: priceOf(1), ...swarm.snapshot().config });
+      return json(res, 200, {
+        model: cfg.model,
+        dtype: cfg.dtype,
+        llm: browserModel(),
+        models: describeModels(),
+        // The model a job gets if it asks for the best one right now.
+        best: catalogue.best(capable, swarm.opts.replication).id,
+        fee: cfg.fee,
+        creditsPerText: priceOf('embed', 1).cost,
+        // Exact price for 100 texts, so pages can show a rate without rounding surprises.
+        price: { embed: priceOf('embed', 100).cost / 100 },
+        ...swarm.snapshot().config,
+      });
     }
 
     if (method === 'GET' && pathname === '/api/state') {
-      return json(res, 200, { model: cfg.model, dtype: cfg.dtype, donors: ledger.top(10), ...swarm.snapshot() });
+      const snapshot = swarm.snapshot();
+      return json(res, 200, {
+        model: cfg.model,
+        dtype: cfg.dtype,
+        llm: browserModel(),
+        models: describeModels(),
+        donors: ledger.top(10),
+        treasury: ledger.treasury,
+        ...snapshot,
+        jobs: snapshot.jobs.filter((job) => !job.unlisted),
+      });
     }
 
     // ---- accounts ----
@@ -229,6 +358,23 @@ export function createCoordinator(options = {}) {
       return json(res, 200, ledger.describe(account));
     }
 
+    // An account's own jobs, including unlisted ones.
+    if (method === 'GET' && pathname === '/api/accounts/me/jobs') {
+      const account = requireAccount(req);
+      const mine = [...swarm.jobs.values()].filter((job) => job.owner?.id === account.id).reverse();
+      return json(res, 200, mine.slice(0, 50).map((job) => swarm.describeJob(job)));
+    }
+
+    // Hand credits to an account. Operator only. This is where selling credits
+    // plugs in: a payment provider's webhook would make this same call.
+    if (method === 'POST' && pathname === '/api/accounts/grant') {
+      requireOperator(req);
+      const body = await readJson(req);
+      const account = ledger.grant(String(body.account ?? ''), Number(body.credits), body.note);
+      ledger.flush();
+      return json(res, 200, ledger.describe(account));
+    }
+
     // ---- nodes ----
     if (method === 'POST' && pathname === '/api/nodes') {
       const body = await readJson(req);
@@ -243,12 +389,16 @@ export function createCoordinator(options = {}) {
         trusted: body.trusted === true,
         ip: req.socket.remoteAddress ?? null,
       });
+      setKinds(worker, body.kinds);
       return json(res, 201, { nodeId: worker.id, token: worker.token, label: worker.label });
     }
 
     if (method === 'POST' && pathname === '/api/nodes/poll') {
       const worker = requireWorker(req);
       req.resume();
+      // A node says on every poll what it can do right now, since its
+      // language model may finish loading after it joined.
+      setKinds(worker, String(req.headers['x-node-kinds'] ?? '').split(','));
       const task = swarm.nextTaskFor(worker);
       if (task) return sendTask(res, task);
       // Nothing to do yet: park the request until work arrives or it times out.
@@ -273,13 +423,19 @@ export function createCoordinator(options = {}) {
     if (method === 'POST' && (match = pathname.match(/^\/api\/tasks\/([\w-]+)\/result$/))) {
       const worker = requireWorker(req);
       const body = await readBody(req);
-      if (body.length % 4 !== 0) {
-        swarm.strike(worker, 'malformed result');
-        return json(res, 200, { status: 'rejected' });
+      let payload = null;
+      if ((req.headers['content-type'] ?? '').includes('json')) {
+        // Language work comes back as JSON; a parse failure is a malformed result.
+        try {
+          payload = JSON.parse(body.toString('utf8'));
+        } catch {
+          payload = null;
+        }
+      } else if (body.length % 4 === 0) {
+        // Embeddings come back as little-endian float32; copy into an aligned buffer.
+        payload = new Float32Array(body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength));
       }
-      // Copy into an aligned buffer; nodes send little-endian float32.
-      const data = new Float32Array(body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength));
-      const outcome = swarm.submitResult(worker, match[1], data, req.headers['x-compute-ms']);
+      const outcome = swarm.submitResult(worker, match[1], payload, req.headers['x-compute-ms']);
       wake();
       return json(res, 200, outcome);
     }
@@ -291,39 +447,60 @@ export function createCoordinator(options = {}) {
       const account = req.headers['x-account-key'] ? requireAccount(req) : null;
       if (!account) requireOperator(req);
       const body = await readJson(req);
-      const details = { name: body.name, description: body.description };
+      const kind = body.kind ?? 'embed';
+      const details = {
+        name: body.name,
+        description: body.description,
+        kind,
+        instruction: body.instruction,
+        maxNewTokens: body.maxNewTokens,
+      };
+      // A language job runs on one model: the one asked for, or the largest
+      // that has enough nodes online to write and check it right now.
+      let model = null;
+      if (kind === 'generate') {
+        const wanted = body.model ?? 'best';
+        model = wanted === 'best' ? catalogue.best(capable, swarm.opts.replication) : catalogue.get(wanted);
+        if (!model) throw new SwarmError(400, `no such model: ${wanted}`);
+        Object.assign(details, {
+          model: model.id,
+          credits: model.credits,
+          marginTolerance: model.marginTolerance,
+          scoreTolerance: model.scoreTolerance,
+        });
+      }
+      // Unlisted jobs are the paid tier: only purchased credits buy them.
+      const unlisted = Boolean(account) && body.unlisted === true;
       if (account) {
-        if (body.public !== true) {
+        if (!unlisted && body.public !== true) {
           throw new SwarmError(400, 'jobs are public: send "public": true to confirm the texts and results may be published');
         }
-        const cost = priceOf(Array.isArray(body.texts) ? body.texts.length : 0);
-        if (ledger.balance(account) < cost) ledger.spend(account, cost); // throws with the amounts
-        details.owner = { id: account.id, name: account.name };
-        details.cost = cost;
+        const { cost, fee } = priceOf(kind, Array.isArray(body.texts) ? body.texts.length : 0, model);
+        ledger.check(account, cost, { paidOnly: unlisted }); // throws with the amounts
+        Object.assign(details, { owner: { id: account.id, name: account.name }, cost, fee, unlisted });
       }
       const job = swarm.createJob(body.texts, details);
-      if (account) ledger.spend(account, job.cost);
+      if (account) {
+        job.paidCost = ledger.spend(account, job.cost, { paidOnly: unlisted });
+        ledger.keepFee(job.fee);
+      }
       store?.saveJob(swarm.jobRecord(job), body.texts);
       ledger.flush();
       wake();
       return json(res, 201, swarm.describeJob(job));
     }
 
-    // Reading jobs and their results is open to everyone.
-    if (method === 'GET' && (match = pathname.match(/^\/api\/jobs\/([\w-]+)$/))) {
-      return json(res, 200, swarm.describeJob(swarm.getJob(match[1])));
-    }
-
-    if (method === 'GET' && (match = pathname.match(/^\/api\/jobs\/([\w-]+)\/texts$/))) {
-      return json(res, 200, textsOf(swarm.getJob(match[1])));
-    }
-
-    if (method === 'GET' && (match = pathname.match(/^\/api\/jobs\/([\w-]+)\/download$/))) {
-      return sendJsonl(res, swarm.getJob(match[1]));
-    }
-
-    if (method === 'GET' && (match = pathname.match(/^\/api\/jobs\/([\w-]+)\/result$/))) {
-      const { dim, count, data } = resultOf(swarm.getJob(match[1]));
+    // Reading jobs and their results is open to everyone, unless a job is unlisted.
+    if (method === 'GET' && (match = pathname.match(/^\/api\/jobs\/([\w-]+)(\/\w+)?$/))) {
+      const job = swarm.getJob(match[1]);
+      requireReader(req, job);
+      const part = match[2] ?? '';
+      if (part === '') return json(res, 200, swarm.describeJob(job));
+      if (part === '/texts') return json(res, 200, textsOf(job));
+      if (part === '/download') return sendJsonl(res, job);
+      if (part !== '/result') throw new SwarmError(404, 'not found');
+      if (job.kind === 'generate') return json(res, 200, outputsOf(job));
+      const { dim, count, data } = resultOf(job);
       res.writeHead(200, {
         'content-type': 'application/octet-stream',
         'x-embedding-dim': String(dim),
@@ -360,6 +537,7 @@ export function createCoordinator(options = {}) {
       return secure;
     },
     ledger,
+    catalogue,
     close() {
       clearInterval(sweeper);
       ledger.flush();
@@ -410,6 +588,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   --data <dir>        where accounts and jobs are saved (default ./data)
   --no-save           keep everything in memory and lose it on exit
   --strict-pairing    never let two nodes from one account or address verify each other
+  --catalogue <file>  JSON list of language models to offer instead of the built-in one (see lib/catalogue.mjs)
+  --llm-model <id>    offer only this Hugging Face model, to browser nodes
+  --llm-dtype <type>  its precision for every node (default q4f16)
+  --fee <fraction>    the operator's cut on top of what a job pays the nodes (default 0.1)
+  --margin-tolerance <x>  how far below the model's top choice a written token may score (default 0.5)
+  --score-tolerance <x>   how far two checkers' scores may differ and still agree (default 0.25)
 
 Jobs and their results are public. Donors queue jobs with credits they earned.
 The operator queues free jobs from this machine, or with SWARM_API_KEY if set.`);
@@ -426,6 +610,12 @@ The operator queues free jobs from this machine, or with SWARM_API_KEY if set.`)
   if (typeof flags.model === 'string') options.model = flags.model;
   if (typeof flags.dtype === 'string') options.dtype = flags.dtype;
   if (flags['strict-pairing']) options.strictPairing = true;
+  if (typeof flags['llm-model'] === 'string') options.llmModel = flags['llm-model'];
+  if (typeof flags.catalogue === 'string') options.catalogue = JSON.parse(readFileSync(path.resolve(flags.catalogue), 'utf8'));
+  if (typeof flags['llm-dtype'] === 'string') options.llmDtype = flags['llm-dtype'];
+  options.marginTolerance = number(flags['margin-tolerance']);
+  options.scoreTolerance = number(flags['score-tolerance']);
+  if (flags.fee !== undefined && Number.isFinite(Number(flags.fee))) options.fee = Math.max(0, Number(flags.fee));
   if (!flags['no-save']) options.dataDir = path.resolve(typeof flags.data === 'string' ? flags.data : path.join(ROOT_DIR, 'data'));
   const coordinator = createCoordinator(options);
   const { server, config } = coordinator;
@@ -445,7 +635,9 @@ The operator queues free jobs from this machine, or with SWARM_API_KEY if set.`)
   }
   server.listen(port, host, () => {
     console.log(`gpu-swarm coordinator on http://${host === '0.0.0.0' ? 'localhost' : host}:${port}`);
-    console.log(`  model ${config.model} (${config.dtype})`);
+    console.log(`  embedding model ${config.model} (${config.dtype})`);
+    console.log(`  language models ${coordinator.catalogue.bySize.map((model) => model.id).join(', ')}`);
+    console.log(`  operator fee    ${Math.round(config.fee * 100)}% on paid jobs`);
     console.log(`  donate page  /            dashboard  /dashboard`);
     console.log(`  free operator jobs: ${config.apiKey ? 'with SWARM_API_KEY' : 'from this machine only'}`);
     console.log(`  saving to ${config.dataDir ?? 'nowhere (memory only)'}`);

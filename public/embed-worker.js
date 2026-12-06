@@ -1,11 +1,29 @@
-// Runs the embedding model off the main thread so the page stays responsive
-// and keeps working when the tab is in the background.
+// Runs the models off the main thread so the page stays responsive and keeps
+// working when the tab is in the background.
+//
+// Two models: a small embedding model every node runs, and an optional
+// language model. For the language model a node does one of two jobs:
+//   write: follow an instruction for each text, always taking the model's top
+//          choice of next token, and return the token ids;
+//   score: take someone else's token ids and report, for every token, how
+//          likely the model found it and how far it sat below the top choice.
+// Scoring is one pass of the model, far cheaper than writing, and it is what
+// lets other nodes check a draft without trusting the node that wrote it.
 
-import { pipeline } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+import {
+  pipeline,
+  AutoTokenizer,
+  AutoModelForCausalLM,
+  Tensor,
+} from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 
+let device = 'wasm';
 let extractor = null;
+let llm = null; // { tokenizer, model }
 
-async function load(model, dtype, device) {
+// ---- embeddings ------------------------------------------------------------
+
+async function loadExtractor(model, dtype) {
   return pipeline('feature-extraction', model, {
     device,
     dtype,
@@ -18,7 +36,6 @@ async function load(model, dtype, device) {
 }
 
 async function init({ model, dtype, forceWasm }) {
-  let device = 'wasm';
   let adapter = '';
   if (!forceWasm && self.navigator.gpu) {
     const gpu = await self.navigator.gpu.requestAdapter().catch(() => null);
@@ -28,13 +45,13 @@ async function init({ model, dtype, forceWasm }) {
     }
   }
   try {
-    extractor = await load(model, dtype, device);
+    extractor = await loadExtractor(model, dtype);
   } catch (error) {
     if (device !== 'webgpu') throw error;
     // The GPU path failed (driver, missing feature): fall back to the CPU.
     device = 'wasm';
     adapter = '';
-    extractor = await load(model, dtype, device);
+    extractor = await loadExtractor(model, dtype);
   }
   self.postMessage({ type: 'ready', device, adapter });
 }
@@ -45,11 +62,116 @@ async function embed({ id, texts }) {
   self.postMessage({ type: 'result', id, data }, [data.buffer]);
 }
 
-self.onmessage = async ({ data: message }) => {
-  try {
-    if (message.type === 'init') await init(message);
-    else if (message.type === 'embed') await embed(message);
-  } catch (error) {
-    self.postMessage({ type: 'error', id: message.id, message: String(error?.message ?? error) });
+// ---- language model --------------------------------------------------------
+
+async function initLlm({ model, dtype }) {
+  // The weights come as several files; report one overall percentage.
+  const files = new Map();
+  const progress_callback = (event) => {
+    if (event.status !== 'progress' || !event.total) return;
+    files.set(event.file, [event.loaded, event.total]);
+    let loaded = 0;
+    let total = 0;
+    for (const [fileLoaded, fileTotal] of files.values()) {
+      loaded += fileLoaded;
+      total += fileTotal;
+    }
+    self.postMessage({ type: 'llm-progress', percent: (100 * loaded) / total, megabytes: Math.round(total / 1e6) });
+  };
+  const tokenizer = await AutoTokenizer.from_pretrained(model);
+  const net = await AutoModelForCausalLM.from_pretrained(model, { dtype, device, progress_callback });
+  llm = { tokenizer, model: net };
+  self.postMessage({ type: 'llm-ready' });
+}
+
+// The exact prompt for one text. Every node must build it the same way, or
+// their scores would not be about the same thing.
+function promptFor(instruction, text) {
+  const messages = [
+    { role: 'system', content: instruction },
+    { role: 'user', content: text },
+  ];
+  // enable_thinking is read by models that can "think out loud" first (Qwen3);
+  // other models ignore it.
+  return llm.tokenizer.apply_chat_template(messages, { add_generation_prompt: true, return_dict: true, enable_thinking: false });
+}
+
+const decode = (ids) => llm.tokenizer.decode(ids, { skip_special_tokens: true }).trim();
+
+async function write({ id, texts, instruction, maxNewTokens }) {
+  const outputs = [];
+  const decoded = [];
+  for (const text of texts) {
+    const inputs = promptFor(instruction, text);
+    const promptLength = inputs.input_ids.dims[1];
+    // do_sample: false means greedy decoding: always the most likely next
+    // token, so an honest node's draft is what the model itself would write.
+    const output = await llm.model.generate({ ...inputs, max_new_tokens: maxNewTokens, do_sample: false, repetition_penalty: 1 });
+    const ids = Array.from(output.data, Number).slice(promptLength);
+    outputs.push(ids);
+    decoded.push(decode(ids));
   }
+  self.postMessage({ type: 'result', id, payload: { outputs, texts: decoded } });
+}
+
+// Half-precision models may hand back raw 16-bit floats.
+function halfToFloat(bits) {
+  const sign = bits & 0x8000 ? -1 : 1;
+  const exponent = (bits >> 10) & 0x1f;
+  const fraction = bits & 0x3ff;
+  if (exponent === 0) return sign * 2 ** -14 * (fraction / 1024);
+  if (exponent === 31) return fraction ? NaN : sign * Infinity;
+  return sign * 2 ** (exponent - 15) * (1 + fraction / 1024);
+}
+
+async function score({ id, texts, instruction, candidates }) {
+  const scores = [];
+  const margins = [];
+  const decoded = [];
+  for (let n = 0; n < texts.length; n++) {
+    const inputs = promptFor(instruction, texts[n]);
+    const promptIds = Array.from(inputs.input_ids.data, Number);
+    const ids = promptIds.concat(candidates[n]);
+    const input_ids = new Tensor('int64', BigInt64Array.from(ids, BigInt), [1, ids.length]);
+    const attention_mask = new Tensor('int64', new BigInt64Array(ids.length).fill(1n), [1, ids.length]);
+    const { logits } = await llm.model({ input_ids, attention_mask });
+    const vocabulary = logits.dims[2];
+    const raw = logits.data;
+    const read = raw instanceof Uint16Array ? (i) => halfToFloat(raw[i]) : (i) => raw[i];
+    const logprobs = [];
+    const below = [];
+    for (let position = promptIds.length; position < ids.length; position++) {
+      const token = ids[position];
+      const offset = (position - 1) * vocabulary; // the model's view just before this token
+      let top = -Infinity;
+      for (let v = 0; v < vocabulary; v++) top = Math.max(top, read(offset + v));
+      let sum = 0;
+      for (let v = 0; v < vocabulary; v++) sum += Math.exp(read(offset + v) - top);
+      // A token id outside the vocabulary cannot be something the model wrote.
+      const logit = token < vocabulary ? read(offset + token) : top - 1000;
+      logprobs.push(Number((logit - top - Math.log(sum)).toFixed(5)));
+      below.push(Number((top - logit).toFixed(5)));
+    }
+    logits.dispose?.();
+    scores.push(logprobs);
+    margins.push(below);
+    decoded.push(decode(candidates[n]));
+  }
+  self.postMessage({ type: 'result', id, payload: { scores, margins, texts: decoded } });
+}
+
+// ---- messages --------------------------------------------------------------
+
+const handlers = { init, embed, 'init-llm': initLlm, write, score };
+
+// One at a time: the models are not safe to run concurrently.
+let queue = Promise.resolve();
+self.onmessage = ({ data: message }) => {
+  queue = queue.then(async () => {
+    try {
+      await handlers[message.type](message);
+    } catch (error) {
+      self.postMessage({ type: 'error', id: message.id, about: message.type, message: String(error?.message ?? error) });
+    }
+  });
 };
