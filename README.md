@@ -2,7 +2,7 @@
 
 **Lend us your GPU while you are away. Get AI when you are back.**
 
-Open a browser tab and your graphics card does AI work for other people. You earn credits, and spend them to put an open language model to work on your own texts. No node is trusted: every result is checked by other nodes before it counts.
+Open a browser tab, or run the native donor app, and your graphics card does AI work for other people. You earn credits, and spend them to put an open language model to work on your own texts. No node is trusted: every result is checked by other nodes before it counts.
 
 This is a working prototype. It runs two kinds of batch job:
 
@@ -34,7 +34,7 @@ Needs Node 20 or newer and a browser with WebGPU. Nothing to install.
 node coordinator.mjs
 ```
 
-1. Open `http://localhost:8787/?trusted=1` and press **Start donating**. Tick **Also run the language model** (a 2.8 GB download for the default model).
+1. Open `http://localhost:8787/?trusted=1` and press **Start donating**. Tick **Also run the language model** (a 2.8 GB download).
 2. Open `http://localhost:8787/` in a second tab and do the same.
 3. Open `http://localhost:8787/dashboard` and press **Seed a language job**. Both tabs earn credits.
 4. Open `http://localhost:8787/submit` and spend those credits on a job of your own.
@@ -48,6 +48,23 @@ node submit.mjs texts.txt --out embeddings.jsonl
 ```
 
 Add `?cpu=1` to a tab to force the CPU path instead of WebGPU, and `?llm=1` to tick the language-model box for you.
+
+### The native donor app
+
+A browser tab can hold a model of about 4 billion parameters. The native app has no such ceiling: it runs the largest model in the swarm's catalogue that fits the machine.
+
+```bash
+cd native && npm install
+node node.mjs --url http://localhost:8787
+```
+
+- It detects the GPU and memory, picks a model, downloads its weight file once into `~/.gpu-swarm/models`, and checks the file's SHA-256 against the catalogue before using it.
+- `node node.mjs --list` shows the swarm's models and which fit this machine, without joining.
+- `--model <id>` picks a model yourself. `--share 0.5` rests as long as it works. It pauses on battery power unless told `--keep-on-battery` (macOS only so far).
+- `--trusted` joins as a trusted node, on the coordinator's machine or with `SWARM_API_KEY` set.
+- Your account key is kept in `~/.gpu-swarm/accounts.json`.
+- It is built on [node-llama-cpp](https://github.com/withcatai/node-llama-cpp). On Apple silicon, `--cpu` makes that library compile llama.cpp on first use, which needs Xcode's command-line tools.
+- To reach a coordinator that uses a mkcert certificate, set `NODE_EXTRA_CA_CERTS` to mkcert's `rootCA.pem`.
 
 ### See cheats get caught
 
@@ -70,11 +87,19 @@ This also serves HTTPS on port 8443 and prints the addresses to share, such as `
 
 This is for a home or office network. For strangers on the internet, put the coordinator behind a real domain with a real certificate, and set `SWARM_API_KEY`.
 
-## Which language model
+## Which language models
 
-The default is `onnx-community/Qwen3-4B-ONNX` at `q4f16` precision: a 4-billion-parameter open model, and the strongest established one packaged to run in a browser tab at the time of writing. Change it with `--llm-model` and `--llm-dtype`. Every node must run the same weights at the same precision.
+A swarm offers a catalogue of models (`lib/catalogue.mjs`, or your own with `--catalogue file.json`). Two nodes can only check each other if they run the same weights, so every entry pins one exact file by checksum. A job names a model, or asks for the best available and gets the largest one that enough nodes can serve right now.
 
-Be clear about the ceiling. The best open models are in the 27-to-120-billion-parameter class and need 20 to 80 GB of GPU memory. A browser tab cannot run them. Reaching them means a native donor app instead of a tab; the checking scheme below would carry over unchanged.
+| Model | Runs in | Download | Fits roughly | Run here? |
+| --- | --- | --- | --- | --- |
+| Qwen3 4B (browser) | a browser tab | 2.8 GB | a GPU with 6 GB | yes |
+| Qwen3 4B | native app | 2.5 GB | 8 GB GPU, 8 GB Mac | yes |
+| Qwen3 8B | native app | 5.0 GB | 8 GB GPU, 16 GB Mac | writing only |
+| Qwen3 14B | native app | 9.0 GB | 12 to 16 GB GPU, 24 GB Mac | no |
+| Qwen3 32B | native app | 19.8 GB | 24 GB GPU, 48 GB Mac | no |
+
+Be clear about the ceiling. What a swarm can run is set by its donors' hardware. The largest open models, at 70 to 120 billion parameters and more, need 48 to 80 GB of GPU memory, which very few single machines have. Adding one to the catalogue is a few lines; having donors who can run it is the hard part. Only the entries marked "yes" have been run by this project; the others are listed with their real files and checksums but are untested.
 
 ## How it works
 
@@ -98,6 +123,16 @@ Two honest machines can write different text, so agreement on the text itself wo
 3. **The scores are numbers**, so they are verified by agreement like embeddings are.
 4. **The draft is judged by the agreed scores.** If every token was the model's top choice, within a tolerance, the draft is accepted and the writer is paid. If not, the writer is struck and someone else writes it.
 
+The tolerance exists because honest machines differ slightly. Measured on one Apple M4:
+
+| | Honest draft, worst token | One token swapped |
+| --- | --- | --- |
+| Browser, Qwen3 4B, re-read on the same GPU | 0.16 below the top choice | 35 below |
+| Native, Qwen3 4B, re-read on the same GPU | 0 | 38 below |
+| Native, Qwen3 4B, written on GPU and re-read on CPU | 0.90 | not measured |
+
+The limits are 0.5 for the browser model and 2 for native ones. Within that limit a dishonest writer could swap in a token the model rated nearly as likely, which is a small amount of steering, not a different answer.
+
 Nobody marks their own work, and a lazy checker cannot guess the scores: they are real numbers that depend on running the model.
 
 ### Trusted nodes and known-answer checks
@@ -120,10 +155,10 @@ With no trusted node online the swarm still runs, on agreement alone, and the da
 | | Credits per text |
 | --- | --- |
 | Earned for embedding a text another node confirms | 1 |
-| Earned for writing a language-model answer that passes its check | 6 |
-| Earned for checking an answer another node wrote | 2 |
+| Earned for writing a language-model answer that passes its check | 6 on a 4B model, rising to 44 on a 32B |
+| Earned for checking an answer another node wrote | 2 on a 4B model, rising to 15 on a 32B |
 | Cost of an embedding job | 2, plus the fee |
-| Cost of a language-model job | 10, plus the fee |
+| Cost of a language-model job | one writer plus two checkers, plus the fee: 11 on a 4B model |
 
 - An account is a random key made by the coordinator and kept in the donor's browser. There are no emails or passwords. Only a hash of each key is saved.
 - A job that fails is refunded in full, fee included.
@@ -147,16 +182,21 @@ With no trusted node online the swarm still runs, on agreement alone, and the da
 | `POST /api/accounts` | anyone | make an account, returns its key |
 | `GET /api/accounts/me` | `x-account-key` | balance |
 | `GET /api/accounts/me/jobs` | `x-account-key` | that account's jobs, including unlisted ones |
-| `POST /api/jobs` | `x-account-key`, or the operator | queue a job: `kind` is `embed` or `generate` |
+| `GET /api/config` | anyone | the model catalogue with prices, and how many nodes hold each model |
+| `POST /api/jobs` | `x-account-key`, or the operator | queue a job: `kind` is `embed` or `generate`, and `model` is a catalogue id or `best` |
 | `POST /api/accounts/grant` | the operator | add purchased credits to an account |
 
 ## What has been tested
 
-- `node --test` runs the coordinator over real HTTP with simulated nodes: 24 tests covering honest nodes with float noise, cheats, colluding pairs and rings, a trusted node, a node that vanishes, malformed results, auth, language jobs (written, checked, rejected, rewritten), earned and purchased credits, the fee, unlisted jobs, strict pairing, and a restart with saved state.
+- `node --test` runs the coordinator over real HTTP with simulated nodes: 26 tests covering routing by model, model prices, "best available", honest nodes with float noise, cheats, colluding pairs and rings, a trusted node, a node that vanishes, malformed results, auth, language jobs (written, checked, rejected, rewritten), earned and purchased credits, the fee, unlisted jobs, strict pairing, and a restart with saved state.
 - All real-node runs were on one Apple M4 Mac with 16 GB of memory, in an embedded Chromium browser.
 - **Embeddings:** a WebGPU tab and a CPU tab agreed on every task of several jobs, including one reached over HTTPS at the network address. A cheating tab was banned. Two colluding tabs got a fake job accepted; a trusted tab then re-checked it, banned both, took back their credits and replaced the results.
 - **Language jobs, default 4B model (Qwen3-4B):** one trusted tab wrote four accurate one-sentence summaries as a real job in 34 seconds. Separately, the same model scored its own two drafts in 1.7 seconds against 22.6 seconds to write them. The honest drafts scored at most 0.16 below the model's top choice; a draft with one token swapped scored 35.
 - **Language jobs, full write-and-check flow:** three WebGPU tabs running a small 360M model completed an eight-passage job in 4 seconds, each tab writing and checking in turn, with no strikes or disputes and credits paid as priced. The small model's summaries contained mistakes (an invented name, a wrong figure) that the 4B model did not make.
+
+- **Native donor app, Qwen3 4B:** three native nodes (a trusted one and a volunteer on the GPU, and a volunteer on the CPU) completed a 16-passage job in 25 seconds with accurate summaries, no strikes and no disputes. Every node both wrote and checked, including a draft written on the CPU and checked on the GPU. Natively the model wrote four summaries in 4.9 seconds and checked them in 2.4, against 34 seconds to write four in a browser tab.
+- **Native donor app, Qwen3 8B:** a single trusted node chose the 8B model by itself on this 16 GB Mac, verified the file's checksum, and completed an eight-passage "best available" job in 45 seconds with accurate summaries. Checking between two nodes was not run on the 8B model.
+- **Browser tabs after the catalogue change:** three tabs on a small model completed a language job in 4 seconds, and the submit page and job board showed models, prices and node counts correctly.
 
 Not yet tested:
 
@@ -166,10 +206,12 @@ Not yet tested:
 
 ## Limits you should know about
 
-- **Not the best open models.** See "Which language model" above.
+- **The top models need donors with big machines.** See "Which language models" above. Catalogue entries above 8B are untested.
+- **Installing a program is a bigger ask than opening a tab.** The native app is unsigned and runs from source.
 - **Language-model answers are short and one-shot.** Up to 256 tokens per text, one instruction per job, no conversation. Live chat needs a different design.
-- **Score tolerances are measured on one machine.** With the 4B model at half precision, honest drafts scored up to 0.16 below the model's top choice, so the limit is set at 0.5. Different GPU vendors may differ more, and honest nodes would then be struck. The tolerances are settings for that reason (`--margin-tolerance`, `--score-tolerance`).
-- **The default model is heavy.** It is a 2.8 GB download and wants several GB of GPU memory. One copy ran well on a 16 GB Mac; two copies in one browser did not.
+- **Score tolerances are measured on one machine**, over a small sample. Different GPU vendors may differ more than a GPU and a CPU on the same Mac did, and honest nodes would then be struck. Each catalogue entry carries its own tolerances for that reason.
+- **The browser model is heavy.** It is a 2.8 GB download and wants several GB of GPU memory. One copy ran well on a 16 GB Mac; two copies in one browser did not.
+- **One account per machine and coordinator** for the native app: every native node started on a machine shares its saved key.
 - **Collusion is only caught while someone trusted is checking.** Without a trusted node online, nodes that agree on a lie are believed and paid. Credits they already spent are not recovered: their balance just goes negative.
 - **One trusted node is a bottleneck and a single point of trust.**
 - **Being caught costs a cheat very little.** Accounts are free, so a banned cheat can come back as a new node.
@@ -180,7 +222,7 @@ Not yet tested:
 
 ## Where this could go
 
-1. A native donor app, so machines with large GPUs can run the top open models.
+1. A signed, one-click desktop version of the native donor app, and checks across GPU vendors.
 2. Payments wired to credits, and credits that only become spendable once checked.
 3. Several trusted nodes that also check each other, and spot-checking instead of checking everything once nodes are proven.
 4. Live chat: streaming from one node with scoring after the fact.
@@ -192,6 +234,7 @@ Not yet tested:
 | --- | --- |
 | `coordinator.mjs` | HTTP and HTTPS server, routes, prices, command line |
 | `lib/swarm.mjs` | Scheduling, verification, language-task flow, strikes, re-checks |
+| `lib/catalogue.mjs` | The language models on offer: exact files, memory needs, pay, tolerances |
 | `lib/ledger.mjs` | Accounts, earned and purchased credits, operator income |
 | `lib/store.mjs` | Saving accounts, jobs and results as files |
 | `lib/certs.mjs` | Local HTTPS certificate |
@@ -200,6 +243,7 @@ Not yet tested:
 | `public/dashboard.html`, `dashboard.js` | Job board, donor board, live nodes, operator income |
 | `submit.mjs` | Command-line client for operator jobs |
 | `grant.mjs` | Add purchased credits to an account |
+| `native/node.mjs`, `engine.mjs`, `models.mjs` | The native donor app: joins the swarm, runs the model, picks and fetches a model |
 | `test/swarm.test.mjs` | Tests with simulated nodes |
 
 ## Licence

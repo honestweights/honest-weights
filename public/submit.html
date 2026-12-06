@@ -37,7 +37,7 @@
             <input type="radio" name="kind" value="generate" checked />
             <span>
               <strong>Ask the language model.</strong> It follows your instruction for every text: summarise, classify,
-              label, extract, translate. Run by <code id="llm-name">-</code>.
+              label, extract, translate.
             </span>
           </label>
           <label class="check">
@@ -47,6 +47,10 @@
         </fieldset>
 
         <div id="generate-fields">
+          <label class="field">
+            <span>Model. Larger models answer better and cost more. One with no nodes online will wait.</span>
+            <select id="model"></select>
+          </label>
           <label class="field">
             <span>Instruction, applied to every text</span>
             <input id="instruction" maxlength="2000" placeholder="Summarise the text in one short sentence." />

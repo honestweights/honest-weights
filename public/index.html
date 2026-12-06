@@ -43,8 +43,11 @@
       <label class="check" style="margin-top: 20px">
         <input id="llm" type="checkbox" />
         <span>
-          Also run the language model <code id="llm-name">-</code>. It is a large one-time download (several GB) and
-          needs a capable GPU, and it earns far more: <span id="llm-earn">more credits per text</span>.
+          Also run the language model <span id="llm-name">-</span>. It is a one-time download of
+          <span id="llm-size">several GB</span> and needs a capable GPU, and it earns far more:
+          <span id="llm-earn">more credits per text</span>. With a strong GPU, the
+          <a href="https://github.com/patrickballard/gpu-swarm#the-native-donor-app">native donor app</a> runs larger
+          models and earns more again.
         </span>
       </label>
       <p class="fine" id="llm-status" aria-live="polite"></p>

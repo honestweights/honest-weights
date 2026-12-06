@@ -10,12 +10,14 @@ import http from 'node:http';
 import https from 'node:https';
 import path from 'node:path';
 import { readFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { timingSafeEqual } from 'node:crypto';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { Swarm, SwarmError } from './lib/swarm.mjs';
 import { ensureCertificate } from './lib/certs.mjs';
 import { Ledger } from './lib/ledger.mjs';
+import { Catalogue, DEFAULT_CATALOGUE } from './lib/catalogue.mjs';
 import { Store } from './lib/store.mjs';
 
 const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -33,9 +35,10 @@ export function createCoordinator(options = {}) {
   const cfg = {
     model: 'Xenova/all-MiniLM-L6-v2',
     dtype: 'fp32', // one precision for every node, or results will not agree
-    // The language model for "generate" jobs. Every node must run the same
-    // weights at the same precision, or their scores will not agree.
-    llmModel: 'onnx-community/Qwen3-4B-ONNX',
+    // The language models on offer; see lib/catalogue.mjs. Setting `llmModel`
+    // instead offers just that one model, to browser nodes.
+    catalogue: null,
+    llmModel: null,
     llmDtype: 'q4f16',
     fee: 0.1, // the operator's cut, added on top of what a job pays the nodes
     apiKey: process.env.SWARM_API_KEY ?? '',
@@ -44,6 +47,12 @@ export function createCoordinator(options = {}) {
     dataDir: null, // where accounts and jobs are saved; null keeps everything in memory
     ...options,
   };
+  const catalogue = new Catalogue(
+    cfg.catalogue ??
+      (cfg.llmModel
+        ? [{ id: 'custom', name: cfg.llmModel, runtime: 'browser', size: 1, source: { repo: cfg.llmModel, dtype: cfg.llmDtype }, credits: { write: 6, check: 2 } }]
+        : DEFAULT_CATALOGUE),
+  );
   const store = cfg.dataDir ? new Store(cfg.dataDir) : null;
   const ledger = new Ledger({ store });
   const swarm = new Swarm({
@@ -75,9 +84,9 @@ export function createCoordinator(options = {}) {
   // What a job pays the nodes that do it: per text, one credit to each node
   // that embeds it, or for a language job the writer's credit plus each
   // checker's. The operator's fee goes on top.
-  function priceOf(kind, texts) {
-    const { replication, generateCredit, scoreCredit } = swarm.opts;
-    const perText = kind === 'generate' ? generateCredit + replication * scoreCredit : replication;
+  function priceOf(kind, texts, model = null) {
+    const { replication } = swarm.opts;
+    const perText = kind === 'generate' ? model.credits.write + replication * model.credits.check : replication;
     const toNodes = texts * perText;
     const cost = Math.ceil(toNodes * (1 + cfg.fee));
     return { cost, fee: cost - toNodes };
@@ -103,7 +112,7 @@ export function createCoordinator(options = {}) {
       taskId: task.id,
       kind: task.kind,
       texts: task.texts,
-      ...(task.kind === 'embed' ? {} : { instruction: task.instruction, maxNewTokens: task.maxNewTokens }),
+      ...(task.kind === 'embed' ? {} : { model: task.model, instruction: task.instruction, maxNewTokens: task.maxNewTokens }),
       ...(task.kind === 'score' ? { candidates: task.candidates } : {}),
     });
 
@@ -180,11 +189,47 @@ export function createCoordinator(options = {}) {
   }
 
   const requireWorker = (req) => swarm.authWorker(req.headers['x-node-id'], bearer(req));
-  // The kinds of work a node says it can do. Every node embeds.
+  // What a node says it can run: 'embed', and the id of each catalogue model
+  // it has loaded. A node that says nothing is taken to embed.
   function setKinds(worker, kinds) {
-    const known = (Array.isArray(kinds) ? kinds : []).filter((kind) => kind === 'embed' || kind === 'generate');
-    worker.kinds = new Set(['embed', ...known]);
+    const listed = (Array.isArray(kinds) ? kinds : []).filter(Boolean);
+    const known = listed.filter((kind) => kind === 'embed' || catalogue.has(kind));
+    worker.kinds = new Set(listed.length ? known : ['embed']);
   }
+
+  // How many online nodes hold a model, and how many of those are trusted.
+  function capable(model) {
+    let nodes = 0;
+    let trusted = 0;
+    for (const worker of swarm.workers.values()) {
+      if (!worker.kinds.has(model.id) || !swarm.isOnline(worker)) continue;
+      nodes += 1;
+      if (worker.trusted) trusted += 1;
+    }
+    return { nodes, trusted };
+  }
+
+  // The catalogue as pages and donor apps see it, with live prices and node counts.
+  const describeModels = () =>
+    catalogue.bySize.map((model) => ({
+      id: model.id,
+      name: model.name,
+      runtime: model.runtime,
+      size: model.size,
+      source: model.source,
+      downloadGb: model.downloadGb,
+      memoryGb: model.memoryGb,
+      promptTemplate: model.promptTemplate,
+      credits: model.credits,
+      tested: model.tested === true,
+      price: priceOf('generate', 100, model).cost / 100,
+      ...capable(model),
+    }));
+  // The one model a browser tab is offered, in the shape the pages expect.
+  const browserModel = () => {
+    const model = catalogue.browser;
+    return model ? { id: model.id, model: model.source.repo, dtype: model.source.dtype } : null;
+  };
   const requireAccount = (req) => ledger.auth(req.headers['x-account-key']);
 
   // An unlisted job can only be read by its owner or the operator.
@@ -270,12 +315,14 @@ export function createCoordinator(options = {}) {
       return json(res, 200, {
         model: cfg.model,
         dtype: cfg.dtype,
-        llm: { model: cfg.llmModel, dtype: cfg.llmDtype },
+        llm: browserModel(),
+        models: describeModels(),
+        // The model a job gets if it asks for the best one right now.
+        best: catalogue.best(capable, swarm.opts.replication).id,
         fee: cfg.fee,
         creditsPerText: priceOf('embed', 1).cost,
-        // Exact prices for 100 texts, so pages can show a rate without rounding surprises.
-        price: { embed: priceOf('embed', 100).cost / 100, generate: priceOf('generate', 100).cost / 100 },
-        earn: { embed: 1, generate: swarm.opts.generateCredit, score: swarm.opts.scoreCredit },
+        // Exact price for 100 texts, so pages can show a rate without rounding surprises.
+        price: { embed: priceOf('embed', 100).cost / 100 },
         ...swarm.snapshot().config,
       });
     }
@@ -285,7 +332,8 @@ export function createCoordinator(options = {}) {
       return json(res, 200, {
         model: cfg.model,
         dtype: cfg.dtype,
-        llm: { model: cfg.llmModel, dtype: cfg.llmDtype },
+        llm: browserModel(),
+        models: describeModels(),
         donors: ledger.top(10),
         treasury: ledger.treasury,
         ...snapshot,
@@ -407,13 +455,27 @@ export function createCoordinator(options = {}) {
         instruction: body.instruction,
         maxNewTokens: body.maxNewTokens,
       };
+      // A language job runs on one model: the one asked for, or the largest
+      // that has enough nodes online to write and check it right now.
+      let model = null;
+      if (kind === 'generate') {
+        const wanted = body.model ?? 'best';
+        model = wanted === 'best' ? catalogue.best(capable, swarm.opts.replication) : catalogue.get(wanted);
+        if (!model) throw new SwarmError(400, `no such model: ${wanted}`);
+        Object.assign(details, {
+          model: model.id,
+          credits: model.credits,
+          marginTolerance: model.marginTolerance,
+          scoreTolerance: model.scoreTolerance,
+        });
+      }
       // Unlisted jobs are the paid tier: only purchased credits buy them.
       const unlisted = Boolean(account) && body.unlisted === true;
       if (account) {
         if (!unlisted && body.public !== true) {
           throw new SwarmError(400, 'jobs are public: send "public": true to confirm the texts and results may be published');
         }
-        const { cost, fee } = priceOf(kind, Array.isArray(body.texts) ? body.texts.length : 0);
+        const { cost, fee } = priceOf(kind, Array.isArray(body.texts) ? body.texts.length : 0, model);
         ledger.check(account, cost, { paidOnly: unlisted }); // throws with the amounts
         Object.assign(details, { owner: { id: account.id, name: account.name }, cost, fee, unlisted });
       }
@@ -475,6 +537,7 @@ export function createCoordinator(options = {}) {
       return secure;
     },
     ledger,
+    catalogue,
     close() {
       clearInterval(sweeper);
       ledger.flush();
@@ -525,7 +588,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   --data <dir>        where accounts and jobs are saved (default ./data)
   --no-save           keep everything in memory and lose it on exit
   --strict-pairing    never let two nodes from one account or address verify each other
-  --llm-model <id>    Hugging Face language model for "generate" jobs (default onnx-community/Qwen3-4B-ONNX)
+  --catalogue <file>  JSON list of language models to offer instead of the built-in one (see lib/catalogue.mjs)
+  --llm-model <id>    offer only this Hugging Face model, to browser nodes
   --llm-dtype <type>  its precision for every node (default q4f16)
   --fee <fraction>    the operator's cut on top of what a job pays the nodes (default 0.1)
   --margin-tolerance <x>  how far below the model's top choice a written token may score (default 0.5)
@@ -547,6 +611,7 @@ The operator queues free jobs from this machine, or with SWARM_API_KEY if set.`)
   if (typeof flags.dtype === 'string') options.dtype = flags.dtype;
   if (flags['strict-pairing']) options.strictPairing = true;
   if (typeof flags['llm-model'] === 'string') options.llmModel = flags['llm-model'];
+  if (typeof flags.catalogue === 'string') options.catalogue = JSON.parse(readFileSync(path.resolve(flags.catalogue), 'utf8'));
   if (typeof flags['llm-dtype'] === 'string') options.llmDtype = flags['llm-dtype'];
   options.marginTolerance = number(flags['margin-tolerance']);
   options.scoreTolerance = number(flags['score-tolerance']);
@@ -571,7 +636,7 @@ The operator queues free jobs from this machine, or with SWARM_API_KEY if set.`)
   server.listen(port, host, () => {
     console.log(`gpu-swarm coordinator on http://${host === '0.0.0.0' ? 'localhost' : host}:${port}`);
     console.log(`  embedding model ${config.model} (${config.dtype})`);
-    console.log(`  language model  ${config.llmModel} (${config.llmDtype})`);
+    console.log(`  language models ${coordinator.catalogue.bySize.map((model) => model.id).join(', ')}`);
     console.log(`  operator fee    ${Math.round(config.fee * 100)}% on paid jobs`);
     console.log(`  donate page  /            dashboard  /dashboard`);
     console.log(`  free operator jobs: ${config.apiKey ? 'with SWARM_API_KEY' : 'from this machine only'}`);

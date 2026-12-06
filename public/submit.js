@@ -8,11 +8,26 @@ const state = { account: null, config: null };
 const lines = () => $('texts').value.split('\n').map((line) => line.trim()).filter(Boolean);
 const kind = () => document.querySelector('input[name="kind"]:checked').value;
 
+// The model the job would run on: the one picked, or the swarm's current best.
+function model() {
+  const picked = $('model').value;
+  return state.config.models.find((candidate) => candidate.id === (picked === 'best' ? state.config.best : picked));
+}
+
 // The same sum the coordinator does: what the nodes are paid, plus its fee.
 function costOf(count) {
-  const { replication, earn, fee } = state.config;
-  const perText = kind() === 'generate' ? earn.generate + replication * earn.score : replication;
+  const { replication, fee } = state.config;
+  const perText = kind() === 'generate' ? model().credits.write + replication * model().credits.check : replication;
   return Math.ceil(count * perText * (1 + fee));
+}
+
+function fillModels() {
+  const picked = $('model').value || 'best';
+  const describe = (m) => `${m.name}: ${m.price} credits per text, ${m.nodes} ${m.nodes === 1 ? 'node' : 'nodes'} online`;
+  const best = state.config.models.find((m) => m.id === state.config.best);
+  const options = [['best', `Best available now (${best.name}, ${best.price} credits per text)`], ...state.config.models.map((m) => [m.id, describe(m)])];
+  $('model').replaceChildren(...options.map(([value, text]) => Object.assign(document.createElement('option'), { value, textContent: text })));
+  $('model').value = options.some(([value]) => value === picked) ? picked : 'best';
 }
 
 function refresh() {
@@ -31,7 +46,7 @@ function refresh() {
   $('generate-fields').hidden = !generating;
   $('public').disabled = unlisted;
   $('rate').textContent =
-    `${generating ? 'A language-model job' : 'An embedding job'} costs ${state.config.price[kind()]} credits per text` +
+    `${generating ? `A job on ${model().name}` : 'An embedding job'} costs ${generating ? model().price : state.config.price.embed} credits per text` +
     (state.config.fee ? `, which includes the operator's ${Math.round(state.config.fee * 100)}% fee.` : '.');
 
   const available = account ? (unlisted ? account.purchasedBalance : account.balance) : 0;
@@ -104,13 +119,13 @@ async function loadMine() {
 async function load() {
   state.config = await fetch('/api/config').then((r) => r.json());
   state.account = await currentAccount().catch(() => null);
-  $('llm-name').textContent = state.config.llm.model;
+  fillModels();
   refresh();
   loadMine();
 }
 
 for (const id of ['texts', 'instruction']) $(id).addEventListener('input', refresh);
-for (const id of ['public', 'unlisted']) $(id).addEventListener('change', refresh);
+for (const id of ['public', 'unlisted', 'model']) $(id).addEventListener('change', refresh);
 for (const radio of document.querySelectorAll('input[name="kind"]')) radio.addEventListener('change', refresh);
 
 $('file').addEventListener('change', async () => {
@@ -130,6 +145,7 @@ $('form').addEventListener('submit', async (event) => {
     headers: { 'x-account-key': state.account.key },
     body: JSON.stringify({
       kind: kind(),
+      model: $('model').value,
       instruction: $('instruction').value,
       maxNewTokens: Number($('max-tokens').value),
       name: $('name').value,
@@ -158,6 +174,8 @@ load();
 // Credits keep arriving while a donate tab is open, and jobs finish: stay current.
 setInterval(async () => {
   state.account = (await currentAccount().catch(() => null)) ?? state.account;
+  state.config = (await fetch('/api/config').then((r) => r.json()).catch(() => null)) ?? state.config;
+  fillModels(); // node counts and the best model change as nodes come and go
   refresh();
   loadMine();
 }, 3000);

@@ -51,9 +51,10 @@ function downloadCell(job) {
 function draw(state) {
   const { totals } = state;
   $('summary').textContent =
-    `Language model ${state.llm.model}: one node writes each answer and ${state.config.replication} others check it ` +
-    `against the model before it counts. Embedding model ${state.model}: each task goes to ${state.config.replication} ` +
-    `nodes and counts only when they agree. Jobs and results are public unless paid to be unlisted. ` +
+    `Language models on offer: ${state.models.map((model) => `${model.name} (${model.nodes} ${model.nodes === 1 ? 'node' : 'nodes'})`).join(', ')}. ` +
+    `One node writes each answer and ${state.config.replication} others check it against the model before it counts. ` +
+    `Embeddings go to ${state.config.replication} nodes and count only when they agree. ` +
+    `Jobs and results are public unless paid to be unlisted. ` +
     (totals.trustedOnline
       ? `A trusted node is online and re-checking work${totals.unchecked ? `: ${totals.unchecked} tasks to go` : ''}.`
       : 'No trusted node is online, so results are only cross-checked between volunteers.');
@@ -74,7 +75,7 @@ function draw(state) {
       row.append(
         cell(`${worker.label} ${worker.id}${worker.trusted ? ' (trusted)' : ''}`),
         cell(worker.device),
-        cell(worker.kinds.includes('generate') ? 'language model, embeddings' : 'embeddings'),
+        cell(worker.kinds.map((kind) => (kind === 'embed' ? 'embeddings' : (state.models.find((model) => model.id === kind)?.name ?? kind))).join(', ')),
         tagCell(worker.state),
         cell(worker.done, 'num'),
         cell(worker.agreed, 'num'),
@@ -92,7 +93,7 @@ function draw(state) {
       const took = ((job.completedAt ?? state.now) - job.createdAt) / 1000;
       row.append(
         jobCell(job),
-        cell(job.kind === 'generate' ? 'language model' : 'embedding'),
+        cell(job.kind === 'generate' ? (state.models.find((model) => model.id === job.model)?.name ?? 'language model') : 'embedding'),
         cell(job.owner),
         tagCell(job.status),
         progressCell(job),

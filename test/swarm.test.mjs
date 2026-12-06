@@ -25,10 +25,17 @@ function fakeEmbed(text) {
   return out;
 }
 
+// Two made-up language models: a small one any node might hold and a big one
+// that pays more.
+const TEST_CATALOGUE = [
+  { id: 'small', name: 'Small', runtime: 'browser', size: 1, source: { repo: 'test/small', dtype: 'q4' }, credits: { write: 6, check: 2 } },
+  { id: 'big', name: 'Big', runtime: 'native', size: 8, source: { repo: 'test/big', file: 'big.gguf', sha256: 'none' }, credits: { write: 12, check: 4 } },
+];
+
 // Starts a coordinator for one test and shuts it and its nodes down afterwards,
 // whether the test passed or not.
 async function start(t, options = {}) {
-  const coordinator = createCoordinator({ pollMs: 150, chunkSize: 8, apiKey: '', fee: 0, ...options });
+  const coordinator = createCoordinator({ pollMs: 150, chunkSize: 8, apiKey: '', fee: 0, catalogue: TEST_CATALOGUE, ...options });
   await new Promise((resolve) => coordinator.server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${coordinator.server.address().port}`;
   const nodes = [];
@@ -82,8 +89,8 @@ function fakeLanguageWork(task, kind) {
 // random vectors, 'collude' returns the same wrong answer as every other
 // colluding node (and waves through any draft it is asked to check),
 // 'badwriter' writes wrong drafts but checks honestly, 'vanish' takes one task
-// and never answers. Pass { kinds: ['embed', 'generate'] } for a node that
-// also runs the language model.
+// and never answers. Pass { kinds: ['embed', 'small'] } for a node that also
+// holds the language model called "small".
 function simulateNode(base, kind, accountKey, extra = {}) {
   const node = { kind, stopped: false, id: null, tasks: 0 };
   node.done = (async () => {
@@ -484,14 +491,15 @@ test('under strict pairing, two nodes at one address cannot verify each other', 
 
 // ---- language-model jobs ----
 
-const LLM = { kinds: ['embed', 'generate'] };
+const LLM = { kinds: ['embed', 'small'] };
+const BIG = { kinds: ['big'] }; // like a native node: one large model, no embeddings
 const INSTRUCTION = 'Summarise the text in one short sentence.';
 
-async function queueLanguageJob(base, texts, accountKey) {
+async function queueLanguageJob(base, texts, accountKey, model) {
   const response = await fetch(`${base}/api/jobs`, {
     method: 'POST',
     headers: accountKey ? { 'x-account-key': accountKey } : {},
-    body: JSON.stringify({ kind: 'generate', instruction: INSTRUCTION, texts, public: true }),
+    body: JSON.stringify({ kind: 'generate', instruction: INSTRUCTION, texts, public: true, model }),
   });
   assert.equal(response.status, 201);
   return response.json();
@@ -638,4 +646,64 @@ test('earned credits cannot buy an unlisted job, and language jobs cost more', a
   assert.equal((await language.json()).cost, 22); // 2 texts x (6 + 2 x 2) credits, plus the 10% fee
   const missing = await fetch(`${base}/api/jobs`, { method: 'POST', headers, body: JSON.stringify({ kind: 'generate', texts: ['hi'], public: true }) });
   assert.equal(missing.status, 400); // no instruction
+});
+
+// ---- several models ----
+
+const nodesHolding = (base, model) => async () =>
+  (await fetch(`${base}/api/config`).then((r) => r.json())).models.find((m) => m.id === model).nodes;
+
+test('a job for a model only goes to nodes that hold it, and a bigger model pays more', async (t) => {
+  const { base, addNode } = await start(t);
+  const accounts = await Promise.all(['A', 'B', 'C'].map((name) => newAccount(base, name)));
+  for (const account of accounts) addNode('honest', account.key, BIG);
+  const smallOnly = [addNode('honest', undefined, LLM), addNode('honest', undefined, LLM), addNode('honest', undefined, LLM)];
+  await waitFor(async () => (await nodesHolding(base, 'small')()) === 3, 'the small nodes to join');
+
+  const texts = sampleTexts(8);
+  const job = await queueLanguageJob(base, texts, undefined, 'big');
+  assert.equal(job.model, 'big');
+  await waitFor(jobIsComplete(base, job.id), 'the big-model job to finish');
+  await assertOutputsCorrect(base, job.id, texts);
+
+  const state = await stateOf(base);
+  for (const node of smallOnly) assert.equal(state.workers.find((w) => w.id === node.id).done, 0, 'a node without the model did its work');
+  const earned = (await Promise.all(accounts.map((account) => accountOf(base, account.key)))).reduce((sum, a) => sum + a.earned, 0);
+  assert.equal(earned, 8 * (12 + 2 * 4)); // the big model's rates, not the small one's
+
+  // A node that holds only a language model is never sent embedding work.
+  const embedding = await fetch(`${base}/api/jobs`, { method: 'POST', body: JSON.stringify({ texts: sampleTexts(8) }) }).then((r) => r.json());
+  await waitFor(jobIsComplete(base, embedding.id), 'the embedding job to finish');
+  const after = await stateOf(base);
+  const bigNodes = after.workers.filter((w) => w.kinds.includes('big'));
+  assert.equal(bigNodes.reduce((sum, w) => sum + w.done, 0), state.workers.filter((w) => w.kinds.includes('big')).reduce((sum, w) => sum + w.done, 0));
+});
+
+test('a job that asks for the best model gets the largest one enough nodes can serve', async (t) => {
+  const { base, addNode } = await start(t, { fee: 0.1 });
+  for (let i = 0; i < 3; i++) addNode('honest', undefined, LLM);
+  await waitFor(async () => (await nodesHolding(base, 'small')()) === 3, 'the small nodes to join');
+  assert.equal((await queueLanguageJob(base, sampleTexts(2))).model, 'small');
+
+  // Two nodes with the big model are not enough to write and double-check...
+  addNode('honest', undefined, BIG);
+  addNode('honest', undefined, BIG);
+  await waitFor(async () => (await nodesHolding(base, 'big')()) === 2, 'two big nodes to join');
+  assert.equal((await queueLanguageJob(base, sampleTexts(2))).model, 'small');
+
+  // ...but a third is, and so is a single trusted one.
+  addNode('honest', undefined, BIG);
+  await waitFor(async () => (await nodesHolding(base, 'big')()) === 3, 'a third big node to join');
+  const job = await queueLanguageJob(base, sampleTexts(2));
+  assert.equal(job.model, 'big');
+
+  const config = await fetch(`${base}/api/config`).then((r) => r.json());
+  assert.deepEqual(config.models.map((m) => [m.id, m.price]), [['big', 22], ['small', 11]]); // per text, with the 10% fee
+  assert.equal(config.llm.id, 'small'); // what a browser tab is offered
+
+  const unknown = await fetch(`${base}/api/jobs`, {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'generate', instruction: INSTRUCTION, texts: ['hi'], model: 'nope' }),
+  });
+  assert.equal(unknown.status, 400);
 });

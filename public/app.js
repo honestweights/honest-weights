@@ -98,7 +98,7 @@ function createEngine(config) {
 // The language model is big, so it loads after the node has joined and is
 // already doing embedding work. Once it is in, the node says so on its polls.
 async function loadLanguageModel(config) {
-  if (cheat || !$('llm').checked || state.kinds.includes('generate') || state.llmLoading) return;
+  if (cheat || !config.llm || !$('llm').checked || state.kinds.includes(config.llm.id) || state.llmLoading) return;
   if (state.engineInfo.device !== 'webgpu') {
     $('llm-status').textContent = 'The language model needs a GPU that this browser can use, so this tab will only do embeddings.';
     return;
@@ -108,7 +108,7 @@ async function loadLanguageModel(config) {
   $('llm-status').textContent = 'Loading the language model.';
   try {
     await state.engine.loadLlm(config.llm);
-    state.kinds.push('generate');
+    state.kinds.push(config.llm.id); // from now on this node says it holds that model
     $('llm-status').textContent = `Language model ready (${config.llm.model}). This tab now takes writing and checking work too.`;
   } catch (error) {
     $('llm-status').textContent = `The language model could not be loaded here: ${error.message}`;
@@ -339,8 +339,15 @@ fetch('/api/config')
   .then((r) => r.json())
   .then((config) => {
     $('price').textContent = config.price.embed;
-    $('llm-name').textContent = config.llm.model;
-    $('llm-earn').textContent = `${config.earn.generate} credits for each text it writes and ${config.earn.score} for each one it checks`;
+    const model = config.models.find((candidate) => candidate.id === config.llm?.id);
+    if (!model) {
+      $('llm').disabled = true;
+      $('llm-status').textContent = 'This swarm offers no language model for browser tabs.';
+      return;
+    }
+    $('llm-name').textContent = model.name;
+    $('llm-size').textContent = `${model.downloadGb} GB`;
+    $('llm-earn').textContent = `${model.credits.write} credits for each text it writes and ${model.credits.check} for each one it checks`;
   })
   .catch(() => {});
 setInterval(render, 1000);

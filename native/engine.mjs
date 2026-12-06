@@ -1,0 +1,121 @@
+// Runs one language model natively and does the two jobs a swarm node does
+// with it:
+//   write: follow an instruction for each text, always taking the model's top
+//          choice of next token, and return the token ids;
+//   score: take token ids someone else wrote and report, for every token, how
+//          likely the model found it and how far it sat below its top choice.
+// The browser node does the same in public/embed-worker.js. The numbers are
+// only comparable between nodes running the same weight file.
+
+import { getLlama } from 'node-llama-cpp';
+
+// Scores for a token id that cannot be something the model wrote.
+const IMPOSSIBLE = 1000;
+
+// Loads the llama.cpp runtime: on the GPU if there is one, unless told 'cpu'.
+export const loadRuntime = (gpu = 'auto') => getLlama({ gpu: gpu === 'cpu' ? false : gpu, logLevel: 'error' });
+
+export async function createEngine({ modelPath, promptTemplate, gpu = 'auto', contextSize = 4096, llama: runtime }) {
+  const llama = runtime ?? (await loadRuntime(gpu));
+  const model = await llama.loadModel({ modelPath });
+  const context = await model.createContext({ contextSize });
+  const sequence = context.getSequence();
+  const vocabulary = model.fileInfo?.metadata?.tokenizer?.ggml?.tokens?.length ?? Infinity;
+
+  // The template's own text may contain control tokens; the instruction and
+  // the text are data and must never be read as control tokens. Every node
+  // builds the prompt this same way, so their scores are about the same thing.
+  const pieces = promptTemplate.split(/(\{instruction\}|\{text\})/);
+  function promptTokens(instruction, text) {
+    const tokens = [];
+    for (const piece of pieces) {
+      if (piece === '{instruction}') tokens.push(...model.tokenize(instruction, false));
+      else if (piece === '{text}') tokens.push(...model.tokenize(text, false));
+      else if (piece) tokens.push(...model.tokenize(piece, true));
+    }
+    return tokens;
+  }
+
+  const decode = (tokens) => model.detokenize(tokens, false).trim();
+
+  async function writeOne(instruction, text, maxNewTokens) {
+    await sequence.clearHistory();
+    const written = [];
+    // Temperature 0 is greedy decoding: always the most likely next token, so
+    // an honest node's draft is what the model itself would write.
+    for await (const token of sequence.evaluate(promptTokens(instruction, text), { temperature: 0 })) {
+      written.push(token);
+      if (model.isEogToken(token) || written.length >= maxNewTokens) break;
+    }
+    return written;
+  }
+
+  async function scoreOne(instruction, text, candidate) {
+    await sequence.clearHistory();
+    const prompt = promptTokens(instruction, text);
+    // A token id outside the vocabulary would crash the model. Stand in a
+    // harmless one and mark the position as impossible afterwards.
+    const valid = candidate.map((token) => Number.isInteger(token) && token >= 0 && token < vocabulary);
+    const safe = candidate.map((token, i) => (valid[i] ? token : 0));
+    const all = [...prompt, ...safe];
+    // Candidate token k is what the model predicts after token (prompt.length - 1 + k).
+    const input = all.slice(0, -1).map((token, index) => {
+      const k = index - (prompt.length - 1);
+      if (k < 0) return token;
+      // Ask for two raw scores at this position, the draft's token and the
+      // model's top choice, plus the total weight needed to turn a raw score
+      // into a probability. (`includeTop`, not `includeMax`: the latter does
+      // not return the top token.)
+      return [token, { generateNext: { logits: { filter: { tokens: [safe[k]], includeTop: 1 } }, totalLogitWeight: true } }];
+    });
+    const output = await sequence.controlledEvaluate(input);
+    const scores = [];
+    const margins = [];
+    candidate.forEach((_, k) => {
+      const next = output[prompt.length - 1 + k]?.next;
+      const logits = next?.logits;
+      const own = logits?.get(safe[k]);
+      if (!valid[k] || own === undefined || !(next.totalLogitWeight > 0)) {
+        scores.push(-IMPOSSIBLE);
+        margins.push(IMPOSSIBLE);
+        return;
+      }
+      let top = -Infinity;
+      for (const value of logits.values()) top = Math.max(top, value);
+      // totalLogitWeight is the sum of exp(score - top) over the vocabulary,
+      // so this is the token's log-probability. Unlike a raw score it does
+      // not move if a backend shifts every score at a position by a constant.
+      scores.push(Number((own - top - Math.log(next.totalLogitWeight)).toFixed(4)));
+      margins.push(Number((top - own).toFixed(4)));
+    });
+    return { scores, margins };
+  }
+
+  return {
+    device: llama.gpu || 'cpu',
+    vocabulary,
+    promptTokens,
+
+    async write({ texts, instruction, maxNewTokens }) {
+      const outputs = [];
+      for (const text of texts) outputs.push(await writeOne(instruction, text, maxNewTokens));
+      return { outputs, texts: outputs.map(decode) };
+    },
+
+    async score({ texts, instruction, candidates }) {
+      const scores = [];
+      const margins = [];
+      for (let i = 0; i < texts.length; i++) {
+        const scored = await scoreOne(instruction, texts[i], candidates[i]);
+        scores.push(scored.scores);
+        margins.push(scored.margins);
+      }
+      return { scores, margins, texts: candidates.map((candidate) => decode(candidate.filter((token) => token >= 0 && token < vocabulary))) };
+    },
+
+    async dispose() {
+      await context.dispose();
+      await model.dispose();
+    },
+  };
+}
