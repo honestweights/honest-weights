@@ -1,0 +1,439 @@
+// End-to-end tests of the coordinator over real HTTP, with simulated nodes
+// standing in for browsers. Run with: node --test
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import os from 'node:os';
+import path from 'node:path';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { createCoordinator } from '../coordinator.mjs';
+import { cosine } from '../lib/swarm.mjs';
+
+const DIM = 32;
+
+// A deterministic stand-in for a real embedding model.
+function fakeEmbed(text) {
+  let seed = 2166136261;
+  for (let i = 0; i < text.length; i++) seed = Math.imul(seed ^ text.charCodeAt(i), 16777619);
+  const out = new Float32Array(DIM);
+  for (let i = 0; i < DIM; i++) {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    out[i] = ((t ^ (t >>> 14)) >>> 0) / 2147483648 - 1;
+  }
+  return out;
+}
+
+// Starts a coordinator for one test and shuts it and its nodes down afterwards,
+// whether the test passed or not.
+async function start(t, options = {}) {
+  const coordinator = createCoordinator({ pollMs: 150, chunkSize: 8, apiKey: '', ...options });
+  await new Promise((resolve) => coordinator.server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${coordinator.server.address().port}`;
+  const nodes = [];
+  t.after(async () => {
+    for (const node of nodes) node.stopped = true;
+    await coordinator.close();
+    await Promise.allSettled(nodes.map((node) => node.done));
+  });
+  const addNode = (kind, accountKey, extra) => {
+    const node = simulateNode(base, kind, accountKey, extra);
+    nodes.push(node);
+    return node;
+  };
+  return { coordinator, base, addNode };
+}
+
+// kind: 'honest' adds float noise like a different GPU would, 'cheat' returns
+// random vectors, 'collude' returns the same wrong answer as every other
+// colluding node, 'vanish' takes one task and never answers.
+function simulateNode(base, kind, accountKey, extra = {}) {
+  const node = { kind, stopped: false, id: null, tasks: 0 };
+  node.done = (async () => {
+    const joined = await fetch(`${base}/api/nodes`, {
+      method: 'POST',
+      body: JSON.stringify({ label: `sim ${kind}`, device: 'simulated', account: accountKey, ...extra }),
+    }).then((r) => r.json());
+    node.id = joined.nodeId;
+    const headers = { authorization: `Bearer ${joined.token}`, 'x-node-id': joined.nodeId };
+    while (!node.stopped) {
+      const poll = await fetch(`${base}/api/nodes/poll`, { method: 'POST', headers });
+      if (poll.status === 403) return; // banned
+      if (poll.status !== 200) continue;
+      const task = await poll.json();
+      node.tasks += 1;
+      if (kind === 'vanish') return;
+      const data = new Float32Array(task.texts.length * DIM);
+      task.texts.forEach((text, index) => {
+        const vector = fakeEmbed(kind === 'collude' ? `wrong ${text}` : text);
+        for (let i = 0; i < DIM; i++) {
+          data[index * DIM + i] = kind === 'cheat' ? Math.random() * 2 - 1 : vector[i] + (Math.random() - 0.5) * 1e-4;
+        }
+      });
+      await fetch(`${base}/api/tasks/${task.taskId}/result`, { method: 'POST', headers, body: Buffer.from(data.buffer) });
+    }
+  })();
+  return node;
+}
+
+const newAccount = (base, name) =>
+  fetch(`${base}/api/accounts`, { method: 'POST', body: JSON.stringify({ name }) }).then((r) => r.json());
+const accountOf = (base, key) => fetch(`${base}/api/accounts/me`, { headers: { 'x-account-key': key } }).then((r) => r.json());
+
+// Queues a job and waits for it. With an account key the job is paid for with
+// credits; without one it is a free operator job.
+async function runJob(base, texts, accountKey) {
+  const response = await fetch(`${base}/api/jobs`, {
+    method: 'POST',
+    headers: accountKey ? { 'x-account-key': accountKey } : {},
+    body: JSON.stringify({ texts, public: true }),
+  });
+  assert.equal(response.status, 201);
+  const job = await response.json();
+  const deadline = Date.now() + 10_000;
+  for (;;) {
+    const status = await fetch(`${base}/api/jobs/${job.id}`).then((r) => r.json());
+    if (status.status !== 'running') return status;
+    assert.ok(Date.now() < deadline, `job did not finish: ${JSON.stringify(status)}`);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+}
+
+async function assertResultsCorrect(base, jobId, texts) {
+  const response = await fetch(`${base}/api/jobs/${jobId}/result`);
+  assert.equal(response.status, 200);
+  const dim = Number(response.headers.get('x-embedding-dim'));
+  assert.equal(dim, DIM);
+  const data = new Float32Array(await response.arrayBuffer());
+  assert.equal(data.length, texts.length * DIM);
+  texts.forEach((text, index) => {
+    const similarity = cosine(data.subarray(index * DIM, (index + 1) * DIM), fakeEmbed(text));
+    assert.ok(similarity > 0.999, `text ${index} has a wrong embedding (cosine ${similarity})`);
+  });
+}
+
+const sampleTexts = (n) => Array.from({ length: n }, (_, i) => `sample sentence number ${i}`);
+
+test('two honest nodes complete a job with correct embeddings', async (t) => {
+  const { base, addNode } = await start(t);
+  addNode('honest');
+  addNode('honest');
+  const texts = sampleTexts(50);
+  const status = await runJob(base, texts);
+  assert.equal(status.status, 'complete');
+  assert.equal(status.verified, 7); // 50 texts in chunks of 8
+  await assertResultsCorrect(base, status.id, texts);
+  const state = await fetch(`${base}/api/state`).then((r) => r.json());
+  assert.equal(state.totals.textsVerified, 50);
+  assert.equal(state.totals.strikes, 0);
+});
+
+test('a cheating node is caught, banned, and never corrupts the output', async (t) => {
+  const { base, addNode } = await start(t, { maxStrikes: 2 });
+  const cheat = addNode('cheat');
+  await new Promise((resolve) => setTimeout(resolve, 50)); // let the cheat park first so it is given work
+  addNode('honest');
+  addNode('honest');
+  const texts = sampleTexts(120);
+  const status = await runJob(base, texts);
+  assert.equal(status.status, 'complete');
+  await assertResultsCorrect(base, status.id, texts);
+  const state = await fetch(`${base}/api/state`).then((r) => r.json());
+  const cheater = state.workers.find((w) => w.id === cheat.id);
+  assert.ok(cheat.tasks > 0, 'the cheat should have been given work');
+  assert.equal(cheater.state, 'banned');
+  assert.ok(cheater.strikes >= 2);
+  assert.ok(cheater.done <= 4, `a new node on probation returned ${cheater.done} unverified results`);
+  assert.equal(cheater.agreed, 0);
+  assert.ok(state.totals.disputes >= 2);
+  for (const honest of state.workers.filter((w) => w.id !== cheat.id)) assert.equal(honest.strikes, 0);
+});
+
+test('with only one honest node and one cheat, nothing is verified', async (t) => {
+  const { base, addNode } = await start(t, { maxStrikes: 99 });
+  addNode('cheat');
+  addNode('honest');
+  await fetch(`${base}/api/jobs`, { method: 'POST', body: JSON.stringify({ texts: sampleTexts(8) }) });
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  const state = await fetch(`${base}/api/state`).then((r) => r.json());
+  assert.equal(state.totals.textsVerified, 0);
+  assert.equal(state.totals.disputes, 1);
+  assert.equal(state.jobs[0].status, 'running');
+});
+
+test('a task held by a node that vanishes is reassigned', async (t) => {
+  const { base, addNode } = await start(t, { leaseMs: 200 });
+  const vanish = addNode('vanish');
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  addNode('honest');
+  addNode('honest');
+  const texts = sampleTexts(20);
+  const status = await runJob(base, texts);
+  assert.equal(status.status, 'complete');
+  assert.equal(vanish.tasks, 1);
+  await assertResultsCorrect(base, status.id, texts);
+});
+
+test('malformed results are rejected and earn a strike', async (t) => {
+  const { base, addNode } = await start(t);
+  const joined = await fetch(`${base}/api/nodes`, { method: 'POST', body: '{}' }).then((r) => r.json());
+  const headers = { authorization: `Bearer ${joined.token}`, 'x-node-id': joined.nodeId };
+  await fetch(`${base}/api/jobs`, { method: 'POST', body: JSON.stringify({ texts: sampleTexts(8) }) });
+  const task = await fetch(`${base}/api/nodes/poll`, { method: 'POST', headers }).then((r) => r.json());
+  const bad = new Float32Array(8 * DIM).fill(NaN);
+  const outcome = await fetch(`${base}/api/tasks/${task.taskId}/result`, {
+    method: 'POST',
+    headers,
+    body: Buffer.from(bad.buffer),
+  }).then((r) => r.json());
+  assert.equal(outcome.status, 'rejected');
+  const state = await fetch(`${base}/api/state`).then((r) => r.json());
+  assert.equal(state.workers[0].strikes, 1);
+});
+
+test('nodes need a valid token, and jobs need the API key when one is set', async (t) => {
+  const { base, addNode } = await start(t, { apiKey: 'test-key' });
+  const poll = await fetch(`${base}/api/nodes/poll`, { method: 'POST', headers: { 'x-node-id': 'nope', authorization: 'Bearer x' } });
+  assert.equal(poll.status, 401);
+  const body = JSON.stringify({ texts: ['hello'] });
+  const denied = await fetch(`${base}/api/jobs`, { method: 'POST', body });
+  assert.equal(denied.status, 401);
+  const allowed = await fetch(`${base}/api/jobs`, { method: 'POST', body, headers: { authorization: 'Bearer test-key' } });
+  assert.equal(allowed.status, 201);
+  const job = await allowed.json();
+  // Reading is open to everyone, key or not.
+  const details = await fetch(`${base}/api/jobs/${job.id}`);
+  assert.equal(details.status, 200);
+  const texts = await fetch(`${base}/api/jobs/${job.id}/texts`).then((r) => r.json());
+  assert.deepEqual(texts, ['hello']);
+});
+
+test('without an API key, requests that came through a proxy cannot submit jobs', async (t) => {
+  const { base } = await start(t);
+  const body = JSON.stringify({ texts: ['hello'] });
+  const proxied = await fetch(`${base}/api/jobs`, { method: 'POST', body, headers: { 'x-forwarded-for': '203.0.113.9' } });
+  assert.equal(proxied.status, 403);
+  const direct = await fetch(`${base}/api/jobs`, { method: 'POST', body });
+  assert.equal(direct.status, 201);
+});
+
+test('static files cannot escape the public directory', async (t) => {
+  const { base, addNode } = await start(t);
+  const response = await fetch(`${base}/..%2fcoordinator.mjs`);
+  assert.equal(response.status, 404);
+  const page = await fetch(`${base}/`);
+  assert.equal(page.status, 200);
+});
+
+test('donors earn credits for confirmed work and spend them on their own jobs', async (t) => {
+  const { base, addNode } = await start(t);
+  const ada = await newAccount(base, 'Ada');
+  const bo = await newAccount(base, 'Bo');
+  addNode('honest', ada.key);
+  addNode('honest', bo.key);
+
+  // A free operator job puts the first credits into circulation.
+  await runJob(base, sampleTexts(50));
+  assert.equal((await accountOf(base, ada.key)).balance, 50);
+  assert.equal((await accountOf(base, bo.key)).balance, 50);
+
+  // Ada queues 10 texts: 2 credits each, because two nodes compute each text.
+  const texts = sampleTexts(10);
+  const status = await runJob(base, texts, ada.key);
+  assert.equal(status.owner, 'Ada');
+  assert.equal(status.cost, 20);
+  await assertResultsCorrect(base, status.id, texts);
+  const after = await accountOf(base, ada.key);
+  assert.equal(after.spent, 20);
+  assert.equal(after.earned, 60); // her own node helped compute her job
+  assert.equal((await accountOf(base, bo.key)).balance, 60);
+
+  const state = await fetch(`${base}/api/state`).then((r) => r.json());
+  assert.deepEqual(state.donors.map((d) => d.name).sort(), ['Ada', 'Bo']);
+
+  // The results are a public download.
+  const lines = (await fetch(`${base}/api/jobs/${status.id}/download`).then((r) => r.text())).trim().split('\n');
+  assert.equal(lines.length, 10);
+  assert.equal(JSON.parse(lines[3]).text, texts[3]);
+  assert.equal(JSON.parse(lines[3]).embedding.length, DIM);
+});
+
+test('an account cannot spend credits it does not have, and must agree the job is public', async (t) => {
+  const { base, addNode } = await start(t);
+  const ada = await newAccount(base, 'Ada');
+  const headers = { 'x-account-key': ada.key };
+  const broke = await fetch(`${base}/api/jobs`, { method: 'POST', headers, body: JSON.stringify({ texts: ['hi'], public: true }) });
+  assert.equal(broke.status, 402);
+
+  addNode('honest', ada.key);
+  addNode('honest');
+  await runJob(base, sampleTexts(8));
+  const shy = await fetch(`${base}/api/jobs`, { method: 'POST', headers, body: JSON.stringify({ texts: ['hi'] }) });
+  assert.equal(shy.status, 400);
+  const tooBig = await fetch(`${base}/api/jobs`, { method: 'POST', headers, body: JSON.stringify({ texts: sampleTexts(5), public: true }) });
+  assert.equal(tooBig.status, 402);
+  assert.equal((await accountOf(base, ada.key)).balance, 8); // nothing was taken by the refusals
+
+  const stranger = await fetch(`${base}/api/jobs`, { method: 'POST', headers: { 'x-account-key': 'nope.nope' }, body: '{}' });
+  assert.equal(stranger.status, 401);
+});
+
+test('credits and finished jobs survive a restart, and unfinished jobs are queued again', async (t) => {
+  const dataDir = mkdtempSync(path.join(os.tmpdir(), 'gpu-swarm-test-'));
+  t.after(() => rmSync(dataDir, { recursive: true, force: true }));
+  const texts = sampleTexts(20);
+  const waiting = sampleTexts(5).map((text) => `unfinished ${text}`);
+  let key;
+  let finishedId;
+  let waitingId;
+
+  await t.test('first run', async (t) => {
+    const { base, addNode, coordinator } = await start(t, { dataDir });
+    key = (await newAccount(base, 'Ada')).key;
+    const nodes = [addNode('honest', key), addNode('honest')];
+    finishedId = (await runJob(base, texts)).id;
+    // Stop the nodes, then queue a job nobody will compute before shutdown.
+    for (const node of nodes) node.stopped = true;
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    for (const worker of coordinator.swarm.workers.values()) worker.banned = true;
+    const queued = await fetch(`${base}/api/jobs`, {
+      method: 'POST',
+      headers: { 'x-account-key': key },
+      body: JSON.stringify({ texts: waiting, public: true, name: 'left waiting' }),
+    });
+    assert.equal(queued.status, 201);
+    waitingId = (await queued.json()).id;
+  });
+
+  await t.test('second run', async (t) => {
+    const { base, addNode } = await start(t, { dataDir });
+    const account = await accountOf(base, key);
+    assert.equal(account.earned, 20);
+    assert.equal(account.spent, 10);
+    assert.equal(account.name, 'Ada');
+
+    const finished = await fetch(`${base}/api/jobs/${finishedId}`).then((r) => r.json());
+    assert.equal(finished.status, 'complete');
+    await assertResultsCorrect(base, finishedId, texts);
+    assert.deepEqual(await fetch(`${base}/api/jobs/${finishedId}/texts`).then((r) => r.json()), texts);
+
+    const requeued = await fetch(`${base}/api/jobs/${waitingId}`).then((r) => r.json());
+    assert.equal(requeued.status, 'running');
+    assert.equal(requeued.name, 'left waiting');
+    addNode('honest');
+    addNode('honest');
+    const deadline = Date.now() + 5000;
+    while ((await fetch(`${base}/api/jobs/${waitingId}`).then((r) => r.json())).status === 'running') {
+      assert.ok(Date.now() < deadline, 'the requeued job did not finish');
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    await assertResultsCorrect(base, waitingId, waiting);
+  });
+});
+
+// ---- trusted nodes and known-answer checks ----
+
+const stateOf = (base) => fetch(`${base}/api/state`).then((r) => r.json());
+
+async function waitFor(check, what) {
+  const deadline = Date.now() + 8000;
+  while (!(await check())) {
+    assert.ok(Date.now() < deadline, `timed out waiting for ${what}`);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+}
+
+const allChecked = (base) => waitFor(async () => (await stateOf(base)).totals.unchecked === 0, 'every task to be checked');
+
+test('honest nodes pass the checks a trusted node makes on them', async (t) => {
+  const { base, addNode } = await start(t);
+  addNode('honest', undefined, { trusted: true });
+  addNode('honest');
+  addNode('honest');
+  const texts = sampleTexts(64);
+  const status = await runJob(base, texts);
+  await allChecked(base);
+  await assertResultsCorrect(base, status.id, texts);
+  const state = await stateOf(base);
+  assert.equal(state.totals.trustedOnline, true);
+  assert.ok(state.totals.checksPassed > 0);
+  assert.equal(state.totals.checksFailed, 0);
+  assert.equal(state.totals.strikes, 0);
+  assert.equal(state.jobs[0].checked, 8);
+  assert.equal(state.jobs[0].corrected, 0);
+});
+
+test('two colluding nodes are believed until a trusted node re-checks their work', async (t) => {
+  const { base, addNode } = await start(t);
+  const one = await newAccount(base, 'Colluder one');
+  const two = await newAccount(base, 'Colluder two');
+  const nodes = [addNode('collude', one.key), addNode('collude', two.key)];
+  const texts = sampleTexts(40);
+  const status = await runJob(base, texts);
+
+  // Nothing but agreement was checked, so the lie went through and was paid for.
+  const before = new Float32Array(await fetch(`${base}/api/jobs/${status.id}/result`).then((r) => r.arrayBuffer()));
+  assert.ok(cosine(before.subarray(0, DIM), fakeEmbed(texts[0])) < 0.9, 'the colluders should have got a wrong answer accepted');
+  assert.equal((await accountOf(base, one.key)).balance, 40);
+
+  addNode('honest', undefined, { trusted: true });
+  await allChecked(base);
+  await assertResultsCorrect(base, status.id, texts);
+  const state = await stateOf(base);
+  assert.equal(state.jobs[0].corrected, 5);
+  assert.equal(state.jobs[0].checked, 5);
+  for (const node of nodes) assert.equal(state.workers.find((w) => w.id === node.id).state, 'banned');
+  assert.equal((await accountOf(base, one.key)).balance, 0);
+  assert.equal((await accountOf(base, two.key)).balance, 0);
+  assert.deepEqual(state.donors, []);
+});
+
+test('while a trusted node is online, colluding nodes are stopped after a few tasks', async (t) => {
+  const { base, addNode } = await start(t);
+  const one = await newAccount(base, 'Colluder one');
+  const two = await newAccount(base, 'Colluder two');
+  addNode('honest', undefined, { trusted: true });
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  const colluders = [addNode('collude', one.key), addNode('collude', two.key)];
+  addNode('honest');
+  const texts = sampleTexts(160);
+  const status = await runJob(base, texts);
+  await allChecked(base);
+  await assertResultsCorrect(base, status.id, texts);
+  const state = await stateOf(base);
+  for (const node of colluders) {
+    const seen = state.workers.find((w) => w.id === node.id);
+    assert.equal(seen.state, 'banned');
+    assert.ok(seen.done <= 6, `a colluder got ${seen.done} of 20 tasks in before being caught`);
+  }
+  assert.ok((await accountOf(base, one.key)).balance <= 0);
+  assert.ok((await accountOf(base, two.key)).balance <= 0);
+});
+
+test('only the operator can add a trusted node', async (t) => {
+  const { base } = await start(t);
+  const body = JSON.stringify({ trusted: true });
+  const outsider = await fetch(`${base}/api/nodes`, { method: 'POST', body, headers: { 'x-forwarded-for': '203.0.113.9' } });
+  assert.equal(outsider.status, 403);
+  const operator = await fetch(`${base}/api/nodes`, { method: 'POST', body });
+  assert.equal(operator.status, 201);
+  const state = await stateOf(base);
+  assert.deepEqual(state.workers.map((w) => w.trusted), [true]);
+});
+
+test('under strict pairing, two nodes at one address cannot verify each other', async (t) => {
+  const { base, addNode } = await start(t, { strictPairing: true });
+  addNode('honest');
+  addNode('honest');
+  const texts = sampleTexts(16);
+  const response = await fetch(`${base}/api/jobs`, { method: 'POST', body: JSON.stringify({ texts }) });
+  const job = await response.json();
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  assert.equal((await stateOf(base)).totals.tasksVerified, 0);
+
+  // A trusted node is allowed to pair with anyone.
+  addNode('honest', undefined, { trusted: true });
+  await waitFor(async () => (await stateOf(base)).jobs[0].status === 'complete', 'the job to finish');
+  await assertResultsCorrect(base, job.id, texts);
+});

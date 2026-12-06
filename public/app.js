@@ -1,0 +1,265 @@
+// The donate page: loads the model in a web worker, joins the swarm, then
+// loops: ask for a task, embed it, send the result back.
+
+import { currentAccount, ensureAccount, fetchAccount, renameAccount, saveKey } from '/account.js';
+
+const params = new URLSearchParams(location.search);
+const collude = params.has('collude'); // demo only: return the same wrong vectors as every other colluding tab
+const cheat = params.has('cheat') || collude; // demo only: return made-up vectors instead of running the model
+const forceWasm = params.has('cpu'); // skip WebGPU even if available
+const trusted = params.has('trusted'); // the operator's node, whose answers are used to check the others
+
+const $ = (id) => document.getElementById(id);
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const state = { running: false, texts: 0, tasks: 0, recent: [], abort: null, engine: null, node: null, account: null };
+
+function setStatus(text, mode = '') {
+  $('status').textContent = text;
+  $('dot').className = `dot ${mode}`.trim();
+}
+
+function render() {
+  $('texts').textContent = state.texts.toLocaleString();
+  const cutoff = performance.now() - 10_000;
+  state.recent = state.recent.filter(([at]) => at > cutoff);
+  const perSecond = state.recent.reduce((sum, [, n]) => sum + n, 0) / 10;
+  $('speed').textContent = perSecond >= 10 ? perSecond.toFixed(0) : perSecond.toFixed(1);
+}
+
+// Wraps the web worker in promises.
+function createEngine(config) {
+  const worker = new Worker('/embed-worker.js', { type: 'module' });
+  const pending = new Map();
+  let nextId = 1;
+  let onReady;
+  let onFail;
+  const ready = new Promise((resolve, reject) => {
+    onReady = resolve;
+    onFail = reject;
+  });
+  worker.onmessage = ({ data }) => {
+    if (data.type === 'progress') {
+      $('progress').hidden = false;
+      $('progress').value = data.percent;
+    } else if (data.type === 'ready') {
+      onReady(data);
+    } else if (data.type === 'result') {
+      pending.get(data.id)?.resolve(data.data);
+      pending.delete(data.id);
+    } else if (data.type === 'error') {
+      if (data.id === undefined) onFail(new Error(data.message));
+      pending.get(data.id)?.reject(new Error(data.message));
+      pending.delete(data.id);
+    }
+  };
+  worker.onerror = (event) => onFail(new Error(event.message || 'the model worker failed to start'));
+  worker.postMessage({ type: 'init', model: config.model, dtype: config.dtype, forceWasm });
+  return {
+    ready,
+    embed(texts) {
+      const id = nextId++;
+      return new Promise((resolve, reject) => {
+        pending.set(id, { resolve, reject });
+        worker.postMessage({ type: 'embed', id, texts });
+      });
+    },
+  };
+}
+
+function randomVectors(count, dim = 384) {
+  const data = new Float32Array(count * dim);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  return data;
+}
+
+// Wrong, but identical in every colluding tab, so two of them agree with each other.
+function sameWrongVectors(texts, dim = 384) {
+  const data = new Float32Array(texts.length * dim);
+  texts.forEach((text, index) => {
+    let seed = 2166136261;
+    for (let i = 0; i < text.length; i++) seed = Math.imul(seed ^ text.charCodeAt(i), 16777619);
+    for (let i = 0; i < dim; i++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+      data[index * dim + i] = seed / 2147483648;
+    }
+  });
+  return data;
+}
+
+async function join(info) {
+  const device = info.device === 'webgpu' ? `WebGPU ${info.adapter}`.trim() : info.device === 'wasm' ? 'CPU (WASM)' : 'none';
+  const operatorKey = $('operator-key').value;
+  const register = () =>
+    fetch('/api/nodes', {
+      method: 'POST',
+      headers: trusted && operatorKey ? { authorization: `Bearer ${operatorKey}` } : {},
+      body: JSON.stringify({
+        label: collude ? 'collusion demo' : cheat ? 'cheat demo' : trusted ? 'trusted node' : 'browser tab',
+        device,
+        account: state.account?.key,
+        trusted: trusted && !cheat,
+      }),
+    });
+  let response = await register();
+  if (response.status === 401) {
+    // The coordinator no longer knows this account (it restarted before the
+    // account earned anything): start a fresh one.
+    showAccount(await ensureAccount());
+    response = await register();
+  }
+  if (trusted && (response.status === 401 || response.status === 403)) {
+    throw new Error('a trusted node can only be started on the coordinator machine, or with the operator key');
+  }
+  if (!response.ok) throw new Error(`could not join the swarm (HTTP ${response.status})`);
+  const joined = await response.json();
+  return { headers: { authorization: `Bearer ${joined.token}`, 'x-node-id': joined.nodeId } };
+}
+
+function removed() {
+  state.running = false;
+  $('toggle').disabled = true;
+  setStatus('This node was removed from the swarm after repeated results that did not match other nodes.', 'bad');
+}
+
+async function workLoop() {
+  let backoff = 1000;
+  while (state.running) {
+    // Only say "waiting" if the coordinator really has nothing for us.
+    const idle = setTimeout(() => state.running && setStatus('Connected. Waiting for work.', 'live'), 1500);
+    try {
+      state.abort = new AbortController();
+      const poll = await fetch('/api/nodes/poll', { method: 'POST', headers: state.node.headers, signal: state.abort.signal });
+      clearTimeout(idle);
+      if (poll.status === 403) return removed();
+      if (poll.status === 401) {
+        // The coordinator restarted and forgot us: join again.
+        state.node = await join(state.engineInfo);
+        continue;
+      }
+      if (poll.status === 204) continue;
+      if (!poll.ok) throw new Error(`coordinator answered HTTP ${poll.status}`);
+      const task = await poll.json();
+      setStatus(`Embedding ${task.texts.length} texts.`, 'live');
+      const started = performance.now();
+      const data = collude ? sameWrongVectors(task.texts) : cheat ? randomVectors(task.texts.length) : await state.engine.embed(task.texts);
+      const ms = Math.round(performance.now() - started);
+      const sent = await fetch(`/api/tasks/${task.taskId}/result`, {
+        method: 'POST',
+        headers: { ...state.node.headers, 'content-type': 'application/octet-stream', 'x-compute-ms': String(ms) },
+        body: data,
+      });
+      if (sent.status === 403) return removed();
+      state.texts += task.texts.length;
+      state.tasks += 1;
+      state.recent.push([performance.now(), task.texts.length]);
+      backoff = 1000;
+    } catch (error) {
+      clearTimeout(idle);
+      if (!state.running) return; // paused on purpose
+      setStatus(`Lost contact with the coordinator. Retrying in ${backoff / 1000} s.`, 'bad');
+      await sleep(backoff);
+      backoff = Math.min(backoff * 2, 30_000);
+    }
+  }
+}
+
+async function start() {
+  $('toggle').disabled = true;
+  try {
+    const config = await fetch('/api/config').then((r) => r.json());
+    $('model').textContent = config.model;
+    if (!state.engine) {
+      setStatus(cheat ? 'Joining.' : 'Loading the model. The first time takes a minute.', 'live');
+      if (cheat) {
+        state.engineInfo = { device: 'none', adapter: '' };
+        state.engine = {};
+      } else {
+        const engine = createEngine(config);
+        state.engineInfo = await engine.ready;
+        state.engine = engine;
+      }
+      $('progress').hidden = true;
+      $('device').textContent = cheat ? 'nothing' : state.engineInfo.device === 'webgpu' ? 'GPU' : 'CPU';
+    }
+    showAccount(await ensureAccount());
+    state.node = await join(state.engineInfo);
+    state.running = true;
+    $('toggle').textContent = 'Pause';
+    $('toggle').classList.add('quiet');
+    setStatus('Connected. Waiting for work.', 'live');
+    workLoop();
+  } catch (error) {
+    setStatus(`Could not start: ${error.message}`, 'bad');
+  } finally {
+    $('toggle').disabled = false;
+  }
+}
+
+function pause() {
+  state.running = false;
+  state.abort?.abort();
+  $('toggle').textContent = 'Resume donating';
+  $('toggle').classList.remove('quiet');
+  setStatus('Paused.');
+}
+
+// ---- account ----
+
+function showAccount(account) {
+  state.account = account;
+  $('account').hidden = !account;
+  if (!account) return;
+  $('account-note').hidden = true;
+  $('credits').textContent = account.balance.toLocaleString();
+  $('key').value = account.key;
+  if (document.activeElement !== $('name')) $('name').value = account.name;
+  $('lifetime').textContent = `Earned ${account.earned.toLocaleString()} credits so far, spent ${account.spent.toLocaleString()}.`;
+}
+
+async function refreshAccount() {
+  if (!state.account) return;
+  const account = await fetchAccount(state.account.key).catch(() => null);
+  if (account) showAccount(account);
+}
+
+$('save-name').addEventListener('click', async () => {
+  showAccount(await renameAccount(state.account.key, $('name').value));
+});
+
+$('copy-key').addEventListener('click', async () => {
+  await navigator.clipboard?.writeText(state.account.key).catch(() => {});
+  $('key').type = 'text';
+  $('key').select();
+});
+
+$('use-key').addEventListener('click', async () => {
+  const account = await fetchAccount($('other-key').value.trim()).catch(() => null);
+  if (!account) {
+    $('key-note').textContent = 'The coordinator does not know that key.';
+    return;
+  }
+  saveKey(account.key);
+  // Reload so this tab rejoins the swarm under the other account.
+  location.reload();
+});
+
+$('toggle').addEventListener('click', () => (state.running ? pause() : start()));
+$('cheat-banner').hidden = !cheat;
+if (collude) {
+  $('cheat-banner').textContent =
+    'Collusion demo: this tab sends the same wrong vectors as every other colluding tab, so two of them agree with each other.';
+}
+$('trusted-banner').hidden = !trusted || cheat;
+fetch('/api/config')
+  .then((r) => r.json())
+  .then((config) => ($('model').textContent = config.model))
+  .catch(() => {});
+currentAccount().then(showAccount).catch(() => {});
+fetch('/api/config')
+  .then((r) => r.json())
+  .then((config) => ($('price').textContent = config.creditsPerText))
+  .catch(() => {});
+setInterval(render, 1000);
+setInterval(refreshAccount, 3000);
+if (params.has('autostart')) start();

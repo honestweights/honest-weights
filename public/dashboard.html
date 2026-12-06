@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>gpu-swarm: dashboard</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <main>
+      <header class="top">
+        <a class="brand" href="/">gpu-swarm</a>
+        <nav><a href="/">Donate</a> <a href="/submit">Queue a job</a></nav>
+      </header>
+
+      <div class="row">
+        <h1>The swarm, live</h1>
+        <button class="quiet" id="demo">Seed a demo job</button>
+      </div>
+      <p class="lede" id="summary">Connecting.</p>
+
+      <div class="stats">
+        <div class="stat"><b id="nodes">0</b><span>nodes online</span></div>
+        <div class="stat"><b id="speed">0</b><span>verified texts per second</span></div>
+        <div class="stat"><b id="texts">0</b><span>texts verified</span></div>
+        <div class="stat"><b id="open">0</b><span>tasks waiting</span></div>
+        <div class="stat"><b id="checks">0</b><span>known-answer checks passed</span></div>
+        <div class="stat"><b id="strikes">0</b><span>bad results caught</span></div>
+      </div>
+
+      <h2>Jobs</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Job</th>
+              <th>Queued by</th>
+              <th>Status</th>
+              <th>Progress</th>
+              <th>Checked by a trusted node</th>
+              <th class="num">Texts</th>
+              <th class="num">Took</th>
+              <th>Results</th>
+            </tr>
+          </thead>
+          <tbody id="jobs"></tbody>
+        </table>
+        <div class="empty" id="no-jobs">No jobs yet.</div>
+      </div>
+      <p class="fine" id="demo-note"></p>
+
+      <h2>Top donors</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Donor</th>
+              <th class="num">Credits earned</th>
+            </tr>
+          </thead>
+          <tbody id="donors"></tbody>
+        </table>
+        <div class="empty" id="no-donors">Nobody has earned credits yet.</div>
+      </div>
+
+      <h2>Nodes</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Node</th>
+              <th>Hardware</th>
+              <th>State</th>
+              <th class="num">Returned</th>
+              <th class="num">Agreed</th>
+              <th class="num">Checks passed</th>
+              <th class="num">Strikes</th>
+            </tr>
+          </thead>
+          <tbody id="workers"></tbody>
+        </table>
+        <div class="empty" id="no-workers">No nodes yet. Open the donate page in a tab to add one.</div>
+      </div>
+    </main>
+    <script type="module" src="/dashboard.js"></script>
+  </body>
+</html>

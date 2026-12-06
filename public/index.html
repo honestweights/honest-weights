@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>gpu-swarm: lend your GPU</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <main class="narrow">
+      <header class="top">
+        <a class="brand" href="/">gpu-swarm</a>
+        <nav><a href="/dashboard">Job board</a> <a href="/submit">Queue a job</a></nav>
+      </header>
+
+      <div class="banner" id="trusted-banner" hidden>
+        Trusted node: this tab's answers are taken as correct and used to check every other node. Only run it on a
+        machine you control.
+        <label class="field" style="margin: 10px 0 0">
+          <span>Operator key, only if the coordinator was started with one</span>
+          <input id="operator-key" type="password" autocomplete="off" />
+        </label>
+      </div>
+
+      <div class="banner" id="cheat-banner" hidden>
+        Cheat demo: this tab will send random vectors so you can watch the swarm catch it.
+      </div>
+
+      <h1>Lend your GPU to open AI work</h1>
+      <p class="lede">
+        While this tab is open, your graphics card computes text embeddings that anyone can download. You earn
+        credits for the work, and spend them to queue jobs of your own. Nothing to install.
+      </p>
+
+      <button id="toggle">Start donating</button>
+
+      <div class="status" aria-live="polite">
+        <span class="dot" id="dot"></span>
+        <span id="status">Not running.</span>
+      </div>
+      <progress id="progress" max="100" value="0" hidden></progress>
+
+      <h2>This tab</h2>
+      <div class="stats">
+        <div class="stat"><b id="texts">0</b><span>texts embedded</span></div>
+        <div class="stat"><b id="credits">0</b><span>credits to spend</span></div>
+        <div class="stat"><b id="speed">0</b><span>texts per second</span></div>
+        <div class="stat"><b id="device">-</b><span>running on</span></div>
+      </div>
+
+      <h2>Your account</h2>
+      <div class="card">
+        <p class="fine" id="account-note">An account is created when you start. It lives in this browser, with no email or password.</p>
+        <div id="account" hidden>
+          <label class="field">
+            <span>Name on the donor board (optional)</span>
+            <span class="inline">
+              <input id="name" maxlength="32" autocomplete="off" />
+              <button class="quiet" id="save-name">Save</button>
+            </span>
+          </label>
+          <label class="field">
+            <span>Account key. Keep it private: whoever has it can spend your credits.</span>
+            <span class="inline">
+              <input id="key" type="password" readonly />
+              <button class="quiet" id="copy-key">Copy</button>
+            </span>
+          </label>
+          <p class="fine">
+            <span id="lifetime"></span>
+            <a href="/submit">Spend credits on a job</a>
+          </p>
+        </div>
+        <details>
+          <summary>Use a key from another device</summary>
+          <span class="inline">
+            <input id="other-key" autocomplete="off" placeholder="Paste an account key" />
+            <button class="quiet" id="use-key">Use it</button>
+          </span>
+          <p class="fine" id="key-note"></p>
+        </details>
+      </div>
+
+      <h2>What you are agreeing to</h2>
+      <ul class="fine">
+        <li>Your browser downloads the model <code id="model">-</code> once (about 90 MB) and keeps it cached.</li>
+        <li>The coordinator sends short pieces of text. Your GPU turns each into a list of numbers and sends it back.</li>
+        <li>Every result is checked against a second volunteer, so no single node is trusted, including yours.</li>
+        <li>
+          You earn 1 credit for each text your device embeds and another node confirms. Queuing a job costs
+          <span id="price">2</span> credits per text, because that many nodes compute each one.
+        </li>
+        <li>Everything is public. Anyone can read the texts in a job and download its results.</li>
+        <li>Expect your fans to spin up and your battery to drain faster while this runs.</li>
+      </ul>
+    </main>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

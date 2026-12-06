@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>gpu-swarm: queue a job</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <main class="narrow">
+      <header class="top">
+        <a class="brand" href="/">gpu-swarm</a>
+        <nav><a href="/">Donate</a> <a href="/dashboard">Job board</a></nav>
+      </header>
+
+      <h1>Queue an open job</h1>
+      <p class="lede">
+        Spend the credits you earned to have the swarm embed your texts. The texts and the results are published for
+        anyone to download.
+      </p>
+
+      <div class="stats">
+        <div class="stat"><b id="balance">-</b><span>credits you have</span></div>
+        <div class="stat"><b id="cost">0</b><span>credits this job costs</span></div>
+        <div class="stat"><b id="count">0</b><span>texts</span></div>
+      </div>
+      <p class="fine" id="no-account" hidden>
+        This browser has no account yet. <a href="/">Donate first</a> to earn credits, then come back.
+      </p>
+
+      <h2>The job</h2>
+      <form class="card" id="form">
+        <label class="field">
+          <span>Name</span>
+          <input id="name" maxlength="60" required placeholder="Abstracts of open-access papers on coral reefs" />
+        </label>
+        <label class="field">
+          <span>What it is and where the texts came from (shown on the job board)</span>
+          <input id="description" maxlength="300" />
+        </label>
+        <label class="field">
+          <span>Texts, one per line</span>
+          <textarea id="texts" spellcheck="false"></textarea>
+        </label>
+        <label class="field">
+          <span>Or load a text file</span>
+          <input id="file" type="file" accept=".txt,text/plain" />
+        </label>
+        <label class="check">
+          <input id="public" type="checkbox" />
+          <span>
+            These texts are mine to share, contain nothing private, and may be published together with their
+            embeddings.
+          </span>
+        </label>
+        <button id="send" disabled>Queue the job</button>
+        <p class="fine" id="problem" aria-live="polite"></p>
+        <p class="fine" id="note" aria-live="polite"></p>
+      </form>
+    </main>
+    <script type="module" src="/submit.js"></script>
+  </body>
+</html>
