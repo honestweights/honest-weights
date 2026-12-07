@@ -3,13 +3,6 @@
  "runAt": "2026-12-07T12:34:23.669Z",
  "scans": [
   {
-   "page": "index.html",
-   "scheme": "light",
-   "viewport": "desktop",
-   "violations": [],
-   "incomplete": []
-  },
-  {
    "page": "measure.html",
    "scheme": "light",
    "viewport": "desktop",
@@ -110,13 +103,6 @@
    "page": "nope-not-here",
    "scheme": "light",
    "viewport": "desktop",
-   "violations": [],
-   "incomplete": []
-  },
-  {
-   "page": "index.html",
-   "scheme": "light",
-   "viewport": "phone",
    "violations": [],
    "incomplete": []
   },
@@ -319,13 +305,6 @@
    "incomplete": []
   },
   {
-   "page": "index.html",
-   "scheme": "dark",
-   "viewport": "desktop",
-   "violations": [],
-   "incomplete": []
-  },
-  {
    "page": "measure.html",
    "scheme": "dark",
    "viewport": "desktop",
@@ -426,13 +405,6 @@
    "page": "nope-not-here",
    "scheme": "dark",
    "viewport": "desktop",
-   "violations": [],
-   "incomplete": []
-  },
-  {
-   "page": "index.html",
-   "scheme": "dark",
-   "viewport": "phone",
    "violations": [],
    "incomplete": []
   },
@@ -635,9 +607,23 @@
    "incomplete": []
   },
   {
+   "page": "index.html",
+   "scheme": "light",
+   "viewport": "desktop",
+   "violations": [],
+   "incomplete": []
+  },
+  {
    "page": "vision.html",
    "scheme": "light",
    "viewport": "desktop",
+   "violations": [],
+   "incomplete": []
+  },
+  {
+   "page": "index.html",
+   "scheme": "light",
+   "viewport": "phone",
    "violations": [],
    "incomplete": []
   },
@@ -649,9 +635,23 @@
    "incomplete": []
   },
   {
+   "page": "index.html",
+   "scheme": "dark",
+   "viewport": "desktop",
+   "violations": [],
+   "incomplete": []
+  },
+  {
    "page": "vision.html",
    "scheme": "dark",
    "viewport": "desktop",
+   "violations": [],
+   "incomplete": []
+  },
+  {
+   "page": "index.html",
+   "scheme": "dark",
+   "viewport": "phone",
    "violations": [],
    "incomplete": []
   },
@@ -664,479 +664,6 @@
   }
  ],
  "keyboard": [
-  {
-   "page": "index.html",
-   "stops": [
-    {
-     "tag": "a",
-     "id": "",
-     "text": "Skip to the page",
-     "href": "#main",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      156,
-      50
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "front page",
-     "href": "./",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      158,
-      44
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "Record",
-     "href": "./#record",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      44,
-      44
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "Measure",
-     "href": "measure.html",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      54,
-      44
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "How it works",
-     "href": "./#how",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      82,
-      44
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "Swarm",
-     "href": "./#swarm",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      43,
-      44
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "Measure this machine",
-     "href": "measure.html",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      200,
-      46
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "How it's measured.",
-     "href": "#how",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      118,
-      18
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "CSV",
-     "href": "records/qwen3-4b-q4-native-1.csv",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      27,
-      18
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "Method",
-     "href": "#how",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      48,
-      18
-     ]
-    },
-    {
-     "tag": "div",
-     "id": "",
-     "text": "Measurements: With the native app \u00b7 Qwen3 4B, 4-bit",
-     "href": null,
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      1000,
-      800
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "one of GitHub's own machines",
-     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      175,
-      17
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "one of GitHub's own machines",
-     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47714945258",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      175,
-      17
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "one of GitHub's own machines",
-     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47714945258",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      253,
-      37
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "one of GitHub's own machines",
-     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      175,
-      17
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "one of GitHub's own machines",
-     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      246,
-      37
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "one of GitHub's own machines",
-     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47712950781",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      175,
-      17
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "one of GitHub's own machines",
-     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47712950781",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      246,
-      37
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "one of GitHub's own machines",
-     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      253,
-      37
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "CSV",
-     "href": "records/qwen3-4b-q4-native-1.csv",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      27,
-      18
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "Method",
-     "href": "#how",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      48,
-      18
-     ]
-    },
-    {
-     "tag": "div",
-     "id": "",
-     "text": "Measurements: In a browser tab \u00b7 SmolLM2 135M, 4-bit",
-     "href": null,
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      1000,
-      238
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "CSV",
-     "href": "records/smollm2-135m-q4-web-1.csv",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      27,
-      18
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "Method",
-     "href": "#how",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      48,
-      18
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "Measure yours.",
-     "href": "measure.html",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      116,
-      22
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "Where this is going",
-     "href": "vision.html",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      143,
-      22
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "project's README",
-     "href": "https://github.com/patrickballard/gpu-swarm#what-has-been-tested",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      112,
-      18
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "webgpu-bench",
-     "href": "https://github.com/abhijitramesh/webgpu-bench",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      112,
-      22
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "LocalScore",
-     "href": "https://localscore.ai",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      84,
-      22
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "Lend this computer",
-     "href": "donate",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      146,
-      22
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "run a job",
-     "href": "submit",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      67,
-      22
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "see its board",
-     "href": "dashboard",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      98,
-      22
-     ]
-    },
-    {
-     "tag": "pre",
-     "id": "",
-     "text": "node coordinator.mjs",
-     "href": null,
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      502,
-      48
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "The source, and how to use it, is on GitHub.",
-     "href": "https://github.com/patrickballard/gpu-swarm",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      328,
-      22
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "Source",
-     "href": "source",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      44,
-      18
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "Known limits",
-     "href": "https://github.com/patrickballard/gpu-swarm#limits-you-should-know-about",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      79,
-      18
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "Typefaces",
-     "href": "fonts/README.md",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      64,
-      18
-     ]
-    },
-    {
-     "tag": "a",
-     "id": "",
-     "text": "Where this is going",
-     "href": "vision.html",
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      118,
-      18
-     ]
-    },
-    {
-     "tag": "button",
-     "id": "theme",
-     "text": "Theme: Auto",
-     "href": null,
-     "visible": true,
-     "focusRing": true,
-     "size": [
-      79,
-      44
-     ]
-    }
-   ]
-  },
   {
    "page": "measure.html",
    "stops": [
@@ -2984,6 +2511,503 @@
      "focusRing": true,
      "size": [
       44,
+      18
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Where this is going",
+     "href": "vision.html",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      118,
+      18
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "theme",
+     "text": "Theme: Auto",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      79,
+      44
+     ]
+    }
+   ]
+  },
+  {
+   "page": "index.html",
+   "stops": [
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Skip to the page",
+     "href": "#main",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      156,
+      50
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "front page",
+     "href": "./",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      158,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Record",
+     "href": "./#record",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      44,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Measure",
+     "href": "measure.html",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      54,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "How it works",
+     "href": "./#how",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      82,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Swarm",
+     "href": "./#swarm",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      43,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Measure this machine",
+     "href": "measure.html",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      200,
+      46
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "How it's measured.",
+     "href": "#how",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      118,
+      18
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "CSV",
+     "href": "records/qwen3-4b-q4-native-1.csv",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      27,
+      18
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Method",
+     "href": "#how",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      48,
+      18
+     ]
+    },
+    {
+     "tag": "div",
+     "id": "",
+     "text": "Measurements: With the native app \u00b7 Qwen3 4B, 4-bit",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      1000,
+      800
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "one of GitHub's own machines",
+     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      175,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "one of GitHub's own machines",
+     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47714945258",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      175,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "one of GitHub's own machines",
+     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47714945258",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      253,
+      37
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "one of GitHub's own machines",
+     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      175,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "one of GitHub's own machines",
+     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      246,
+      37
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "one of GitHub's own machines",
+     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47712950781",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      175,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "one of GitHub's own machines",
+     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47712950781",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      246,
+      37
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "one of GitHub's own machines",
+     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      253,
+      37
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "CSV",
+     "href": "records/qwen3-4b-q4-native-1.csv",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      27,
+      18
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Method",
+     "href": "#how",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      48,
+      18
+     ]
+    },
+    {
+     "tag": "div",
+     "id": "",
+     "text": "Measurements: In a browser tab \u00b7 SmolLM2 135M, 4-bit",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      1000,
+      238
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "CSV",
+     "href": "records/smollm2-135m-q4-web-1.csv",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      27,
+      18
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Method",
+     "href": "#how",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      48,
+      18
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Measure yours.",
+     "href": "measure.html",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      116,
+      22
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Where this is going",
+     "href": "vision.html",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      143,
+      22
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Karvonen and others, ICML 2026",
+     "href": "https://arxiv.org/abs/2511.20621",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      572,
+      48
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "TOPLOC",
+     "href": "https://arxiv.org/abs/2501.16007",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      64,
+      22
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "project's README",
+     "href": "https://github.com/patrickballard/gpu-swarm#what-has-been-tested",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      112,
+      18
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "webgpu-bench",
+     "href": "https://github.com/abhijitramesh/webgpu-bench",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      112,
+      22
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "LocalScore",
+     "href": "https://localscore.ai",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      84,
+      22
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Lend this computer",
+     "href": "donate",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      146,
+      22
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "run a job",
+     "href": "submit",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      67,
+      22
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "see its board",
+     "href": "dashboard",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      98,
+      22
+     ]
+    },
+    {
+     "tag": "pre",
+     "id": "",
+     "text": "node coordinator.mjs",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      502,
+      48
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "The source, and how to use it, is on GitHub.",
+     "href": "https://github.com/patrickballard/gpu-swarm",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      328,
+      22
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Source",
+     "href": "source",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      44,
+      18
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Known limits",
+     "href": "https://github.com/patrickballard/gpu-swarm#limits-you-should-know-about",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      79,
+      18
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Typefaces",
+     "href": "fonts/README.md",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      64,
       18
      ]
     },

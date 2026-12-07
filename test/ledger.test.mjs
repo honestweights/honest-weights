@@ -271,7 +271,8 @@ test('the measuring page names every field a result contains and every host it c
   // Every outside address in the pages and their scripts belongs to a host the page names.
   // raw.githubusercontent.com serves the link-preview picture. Only preview
   // robots fetch it; no page loads it, so it is not on the contacted list.
-  const named = ['cdn.jsdelivr.net', 'huggingface.co', 'github.com', 'localscore.ai', 'raw.githubusercontent.com'];
+  // arxiv.org is linked from the method, as prior art to read; no page loads anything from it.
+  const named = ['cdn.jsdelivr.net', 'huggingface.co', 'github.com', 'localscore.ai', 'raw.githubusercontent.com', 'arxiv.org'];
   for (const host of ['cdn.jsdelivr.net', 'huggingface.co', 'hf.co']) assert.ok(section.includes(`<code>${host}</code>`), `${host} is not listed`);
   const files = readdirSync(path.join(root, 'public')).filter((name) => /\.(html|js)$/.test(name));
   for (const file of files) {
@@ -342,4 +343,18 @@ test('every page links to where this is going, and the vision keeps its tone', (
   const vision = read('public/vision.html').replace(/<!--[\s\S]*?-->/g, '');
   assert.ok(!/(?<!no )token/i.test(vision), 'the vision page mentions a token other than to say there is none');
   assert.ok(vision.includes('The goal: every idle graphics card in the world'), 'the goal sentence is not on the vision page');
+});
+
+test('the method credits its prior art and names its known gaps, here and in the README', () => {
+  for (const file of ['README.md', 'public/index.html']) {
+    const text = read(file);
+    // Prior art: the scoring is a known technique.
+    assert.ok(text.includes('Token-DiFR') && text.includes('TOPLOC'), `${file} does not credit Token-DiFR and TOPLOC`);
+    // Overstatements the technical-frontier study found, which must not come back.
+    for (const claim of [/small amount of steering/, /cannot (?:be done|guess)[^.]*without running|cannot guess it/, /No (?:node|machine) is trusted/]) {
+      assert.ok(!claim.test(text), `${file} still says ${claim}`);
+    }
+    // The known gaps are named.
+    assert.ok(/not sealed/.test(text) && /no cost to (?:its|the) writer/.test(text) && /more heavily/.test(text), `${file} does not list the known gaps`);
+  }
 });

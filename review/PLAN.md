@@ -274,3 +274,46 @@ All the skills asked for are in this session's skills list. One of them could no
 2. The report says "several sentences in VISION.md and the README now overstate novelty or understate known gaps". I aligned only the new sections. The README's older sentences ("a dishonest machine stands out", "No machine is trusted, including yours") and the front page's "so a computer that lies stands out" were not reworded against the report's list of holes (steering within 3 nats, checkers copying each other, collusion without a trusted node). That's a separate pass.
 3. The README links the vision page as `public/vision.html` (the source file) until the site has an address.
 4. VISION.md says "linked from the front page". Done as one line at the end of the record section, not in the nav (the phone nav is full). If the owner wants it higher, the "What comes next" section is the other natural place.
+
+---
+
+## Third scope: making the claims precise (from the main session, after the technical-frontier study)
+
+Sources: the updated `/Users/paddy/moonshots/VISION.md`, and rows 1–6 of "For the main session" in `/Users/paddy/moonshots/reports/Technical frontier for Honest Weights.md`. The ambition is unchanged; only the claims change.
+
+### 12. Vision page and README vision section match VISION.md's new wording
+- **Change:**
+  - "Why trust" paragraph 3 becomes VISION.md's: "starts with a piece nobody else has published: an open, growing record of how far honest everyday machines disagree…". Researchers measured this on data-centre cards; nobody has for the machines people own. "A crude lie stands out at once, and subtler ones can be counted."
+  - **One honest-status adjustment.** VISION.md continues "across Apple, Intel, AMD and NVIDIA, laptops and desktops, measured by strangers". Today the record has graphics from Apple only and no rows from strangers (rung 1, generated). Stated in the present tense on the page, that would describe the goal as if done, which VISION.md's own rule forbids. So the page says the record is *meant* to span them, and points to rung 1 for where it stands.
+  - The Petals and Prime Intellect sentence and the stepping stone are already on rung 4 (`b3b047d`). Rung 5 now points to the same sentence rather than repeating it.
+  - The README vision section: "a lie stands out" becomes "a crude lie stands out at once, and subtler ones can be counted".
+- **Affects:** `public/vision.html` (outside the generated `rung-one` region), `README.md` (outside `ledger:` regions). Tests: the tone test (no "we are building"); the goal-sentence test is unchanged.
+
+### 13. README claims, rows 1–6, word for word
+- **Rows 1–3** go in "Checking language-model output":
+  - Row 1 replaces the "small amount of steering" sentence.
+  - Row 2 replaces "The runner-up token is what stops a lazy checker…".
+  - Row 3 is a new sentence crediting Token-DiFR (Karvonen et al., ICML 2026; arXiv 2511.20621) and Prime Intellect's TOPLOC (arXiv 2501.16007), placed before "How far honest machines differ". The README links both papers.
+- **Row 4:** two sentences after "The browser model uses the same limits…".
+- **Row 5:** the limits bullet gains "all of them drafts written on one Apple M4", plus four new bullets (steering at any number of positions; a cheaper quantised copy usually passes; a 3–10 retry costs a writer nothing; checkers' results not sealed).
+- **Row 6:** the report quotes "No node is trusted: every result is checked by other nodes before it counts." That sentence isn't in this branch's README. The equivalent is "No machine is trusted, including yours." in "What comes next", and it has the same contradiction with the trusted-node section. It becomes: "No volunteer's machine is trusted, including yours: every result is checked by other nodes before it counts, and nodes the operator runs audit the checkers."
+- **Affects:** `README.md` only, outside the generated regions. The staleness and name tests apply.
+
+### 14. The method page carries the same credit and limits
+The "method page" is the front page's "How it's measured, and why" (`#how`, which every source line's "Method" links to), plus the column definitions in `#record`.
+- **Changes**, in the site's plainer words (ux-copy pass: "word" for "token", "when the model always takes its most likely next word" for "at temperature 0"; nothing added or dropped):
+  - The "Same runner-up" definition drops "cannot guess it out of 150,000 possibilities", and says it's hard to name without running the model, and that how often a much smaller model guesses it hasn't been measured.
+  - A credit paragraph names Token-DiFR and TOPLOC with links.
+  - "Two limits to know" becomes "Limits to know", a list. It holds the steering gap and the planned cap; collusion caught only while the operator's checker is online (existing); a cheaper quantised copy usually passes; a 3–10 retry is free; checkers' results aren't sealed; browser and native nodes never check each other, and the browser model's limits are a guess.
+- **Affects:**
+  - `public/index.html`, outside the generated regions.
+  - **The host test:** `arxiv.org` is added to its list of outbound links that need no "contacts" entry, as with `github.com` and `localscore.ai`. The page doesn't contact it; it's a link a person may follow.
+  - Phone: the list is plain text.
+- **Conflicts:** none. The honesty rule asks for exactly this.
+
+### Done (third scope)
+- Changes 12–14 are applied. `README.md` takes rows 1–6 word for word. The one exception is row 6, which targets a sentence this branch doesn't have; it's applied to the equivalent sentence, "No machine is trusted, including yours." The method section on the front page carries the same credit (Token-DiFR, TOPLOC, linked) and a six-item "Limits to know" list, in the site's plainer words.
+- The vision page uses VISION.md's new wording. "Across Apple, Intel, AMD and NVIDIA … measured by strangers" became "meant to span …", because rung 1 shows the record isn't there yet.
+- **A new test** checks that the README and the front page credit Token-DiFR and TOPLOC, name the known gaps (not sealed, a free retry, a more heavily quantised copy), and never again say "small amount of steering", "cannot guess it…", or "No node/machine is trusted". `arxiv.org` was added to the host test's list of outbound links.
+- **Tests:** 53 pass. **Axe:** 0 violations across all 40 scans, including the front page and vision page after these edits. The after screenshots of the front page and vision page were retaken.
+- **For the main session:** report rows 7–11 concern VISION.md and were already applied there. The front page still opens "so a computer that lies stands out", and its method section says "anything beyond it was not written by the model". Both are true of crude lies within the new limits list, so they were left as they are. Say if you want them to carry "crude" too.

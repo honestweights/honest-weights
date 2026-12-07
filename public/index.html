@@ -335,8 +335,9 @@
           <dd>The largest difference between this machine's score for a word piece and the reference machine's.</dd>
           <dt>Same runner-up</dt>
           <dd>
-            How often this machine named the same second choice as the reference. A checker that only pretends to run
-            the model cannot guess it out of 150,000 possibilities.
+            How often this machine named the same second choice as the reference. It is hard to name without running
+            the model, which makes lazy checking harder. How often a much smaller model guesses it has not been
+            measured yet.
           </dd>
           <dt>One word changed</dt>
           <dd>
@@ -383,10 +384,27 @@
           </li>
         </ol>
         <p>
-          Two limits to know. Within the limit of 3, a dishonest writer could still swap in a word the model rated
-          nearly as likely: a small amount of steering, not a different answer. And machines that agree with each
-          other on a lie are only caught while a checker run by the operator is online.
+          The scoring itself is a known technique. When the model always takes its most likely next word, this
+          margin is the score used by Token-DiFR (<a href="https://arxiv.org/abs/2511.20621">Karvonen and others,
+          ICML 2026</a>), and Prime Intellect's <a href="https://arxiv.org/abs/2501.16007">TOPLOC</a> checks the
+          model's inner workings in a similar single pass. What this project adds is checkers that are themselves
+          untrusted and must agree with each other, and a public record of how far everyday machines disagree.
         </p>
+        <h3>Limits to know</h3>
+        <ul>
+          <li>
+            Within the limit of 3, a dishonest writer can pick, at any word, one the model rated at least about 5% as
+            likely as its first choice, and nothing yet limits how many words it does this at. That can change wording,
+            and at a decision point such as yes or no it can change the meaning. Honest machines differ only at
+            near-ties, so a cap on how many words may differ from the first choice is planned. Until then, this is a
+            known gap.
+          </li>
+          <li>A cheaper copy of the model, such as a more heavily compressed one, would usually pass. Catching it needs an average over many words, which is not built.</li>
+          <li>A draft between 3 and 10 is written again at no cost to its writer, so a lazy writer loses nothing by trying.</li>
+          <li>Checkers' results are not sealed from each other, so one checker could copy the other.</li>
+          <li>Machines that agree with each other on a lie are only caught while a checker run by the operator is online.</li>
+          <li>Browser tabs and the native app never check each other, because they run different copies of the model. The browser model has been measured on one machine only, so its limits are a guess.</li>
+        </ul>
       </section>
 
       <section id="tested">

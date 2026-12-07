@@ -12,7 +12,7 @@ Built by one person, with heavy help from Claude, an AI model. See "Who made thi
 
 **The goal: every idle graphics card in the world, lent in a minute, running the best open AI models for anyone, with every answer checked in public by machines that didn't write it.**
 
-That is a long way from here. What stands in the way isn't the hardware but trust: you can't hand work to a stranger's machine if you can't tell whether it did the work honestly. The record below is the first step, because once you know how far honest machines disagree, a lie stands out. Five rungs, each a goal until it is reached:
+That is a long way from here. What stands in the way isn't the hardware but trust: you can't hand work to a stranger's machine if you can't tell whether it did the work honestly. The record below is the first step, because once you know how far honest machines disagree, a crude lie stands out at once, and subtler ones can be counted. Five rungs, each a goal until it is reached:
 
 1. **The record.** <!-- ledger:ladder -->In progress. On the record: graphics from one of the four makers (Apple). Not yet: NVIDIA, AMD and Intel. Rows sent in by people outside the project: none yet.<!-- /ledger:ladder -->
 2. **The swarm.** Not started. Lend a graphics card from a browser tab or a small app, and machines that didn't write each answer check it. The software runs on one Mac today. It opens to the public on evidence, not on a date, starting with NVIDIA, AMD and Intel graphics on the record.
@@ -60,7 +60,7 @@ Either way you see your result straight away. Nothing is sent anywhere unless yo
 
 ## What comes next: a swarm that does real work
 
-The same checking, applied to work people want done. Open a browser tab, or run the native app, and your graphics card writes answers for other people's jobs and checks answers that other machines wrote. You get credits for work another machine has confirmed, and spend them on a job of your own. No machine is trusted, including yours.
+The same checking, applied to work people want done. Open a browser tab, or run the native app, and your graphics card writes answers for other people's jobs and checks answers that other machines wrote. You get credits for work another machine has confirmed, and spend them on a job of your own. No volunteer's machine is trusted, including yours: every result is checked by other nodes before it counts, and nodes the operator runs audit the checkers.
 
 It runs two kinds of batch job:
 
@@ -192,13 +192,15 @@ Two honest machines can write different text, so agreement on the text itself wo
 3. **The checkers must agree with each other.** Their scores have to be close and they have to name the same runner-up for at least 80% of tokens.
 4. **The draft is judged by the agreed scores.** If every token was the model's top choice, within a limit, the draft is accepted and the writer is paid. If not, someone else writes it.
 
-Nobody marks their own work. The runner-up token is what stops a lazy checker: the model is sure of most tokens, so "everything scored perfectly" is usually nearly right, but naming the runner-up out of 150,000 possibilities cannot be done without running the model.
+Nobody marks their own work. The runner-up token makes lazy checking harder: the model is sure of most tokens, so "everything scored perfectly" is usually nearly right, but the runner-up is hard to name without running the model. We have not yet measured how often a much smaller model from the same family guesses it; that test is planned, and checkers' results are not yet sealed from each other.
+
+The scoring itself is a known technique: at temperature 0 our margin is the score used by Token-DiFR ([Karvonen et al., ICML 2026](https://arxiv.org/abs/2511.20621)), and Prime Intellect's [TOPLOC](https://arxiv.org/abs/2501.16007) checks hidden states in a similar single pass. What this project adds is checkers that are themselves untrusted and must agree with each other, and a public record of how far everyday machines disagree.
 
 **How far honest machines differ.** Drafts written by Qwen3 4B on an Apple M4's GPU were re-scored on other machines with `native/crosscheck.mjs`. Every measurement is in the record: drawn under "The record so far" above, as a table on the front page, and as data in `public/ledger.json` and each test's CSV, all generated from `results/`. Honest machines wrote about a third of the answers word for word differently, which is why text is never compared.
 
-The limits follow from the record. A draft is accepted if no token is more than 3 below the top choice. Between 3 and 10 it is written again and nobody is blamed, because that could still be honest rounding. Beyond 10 it counts against the writer. Two checkers agree if no score differs by more than 4. Within the limit of 3, a dishonest writer could swap in a token the model rated nearly as likely, which is a small amount of steering, not a different answer.
+The limits follow from the record. A draft is accepted if no token is more than 3 below the top choice. Between 3 and 10 it is written again and nobody is blamed, because that could still be honest rounding. Beyond 10 it counts against the writer. Two checkers agree if no score differs by more than 4. Within the limit of 3, a dishonest writer can pick, at any position, a token the model rated at least about 5% as likely as its top choice, and nothing yet limits how many positions it does this at. That can change wording, and at a decision point such as yes or no it can change the meaning. Honest machines differ only at near-ties, so we plan to cap how many tokens may differ from the top choice. Until then, treat this as a known gap.
 
-The browser model uses the same limits, but it has only been measured against itself on one GPU (0.16 for an honest draft, 35 for a swapped token).
+The browser model uses the same limits, but it has only been measured against itself on one GPU (0.16 for an honest draft, 35 for a swapped token). Browser and native nodes never check each other, because they run different weight files. The browser model has no measurements on any other hardware yet, so its limits are a guess.
 
 ### Trusted nodes and known-answer checks
 
@@ -279,7 +281,11 @@ Not yet tested:
 - **The top models need lenders with big machines.** See "Which language models" above. Catalogue entries above 8B are untested.
 - **Installing a program is a bigger ask than opening a tab.** The native app is unsigned and runs from source.
 - **Language-model answers are short and one-shot.** Up to 256 tokens per text, one instruction per job, no conversation. Live chat needs a different design.
-- **The limits come from seven machines and 225 tokens.** No NVIDIA or AMD graphics card and no Intel processor is among them. A machine that differs more would have its drafts rewritten, and beyond 10 would be struck. Each catalogue entry can carry its own limits for that reason.
+- **The limits come from seven machines and 225 tokens, all of them drafts written on one Apple M4.** No NVIDIA or AMD graphics card and no Intel processor is among them. A machine that differs more would have its drafts rewritten, and beyond 10 would be struck. Each catalogue entry can carry its own limits for that reason.
+- **A writer can steer within the limit at any number of positions** (see "Checking language-model output").
+- **A cheaper copy of the model, such as a more heavily quantised one, would usually pass.** Catching it needs an average over many tokens, which is not built.
+- **A draft between 3 and 10 is rewritten at no cost to its writer,** so a lazy writer loses nothing by trying.
+- **Checkers' results are not sealed,** so one checker could copy the other.
 - **The browser model is heavy.** It is a 2.8 GB download and wants several GB of GPU memory. One copy ran well on a 16 GB Mac; two copies in one browser did not.
 - **One account per machine and coordinator** for the native app: every native node started on a machine shares its saved key.
 - **Collusion is only caught while someone trusted is checking.** Without a trusted node online, nodes that agree on a lie are believed and paid. Credits they already spent are not recovered: their balance just goes negative.
