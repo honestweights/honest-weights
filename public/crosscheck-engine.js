@@ -105,10 +105,12 @@ export function looksBuiltIn(name = '') {
 }
 
 // Stage A, 7 December 2026: on an iPhone, Safari closed the tab twice while it
-// was scoring ("A problem repeatedly occurred"), running out of memory. Until
-// the test fits, iPhones and iPads are told so before anything is downloaded.
-export function isAppleMobile(userAgent = '', touchPoints = 0) {
-  return /iphone|ipad|ipod/i.test(userAgent) || (/macintosh/i.test(userAgent) && touchPoints > 1);
+// was scoring ("A problem repeatedly occurred"), running out of memory, while
+// an iPad Air (M2) finished and agreed. Until the test fits, iPhones (in any
+// browser: they all run on Safari's engine) are told so before anything is
+// downloaded. iPads, which can present themselves as Macs, are let through.
+export function isIPhone(userAgent = '') {
+  return /iphone|ipod/i.test(userAgent);
 }
 
 // What this device is, for the check before asking for anything.
@@ -122,9 +124,7 @@ export async function describeDevice() {
   }
   const renderer = rendererName();
   const mobile = navigator.userAgentData?.mobile ?? /android|iphone|ipad|mobile/i.test(navigator.userAgent);
-  // An iPhone or iPad, in any browser: they all run on Safari's engine. An
-  // iPad can present itself as a Mac, so a Mac with a touch screen counts too.
-  const appleMobile = isAppleMobile(navigator.userAgent, navigator.maxTouchPoints ?? 0);
+  const iphone = isIPhone(navigator.userAgent);
   return {
     webgpu: Boolean(adapter),
     adapter,
@@ -132,7 +132,7 @@ export async function describeDevice() {
     system: systemName(),
     suggestedLabel: labelFor({ renderer, adapter, system: systemName() }, !adapter),
     mobile,
-    appleMobile,
+    iphone,
     memoryGb: navigator.deviceMemory ?? null,
   };
 }
