@@ -122,3 +122,27 @@ test('a submission with a hostile hardware name is refused', () => {
   const body = '### Hardware\n\n<script>alert(1)</script>\n\n### Result\n\n```json\n{"runtime":"browser","test":"smollm2-135m-q4-web-1","device":"webgpu","os":"Windows","browser":"Chrome 143","worstMargin":0,"largestScoreGap":0,"sameRival":1,"identicalDrafts":8,"drafts":8,"tamperedMargin":15,"withinLimits":true,"measuredAt":"2026-12-09"}\n```\n';
   assert.ok(problemsWith(rowFromIssue(43, body)).some((problem) => problem.includes('label')));
 });
+
+// ---- what lending costs ----
+
+test('the cost helper gives honest low and high figures', async () => {
+  const { costOfLending, energyOfMeasurement, guessPowerClass, POWER_CLASSES } = await import('../public/cost.js');
+  // One hour on a mid-range desktop: 150 to 300 watts is 0.15 to 0.3 units.
+  const hour = costOfLending({ powerClass: 'mid-card', hours: 1, pricePerKwh: 0.3 });
+  assert.deepEqual(hour.units, { low: 0.15, high: 0.3 });
+  assert.deepEqual(hour.cost, { low: 0.05, high: 0.09 });
+  // Without a price there is no cost: the page must not invent one.
+  assert.equal(costOfLending({ powerClass: 'mid-card', hours: 1 }).cost, undefined);
+  // A 30-second measurement uses a few watt-hours at most.
+  const measured = energyOfMeasurement({ powerClass: 'big-card', seconds: 30 });
+  assert.deepEqual(measured.wattHours, { low: 2.5, high: 5 });
+  assert.throws(() => costOfLending({ powerClass: 'nope', hours: 1 }));
+  assert.equal(guessPowerClass('Apple M4'), 'built-in');
+  assert.equal(guessPowerClass('NVIDIA GeForce RTX 4090'), 'big-card');
+  assert.equal(guessPowerClass('NVIDIA GeForce RTX 4070'), 'mid-card');
+  assert.equal(guessPowerClass('AMD Radeon RX 7900 XTX'), 'big-card');
+  assert.equal(guessPowerClass('Intel(R) Iris(R) Xe Graphics'), 'built-in');
+  assert.equal(guessPowerClass(null), 'built-in');
+  assert.equal(guessPowerClass('NVIDIA GeForce RTX 4090', { mobile: true }), 'built-in');
+  for (const entry of POWER_CLASSES) assert.ok(entry.watts[0] < entry.watts[1]);
+});
