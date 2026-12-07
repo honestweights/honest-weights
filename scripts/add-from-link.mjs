@@ -4,7 +4,10 @@
 // by people without a GitHub account: the maintainer adds the row, with the
 // person's permission, and the row says it was entered by the maintainer.
 //
-//   node scripts/add-from-link.mjs "<link>" --os Windows [--label "AMD Radeon RX 580"] [--browser "Chrome 142"] [--id short-name]
+//   node scripts/add-from-link.mjs "<link>" --os Windows [--label "AMD Radeon RX 580"] [--browser "Chrome 142"] [--id short-name] --proof-checked
+//
+// Paste the link into public/verify.html first; --proof-checked says its proof
+// held. --no-proof "reason" is only for links made before proofs existed.
 //
 // --os is required: the link does not carry it. --label defaults to the name
 // the page suggested. The row is checked against the schema before anything
@@ -14,7 +17,7 @@
 import path from 'node:path';
 import { existsSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { problemsWith, rowFromBrowserResult } from './result-schema.mjs';
+import { problemsWith, proofProblem, rowFromBrowserResult } from './result-schema.mjs';
 import { writeRecord } from './build-ledger.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -48,6 +51,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const link = args.find((arg) => /^https?:\/\//.test(arg));
   if (!link || !flag('os')) {
     console.error('Usage: node scripts/add-from-link.mjs "<link>" --os Windows [--label "Name"] [--browser "Chrome 142"] [--id short-name]');
+    process.exit(1);
+  }
+  const blocked = proofProblem({ runtime: 'browser', ...readLink(link).result }, { proofChecked: args.includes('--proof-checked'), noProof: flag('no-proof') ?? null });
+  if (blocked) {
+    console.error(`Not added yet: ${blocked}.`);
     process.exit(1);
   }
   const row = rowFromLink(link, { os: flag('os'), label: flag('label'), browser: flag('browser'), id: flag('id') });

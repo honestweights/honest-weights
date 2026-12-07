@@ -437,3 +437,26 @@ test('graphics built into an AMD processor count as AMD graphics, not as a separ
     assert.ok(!stillWanted([gpu(card)]).includes('A separate AMD graphics card'), card);
   }
 });
+
+test('a browser result joins the record only after its proof has been checked', async () => {
+  const { proofProblem } = await import('../scripts/result-schema.mjs');
+  const proof = { challenge: 'apple river stone cloud lamp garden window seven bread music north quiet orange table winter prism', tokens: [1, 2, 3, 4], rivals: [5, 6, 7, 8] };
+  assert.match(proofProblem({ runtime: 'browser' }), /no proof/);
+  assert.match(proofProblem({ runtime: 'browser', proof }), /verify\.html/);
+  assert.equal(proofProblem({ runtime: 'browser', proof }, { proofChecked: true }), null);
+  assert.equal(proofProblem({ runtime: 'browser' }, { noProof: 'made before proofs existed' }), null);
+  assert.equal(proofProblem({ runtime: 'native' }), null, 'the command-line test has no proof yet');
+});
+
+test('the proof challenge is sixteen words from a fixed list, and anything else is refused', async () => {
+  const { challengeFrom, validChallenge } = await import('../public/crosscheck-engine.js');
+  const challenge = challengeFrom(Uint8Array.from({ length: 16 }, (_, i) => i * 16 + 3));
+  assert.equal(challenge.split(' ').length, 16);
+  assert.ok(validChallenge(challenge));
+  assert.ok(!validChallenge('the quick brown fox'));
+  assert.ok(!validChallenge(`${challenge} extra`));
+  assert.ok(!validChallenge(challenge.replace(/^\w+/, 'notaword')));
+  // 128 different words, so every byte maps to a word and none is blank.
+  const all = new Set(challengeFrom(Uint8Array.from({ length: 16 }, (_, i) => i)).split(' '));
+  assert.equal(all.size, 16);
+});

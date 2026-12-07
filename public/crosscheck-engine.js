@@ -145,7 +145,35 @@ export async function describeDevice() {
   };
 }
 
-function run(type, { forceCpu = false, onProgress = () => {} } = {}) {
+// Sixteen words drawn at random from this list make each run's proof
+// challenge: 128^16 possibilities, so no answer can be prepared in advance.
+const CHALLENGE_WORDS = (
+  'apple river stone cloud lamp garden window seven bread music north quiet orange table winter ' +
+  'bridge candle forest silver market ladder engine pocket thunder violin harbor pepper meadow ' +
+  'rocket canyon velvet saddle lantern pebble falcon copper island marble feather tunnel orchard ' +
+  'compass blanket kettle mirror basket parrot helmet ribbon glacier hammer trumpet cabin needle ' +
+  'walnut beacon carpet dragon puzzle mustard sailor tiger wizard cookie pillow shadow summer ' +
+  'jacket camera butter castle dolphin garlic hollow insect jungle kitten lemon magnet nectar ' +
+  'olive planet quilt radish saucer timber umbrella valley wagon yellow zebra anchor biscuit ' +
+  'cactus desert eagle fossil giant hazel igloo jelly koala lobster mango noodle oyster panda ' +
+  'raven spider tomato whistle acorn bamboo cobalt canoe daisy ember flute gravel honey ivory ' +
+  'jasmine kayak linen maple nickel opal prism'
+).split(' ');
+
+// Pure, so it can be tested: turns random bytes into a challenge text.
+export function challengeFrom(bytes) {
+  return Array.from(bytes.slice(0, 16), (byte) => CHALLENGE_WORDS[byte % 128]).join(' ');
+}
+
+// A challenge is valid only if it is sixteen words from the list.
+export function validChallenge(text) {
+  const words = String(text ?? '').split(' ');
+  return words.length === 16 && words.every((word) => CHALLENGE_WORDS.slice(0, 128).includes(word));
+}
+
+const newChallenge = () => challengeFrom(crypto.getRandomValues(new Uint8Array(16)));
+
+function run(type, { forceCpu = false, onProgress = () => {}, challenge = null, proof = null } = {}) {
   return loadReferenceFile().then(
     (reference) =>
       new Promise((resolve, reject) => {
@@ -161,17 +189,18 @@ function run(type, { forceCpu = false, onProgress = () => {} } = {}) {
         };
         // A worker that dies (out of memory is the usual reason) must not leave the page waiting.
         worker.onerror = (event) => finish(reject, new Error(event.message || 'The measurement stopped, most likely out of memory.'));
-        worker.postMessage({ type, reference, forceCpu });
+        worker.postMessage({ type, reference, forceCpu, challenge, proof });
       }),
   );
 }
 
 // Measures this machine against the reference. Resolves with the result.
 export async function measure(options = {}) {
-  const { reference, result } = await run('measure', options);
+  const { reference, result } = await run('measure', { ...options, challenge: newChallenge() });
   options.onProgress?.({ phase: 'done' });
   return {
     schema: 1,
+    proof: result.proof,
     test: reference.test,
     runtime: 'browser',
     device: result.device,
@@ -193,6 +222,21 @@ export async function measure(options = {}) {
     withinLimits: result.withinLimits,
     measuredAt: new Date().toISOString().slice(0, 10),
   };
+}
+
+// For the maintainer: re-score a submitted result's proof on this machine.
+// The proof holds when the submitted answer is what the model writes here
+// (every word within the margin limit) and the runner-up words match, by the
+// same limits the swarm uses to check strangers.
+export async function verifyProof(result, options = {}) {
+  const proof = result?.proof;
+  if (!proof || !validChallenge(proof.challenge) || !Array.isArray(proof.tokens) || !Array.isArray(proof.rivals) || proof.tokens.length < 4 || proof.tokens.length !== proof.rivals.length) {
+    return { holds: false, why: 'This result has no usable proof: it was made before proofs existed, or it has been edited.' };
+  }
+  const { reference, check } = await run('verify', { ...options, proof });
+  const { marginTolerance, rivalAgreement } = reference.limits;
+  const holds = check.worstMargin <= marginTolerance && check.sameRival >= rivalAgreement;
+  return { holds, ...check, limits: { marginTolerance, rivalAgreement } };
 }
 
 // For the maintainer: turn this machine into the reference. Returns the

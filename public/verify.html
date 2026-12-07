@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Check a result's proof</title>
+    <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Parts of the page that only work with scripts are hidden until this has run.
+      document.documentElement.classList.add('js');
+      try {
+        var t = localStorage.getItem('gpu-swarm-theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-180.png" />
+    <link rel="preload" href="fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the page</a>
+    <header class="site">
+      <a class="brand" href="./">
+        <svg viewBox="0 0 28 12" aria-hidden="true"><circle class="ink" cx="4" cy="6" r="3" /><circle class="ink" cx="11" cy="6" r="3" /><circle class="off" cx="24" cy="6" r="3" /></svg>
+        <span></span><b class="sr"> front page</b>
+      </a>
+      <nav aria-label="Main">
+        <a href="./#record">Record</a>
+        <a href="measure.html">Measure</a>
+        <a href="./#how">How it works</a>
+        <a href="./#swarm">Swarm</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <h1>Check a result's proof</h1>
+      <p class="lede">
+        For whoever reviews rows before they join the record. Paste a submitted result, or its link, and this page re-scores its
+        proof on this machine. The proof holds only if the model really ran where the result came from.
+      </p>
+
+      <section>
+        <div class="panel needs-js">
+          <label class="field">
+            <span>The result: the JSON from the issue, or a link with <code>?r=</code> in it</span>
+            <textarea id="input" rows="6" spellcheck="false" autocomplete="off"></textarea>
+          </label>
+          <p><button id="check" type="button">Check the proof</button></p>
+          <p class="note">The first check downloads the same 182 MB model the measuring page uses. Nothing is sent anywhere.</p>
+          <p id="status" role="status" aria-live="polite"></p>
+          <div id="verdict" hidden>
+            <h2 id="verdict-words"></h2>
+            <dl class="defs">
+              <div><dt>Worst word of the answer here (limit <span id="limit-margin"></span>)</dt><dd class="num" id="worst"></dd></div>
+              <div><dt>Same runner-up words (at least <span id="limit-rival"></span>)</dt><dd class="num" id="rival"></dd></div>
+              <div><dt>Words in the answer</dt><dd class="num" id="count"></dd></div>
+              <div><dt>Checked on</dt><dd id="device"></dd></div>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>What the proof shows, and what it doesn't</h2>
+        <p>
+          Each run makes up sixteen words at random. The model writes a short answer to them and names its runner-up word at every
+          position. If that answer is what the model writes here, word by word within the honest limit, and most runner-up words
+          match, the model really ran. Nobody can produce those numbers without running it. These are the same limits the swarm uses
+          to check strangers.
+        </p>
+        <p>
+          It cannot show which hardware the model ran on. So a reviewer also looks at the screenshot, the chip name the browser
+          reported, and whether the timings fit that hardware. A person decides, as always.
+        </p>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>
+        <span class="name"></span> is the display name of the open-source project gpu-swarm.
+        <a href="source">Source</a>, free software under the GNU Affero General Public License, version 3. <a href="vision.html">Where this is going</a>.
+      </p>
+      <p class="needs-js"><button class="quiet" id="theme" type="button">Theme: Auto</button></p>
+    </footer>
+    <script type="module" src="site.js"></script>
+    <script type="module" src="verify.js"></script>
+  </body>
+</html>

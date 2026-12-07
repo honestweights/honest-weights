@@ -136,8 +136,27 @@ async function score(instruction, text, candidate) {
 
 const flat = (lists) => lists.flat();
 
+// Proof that the model really ran here. The page makes up a random text for
+// each run; the model writes a short answer to it and names the runner-up word
+// at every position. Nobody can produce those without running the model, and
+// a maintainer re-scores them on another machine (verify.html) with the same
+// limits the swarm uses to check strangers.
+const PROOF_TOKENS = 12;
+async function prove(instruction, challenge) {
+  const tokens = await write(instruction, challenge, PROOF_TOKENS);
+  const { rivals } = await score(instruction, challenge, tokens);
+  return { challenge, tokens, rivals };
+}
+
+// The maintainer's side: re-score a submitted proof here.
+async function checkProof(instruction, proof) {
+  const { margins, rivals } = await score(instruction, proof.challenge, proof.tokens);
+  const same = rivals.filter((rival, i) => rival === proof.rivals[i]).length / Math.max(1, rivals.length);
+  return { worstMargin: Number(Math.max(0, ...margins).toFixed(4)), sameRival: Number(same.toFixed(4)), tokens: proof.tokens.length };
+}
+
 // Compare this machine with the reference machine.
-async function measure(reference) {
+async function measure(reference, challenge) {
   const { instruction, texts, maxNewTokens } = reference;
   const samePrompt = JSON.stringify(promptIds(instruction, texts[0])) === JSON.stringify(reference.promptTokens);
 
@@ -173,7 +192,9 @@ async function measure(reference) {
   const largestScoreGap = Math.max(...scores.map((value, i) => Math.abs(value - referenceScores[i])));
   const sameRival = rivals.filter((rival, i) => rival === referenceRivals[i]).length / rivals.length;
   const { limits } = reference;
+  const proof = challenge ? await prove(instruction, challenge) : null;
   return {
+    proof,
     device,
     adapter,
     samePrompt,
@@ -219,9 +240,11 @@ self.onmessage = async ({ data: message }) => {
     await load(message.reference, message.forceCpu);
     if (message.type === 'record') {
       self.postMessage({ type: 'recorded', recorded: await record(message.reference) });
+    } else if (message.type === 'verify') {
+      self.postMessage({ type: 'verified', check: { device, ...(await checkProof(message.reference.instruction, message.proof)) } });
     } else {
       progress('check', 0);
-      self.postMessage({ type: 'done', result: await measure(message.reference) });
+      self.postMessage({ type: 'done', result: await measure(message.reference, message.challenge) });
     }
   } catch (error) {
     self.postMessage({ type: 'error', message: String(error?.message ?? error) });

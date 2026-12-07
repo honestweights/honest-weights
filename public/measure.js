@@ -280,7 +280,7 @@ function showFirst() {
 
 // A link that shows this result to someone else. Everything is in the link
 // itself: nothing is stored anywhere.
-const SHARED = ['test', 'runtime', 'device', 'worstMargin', 'largestScoreGap', 'sameRival', 'identicalDrafts', 'drafts', 'tamperedMargin', 'withinLimits', 'measuredAt'];
+const SHARED = ['test', 'runtime', 'device', 'worstMargin', 'largestScoreGap', 'sameRival', 'identicalDrafts', 'drafts', 'tamperedMargin', 'withinLimits', 'measuredAt', 'proof'];
 
 function linkFor(result, label, model) {
   const kept = Object.fromEntries(SHARED.map((key) => [key, result[key]]));
