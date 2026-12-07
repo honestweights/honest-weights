@@ -74,6 +74,7 @@
             <circle class="ink" cx="15.9" cy="53.4" r="3.6"/>
             <circle class="ink" cx="18.3" cy="36.0" r="3.6"/>
             <circle class="ink" cx="20.4" cy="27.3" r="3.6"/>
+            <circle class="ink" cx="21.9" cy="9.9" r="3.6"/>
             <circle class="ink" cx="26.3" cy="44.7" r="3.6"/>
             <circle class="ink" cx="28.3" cy="36.0" r="3.6"/>
             <circle class="ink" cx="32.3" cy="27.3" r="3.6"/>
@@ -122,19 +123,19 @@
       <div class="chart-notes">
         <p class="fine">
           What the distance means: how far the least likely word in an answer sat below the model's own first choice,
-          in points of the model's own score. The <span id="cap-count">eleven</span> honest results landed between 0 and
+          in points of the model's own score. The <span id="cap-count">twelve</span> honest results landed between 0 and
           <span id="cap-honest">1.75</span>. One changed word landed at about <span id="cap-swapped">40.6</span>. Up to
           3 is accepted as honest. <a href="#how">How it's measured.</a>
         </p>
         <div id="chart-source">
           <!-- ledger:chart-source -->
-          <p class="fine">Source: test qwen3-4b-q4-native-1, Qwen3 4B, 4-bit; 11 measurements, the latest on 2026-12-07. Licence: AGPL version 3. <a href="records/qwen3-4b-q4-native-1.csv">CSV</a> · <a href="#how">Method</a></p>
+          <p class="fine">Source: test qwen3-4b-q4-native-1, Qwen3 4B, 4-bit; 12 measurements, the latest on 2026-12-07. Licence: AGPL version 3. <a href="records/qwen3-4b-q4-native-1.csv">CSV</a> · <a href="#how">Method</a></p>
           <!-- /ledger:chart-source -->
         </div>
       </div>
 
       <p>
-        Early days: <span id="status-count">eleven</span> results so far<span id="status-missing">, none of them on an AMD card</span>.
+        Early days: <span id="status-count">twelve</span> results so far<span id="status-missing">, none of them on an AMD card</span>.
       </p>
 
       <div class="terms wide">
@@ -167,7 +168,7 @@
         <div id="record-tables" class="wide">
           <!-- ledger:tables -->
             <h3>With the native app · Qwen3 4B, 4-bit</h3>
-            <p class="fine">11 measurements on eight kinds of hardware, of the same 8 passages (225 word pieces). A machine measured two ways counts twice. Reference: Apple M4 graphics chip. To add one: Run <code>node native/crosscheck.mjs</code> and submit the RESULT line.</p>
+            <p class="fine">12 measurements on nine kinds of hardware, of the same 8 passages (225 word pieces). A machine measured two ways counts twice. Reference: Apple M4 graphics chip. To add one: Run <code>node native/crosscheck.mjs</code> and submit the RESULT line.</p>
             <div class="table-wrap wide" tabindex="0" role="region" aria-label="Measurements: With the native app · Qwen3 4B, 4-bit">
               <table class="ledger" role="table">
                 <thead>
@@ -217,6 +218,15 @@
                     <td role="cell" class="num" data-label="One word changed">40.77</td>
                     <td role="cell" class="num" data-label="Same text">4 of 8</td>
                     <td role="cell" class="num" data-label="Measured">2026-12-06</td>
+                  </tr>
+                  <tr role="row">
+                    <td role="cell">AMD Radeon Vega 8 Graphics<span class="whence">graphics chip, Windows · <a href="https://github.com/honestweights/honest-weights/issues/32">sent in by its owner</a></span></td>
+                    <td role="cell" class="num" data-label="Worst word">1.00</td>
+                    <td role="cell" class="num" data-label="From the reference">1.08</td>
+                    <td role="cell" class="num" data-label="Same runner-up">97.3%</td>
+                    <td role="cell" class="num" data-label="One word changed">40.53</td>
+                    <td role="cell" class="num" data-label="Same text">7 of 8</td>
+                    <td role="cell" class="num" data-label="Measured">2026-12-07</td>
                   </tr>
                   <tr role="row">
                     <td role="cell">AMD EPYC 7763<span class="whence">processor, Windows · <a href="https://github.com/honestweights/honest-weights/actions/runs/47714066841">one of GitHub's own machines</a></span></td>
@@ -284,7 +294,7 @@
                 </tbody>
               </table>
             </div>
-            <p class="fine">Source: test qwen3-4b-q4-native-1, Qwen3 4B, 4-bit; 11 measurements, the latest on 2026-12-07. Licence: AGPL version 3. <a href="records/qwen3-4b-q4-native-1.csv">CSV</a> · <a href="#how">Method</a></p>
+            <p class="fine">Source: test qwen3-4b-q4-native-1, Qwen3 4B, 4-bit; 12 measurements, the latest on 2026-12-07. Licence: AGPL version 3. <a href="records/qwen3-4b-q4-native-1.csv">CSV</a> · <a href="#how">Method</a></p>
             <h3>In a browser tab · SmolLM2 135M, 4-bit</h3>
             <p class="fine">5 measurements on four kinds of hardware, of the same 8 passages (214 word pieces). A machine measured two ways counts twice. Reference: Apple M4 graphics chip, in a browser. To add one: Open the measuring page and press the button.</p>
             <div class="table-wrap wide" tabindex="0" role="region" aria-label="Measurements: In a browser tab · SmolLM2 135M, 4-bit">
