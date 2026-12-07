@@ -10,7 +10,7 @@ body:
 
         The measuring page fills this form in for you. If you used the native command (`node native/crosscheck.mjs`), paste the `RESULT` line it printed.
 
-        A maintainer reads each submission before it appears in the ledger. Nothing here is personal: it is the name you give your hardware and a set of numbers.
+        A person reviews each row before it appears in the ledger, and we aim to do that within 48 hours. Nothing here is personal: it is the name you give your hardware and a set of numbers.
   - type: input
     id: hardware
     attributes:

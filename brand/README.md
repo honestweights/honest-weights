@@ -1,4 +1,4 @@
-# The brand, as built
+# The <!-- name -->Honest Weights<!-- /name --> brand, as built
 
 The decision this follows is the project's brand decision of 7 December 2026. This file records how the pages carry it out, so that the next change keeps to it.
 
@@ -12,7 +12,7 @@ The decision this follows is the project's brand decision of 7 December 2026. Th
 
 ## The mark
 
-Two ink dots close together and one vermilion dot set apart, with the name (decided in `brand/name.mjs`) set plainly beside it. No box. Files: `brand/mark.svg`, `public/icon.svg` (which follows light and dark), `public/icon-180.png`.
+Two ink dots close together and one vermilion dot set apart, with the name, "<!-- name -->Honest Weights<!-- /name -->", set plainly beside it in Hanken Grotesk. The name is decided in `brand/name.mjs` and written here by the build script. No box. Files: `brand/mark.svg`, `public/icon.svg` (which follows light and dark), `public/icon-180.png`.
 
 ## Type
 

@@ -126,7 +126,7 @@
         <div>
           <h2>What you get</h2>
           <ul>
-            <li>A row in the record with your machine's name on it, if you choose to send it.</li>
+            <li>A row in the record with your machine's name on it, if you choose to send it. Measuring needs no account. Adding a row needs a GitHub account.</li>
             <li>Your result, to keep or share.</li>
           </ul>
         </div>
@@ -417,6 +417,26 @@
         <p class="fine">
           The small model's summaries contained mistakes that the 4B model did not make. The full account is in the
           <a href="https://github.com/patrickballard/gpu-swarm#what-has-been-tested">project's README</a>.
+        </p>
+      </section>
+
+      <section id="made">
+        <h2>Who made this</h2>
+        <p>
+          Built by one person, with heavy help from Claude, an AI model. Claude wrote much of the code and much of the
+          text on these pages. The measurements are real runs on real machines, and each row says where it came from.
+        </p>
+        <h3>Related work</h3>
+        <p>
+          <a href="https://github.com/abhijitramesh/webgpu-bench">webgpu-bench</a>, by abhijitramesh, benchmarks
+          llama.cpp's WebGPU backend in browsers. It has a consistency mode, which compares a machine's graphics chip
+          with its own processor. <a href="https://localscore.ai">LocalScore</a>, a Mozilla Builders project, measures
+          how fast language models run on your hardware and keeps a public database of results.
+        </p>
+        <p>
+          <!-- name -->Honest Weights<!-- /name --> asks a different question: not how fast, and not one machine against itself, but
+          how far different machines' numbers sit from each other. It is a public record across chip makers, and every
+          row is sent in and checked in public.
         </p>
       </section>
 

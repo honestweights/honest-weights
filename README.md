@@ -1,10 +1,12 @@
-# <!-- name -->On Loan<!-- /name -->
+# <!-- name -->Honest Weights<!-- /name -->
 
 ![Honest computers disagree a little. A lie disagrees a lot. On a line from 0 to 45, ten honest measurements sit together between 0 and 2, and one dot, for an answer with a single word changed, sits alone at about 40.](brand/social-card.png)
 
-Run the same AI model on different machines and the numbers never quite match. <!-- name -->On Loan<!-- /name --> is the public record of by how much, so that a dishonest machine stands out. That gap is what lets strangers' computers check each other's AI work, and this repository also holds a working swarm that does exactly that.
+Run the same AI model on different machines and the numbers never quite match. <!-- name -->Honest Weights<!-- /name --> is the public record of by how much, so that a dishonest machine stands out. That gap is what lets strangers' computers check each other's AI work, and this repository also holds a working swarm that does exactly that.
 
-Early days: no NVIDIA or AMD card has been measured yet. There is no token and no coin, and nothing here is bought, sold or cashed out. "<!-- name -->On Loan<!-- /name -->" is the display name; the repository, its packages and its folders are still called `gpu-swarm`.
+Early days: no NVIDIA or AMD card has been measured yet. There is no token and no coin, and nothing here is bought, sold or cashed out. "<!-- name -->Honest Weights<!-- /name -->" is the display name; the repository, its packages and its folders are still called `gpu-swarm`.
+
+Built by one person, with heavy help from Claude, an AI model. See "Who made this" for that and for related work.
 
 ## The record so far
 
@@ -30,7 +32,7 @@ Nobody has measured yet: an NVIDIA graphics card, an AMD graphics card, an Intel
 
 ## Measure your machine
 
-This is the most useful thing anyone can do for the project. It needs no account.
+This is the most useful thing anyone can do for the project. Measuring needs no account. Adding a row needs a GitHub account. A person reviews each row before it is added, and we aim to do that within 48 hours.
 
 **In a browser tab.** Start the site (see "Try it") and open `/measure.html`. It shows the cost before it starts: a 182 MB download, then a short run. On the one machine it has been timed on, an Apple M4, the run took 3 seconds on the graphics chip and 32 on the processor.
 
@@ -328,7 +330,18 @@ Not yet tested:
   ```
 
   On a Mac, `chrome` is `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"`. Look at the picture afterwards: the fonts must have loaded.
-- **The display name** is decided in one place, `brand/name.mjs`. Change it there and run `node scripts/build-ledger.mjs`: the script writes it into `public/style.css`, which every page reads, into this README between its `name` comments, and into the social card. The picture of the card then has to be made again, as above. The repository, package and folder names are separate and do not change.
+- **The display name** is decided in one place, `brand/name.mjs`. Change it there and run `node scripts/build-ledger.mjs`: the script writes it into `public/style.css`, which every page reads, between the `name` comments in this README, `brand/README.md` and the front page, and into the social card. The picture of the card then has to be made again, as above. The repository, package and folder names are separate and do not change.
+
+## Who made this
+
+Built by one person, with heavy help from Claude, an AI model. Claude wrote much of the code and much of the text in this repository. The measurements are real runs on real machines, and each row in the record says where it came from.
+
+### Related work
+
+- [webgpu-bench](https://github.com/abhijitramesh/webgpu-bench), by abhijitramesh, benchmarks llama.cpp's WebGPU backend in browsers. It has a consistency mode, which compares a machine's graphics chip with its own processor.
+- [LocalScore](https://localscore.ai), a Mozilla Builders project, measures how fast language models run on your hardware and keeps a public database of results.
+
+<!-- name -->Honest Weights<!-- /name --> asks a different question: not how fast, and not one machine against itself, but how far different machines' numbers sit from each other. It is a public record across chip makers, and every row is sent in and checked in public.
 
 ## Licence
 

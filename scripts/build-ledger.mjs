@@ -15,7 +15,7 @@
 //   brand/social-card.svg  the card, which quotes the record's headline figures
 //
 // It also writes the display name, from brand/name.mjs, into public/style.css
-// and between the README's "name" comments.
+// and between the "name" comments in the README and the front page.
 //
 // The output is committed, so the site works on plain static hosting.
 
@@ -100,7 +100,7 @@ export function buildLedger() {
 export const ledgerText = () => `${JSON.stringify(buildLedger(), null, 1)}\n`;
 
 // The front page with the current record written into it.
-export const pageText = () => applyToPage(readFileSync(path.join(root, 'public', 'index.html'), 'utf8'), buildLedger());
+export const pageText = () => withName(applyToPage(readFileSync(path.join(root, 'public', 'index.html'), 'utf8'), buildLedger()));
 
 // The social card drawn from the current record.
 export const cardText = () => cardSvg(buildLedger());
@@ -130,6 +130,7 @@ export const recordFiles = () => ({
   'public/style.css': styleText(),
   ...csvTexts(),
   'README.md': readmeText(),
+  'brand/README.md': withName(readFileSync(path.join(root, 'brand', 'README.md'), 'utf8')),
   'brand/social-card.svg': cardText(),
 });
 

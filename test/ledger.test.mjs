@@ -251,7 +251,45 @@ test('the display name is decided in one place', () => {
     readdirSync(path.join(root, folder))
       .filter((name) => /\.(html|js|mjs|css|svg|md|yml)$/.test(name))
       .map((name) => `${folder}/${name}`)
-      .filter((file) => !['brand/name.mjs', 'public/style.css', 'brand/social-card.svg'].includes(file) && read(file).includes(NAME)),
+      // A name between "name" comments is written by the build script, so it does not count.
+      .filter((file) => !['brand/name.mjs', 'public/style.css', 'brand/social-card.svg'].includes(file) && read(file).replace(/<!-- name -->[^<]*<!-- \/name -->/g, '').includes(NAME)),
   );
   assert.deepEqual(spelled, []);
+});
+
+test('the measuring page names every field a result contains and every host it contacts', () => {
+  const page = read('public/measure.html');
+  const section = page.slice(page.indexOf('<section id="records">'), page.indexOf('</section>', page.indexOf('<section id="records">')));
+  // The fields are read from the measuring code itself, so a field added there
+  // without being named on the page fails here.
+  const engine = read('public/crosscheck-engine.js');
+  const from = engine.indexOf('return {', engine.indexOf('export async function measure('));
+  const fields = [...engine.slice(from, engine.indexOf('};', from)).matchAll(/^\s+(\w+)[:,]/gm)].map((match) => match[1]);
+  assert.ok(fields.length >= 20 && fields.includes('renderer') && fields.includes('writeMs'), 'the result fields could not be read from the engine');
+  for (const field of fields) assert.ok(section.includes(`<code>${field}</code>`), `"${field}" is in a result but not named on the page`);
+
+  // Every outside address in the pages and their scripts belongs to a host the page names.
+  const named = ['cdn.jsdelivr.net', 'huggingface.co', 'github.com', 'localscore.ai'];
+  for (const host of ['cdn.jsdelivr.net', 'huggingface.co', 'hf.co']) assert.ok(section.includes(`<code>${host}</code>`), `${host} is not listed`);
+  const files = readdirSync(path.join(root, 'public')).filter((name) => /\.(html|js)$/.test(name));
+  for (const file of files) {
+    for (const [, host] of read(`public/${file}`).matchAll(/https:\/\/([a-z0-9.-]+)/g)) {
+      assert.ok(named.includes(host), `public/${file} mentions ${host}, which the measuring page does not account for`);
+    }
+  }
+});
+
+test('the pages and the README say who made this, and what adding a row needs', () => {
+  const credit = 'Built by one person, with heavy help from Claude, an AI model.';
+  assert.ok(read('README.md').includes(credit));
+  assert.ok(read('public/index.html').includes(credit));
+  for (const file of ['README.md', 'public/index.html', 'public/measure.html']) {
+    assert.ok(read(file).includes('Measuring needs no account. Adding a row needs a GitHub account.'), file);
+  }
+  for (const file of ['README.md', 'public/index.html']) {
+    assert.ok(read(file).includes('abhijitramesh/webgpu-bench') && read(file).includes('localscore.ai'), file);
+  }
+  for (const file of ['public/measure.html', '.github/ISSUE_TEMPLATE/measurement.yml', 'README.md']) {
+    assert.ok(/aim to do that\s+within 48 hours/.test(read(file)), file);
+  }
 });

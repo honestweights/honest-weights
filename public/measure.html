@@ -69,13 +69,13 @@
             <li>
               Electricity: <strong id="cost-energy">at most about 1.17 watt-hours</strong><span id="cost-energy-note">, if this is a laptop or small computer with built-in graphics, including Apple silicon. A rough guide from published power figures, not a measurement of your machine. Expect the fans to spin up.</span>
             </li>
-            <li>No money, no account, no email.</li>
+            <li>No money and no email. Measuring needs no account. Adding a row needs a GitHub account.</li>
           </ul>
         </div>
       </div>
       <p>
         Nothing is sent anywhere unless you send it. A result reaches the record only when you post it yourself, as a
-        public issue on GitHub.
+        public issue on GitHub. <a href="#records">What a result contains, and what this page contacts.</a>
       </p>
 
       <section>
@@ -188,8 +188,10 @@
           <button class="quiet" id="result-picture" type="button">Save a picture</button>
         </div>
         <p class="fine" id="result-sending">
-          The button opens a filled-in issue on GitHub. Nothing is sent until you press submit there yourself, and the
-          issue is public. A result outside the limits is a finding, not a fault, so please send it too.
+          Measuring needs no account. Adding a row needs a GitHub account. The button opens a filled-in issue on GitHub.
+          Nothing is sent until you press submit there yourself, and the issue is public. A person reviews each row
+          before it is added, and we aim to do that within 48 hours. A result outside the limits is a finding, not a
+          fault, so please send it too.
         </p>
         <p class="fine" id="result-copied" aria-live="polite"></p>
         <p id="result-ask" hidden></p>
@@ -204,6 +206,54 @@
           <p><strong>Not on the record yet:</strong> an NVIDIA graphics card, an AMD graphics card, an Intel graphics chip, an Intel processor, a Qualcomm Snapdragon chip, a phone. The first of each to be accepted keeps a note saying so.</p>
           <!-- /ledger:coverage -->
         </div>
+      </section>
+
+      <section id="records">
+        <h2>What this page records</h2>
+        <p>
+          A result is the fields below and nothing else. It stays in this tab unless you send it, and you see every
+          field in the form that opens on GitHub before you submit.
+        </p>
+        <!-- A test checks that every field the measuring code returns is named here. -->
+        <dl class="defs">
+          <dt>The name you type</dt>
+          <dd>What to call this machine in the record. It is the only thing you write yourself.</dd>
+          <dt>About the graphics chip: <code>renderer</code>, <code>adapter</code>, <code>device</code></dt>
+          <dd>
+            The chip's name as the browser reports it, with the driver version taken off, such as "Apple M4". Its maker
+            and family, as WebGPU reports them. Whether the graphics chip or the processor did the work.
+          </dd>
+          <dt>About the browser and system: <code>browser</code>, <code>os</code></dt>
+          <dd>The browser's name and main version number, such as "Chrome 143", and the system's name, such as "macOS".</dd>
+          <dt>The figures: <code>worstMargin</code>, <code>largestScoreGap</code>, <code>sameRival</code>, <code>tamperedMargin</code></dt>
+          <dd>The four numbers shown in your result, as they appear in the record's table.</dd>
+          <dt>Counts: <code>drafts</code>, <code>identicalDrafts</code>, <code>tokens</code></dt>
+          <dd>How many summaries were scored, how many your machine wrote word for word the same, and how many pieces of words were scored.</dd>
+          <dt>Timings: <code>checkMs</code>, <code>writeMs</code></dt>
+          <dd>How long the scoring and the writing took, in thousandths of a second.</dd>
+          <dt>Checks: <code>samePrompt</code>, <code>sameText</code>, <code>withinLimits</code></dt>
+          <dd>Yes or no: whether this browser read the test exactly as the reference machine did, and whether the result is within the limits.</dd>
+          <dt>About the test: <code>test</code>, <code>schema</code>, <code>runtime</code>, <code>measuredAt</code></dt>
+          <dd>Which test this was, the version of this list, the word "browser", and the date, to the day.</dd>
+        </dl>
+        <p>
+          The summaries your machine writes are compared on your machine. Their text is not part of the result.
+        </p>
+        <p>
+          A browser with WebGPU tells any page the maker and family of your graphics chip, and the chip's name can be
+          read as well. That is how this page knows them. Details like these can help tell one computer from another,
+          which is why every one this page reads is listed here.
+        </p>
+        <h3>What this page contacts</h3>
+        <ul>
+          <li>This site, for the page, the record and the reference summaries.</li>
+          <li><code>cdn.jsdelivr.net</code>, for the open-source library that runs the model.</li>
+          <li><code>huggingface.co</code> and its download servers at <code>hf.co</code>, for the model's files.</li>
+        </ul>
+        <p>
+          Nothing else. There are no analytics, no trackers and no fonts from elsewhere. Each of those three sees your
+          internet address, as any website you visit does. GitHub is opened only if you press the button to add a row.
+        </p>
       </section>
 
       <section>
