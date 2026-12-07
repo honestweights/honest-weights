@@ -14,7 +14,7 @@ Built by one person, with heavy help from Claude, an AI model. See "Who made thi
 
 That is a long way from here. What stands in the way isn't the hardware but trust: you can't hand work to a stranger's machine if you can't tell whether it did the work honestly. The record below is the first step, because once you know how far honest machines disagree, a crude lie stands out at once, and subtler ones can be counted. Five rungs, each a goal until it is reached:
 
-1. **The record.** <!-- ledger:ladder -->In progress. On the record: graphics from two of the four makers (NVIDIA and Apple). Not yet: AMD and Intel. Rows sent in by people outside the project: none yet.<!-- /ledger:ladder -->
+1. **The record.** <!-- ledger:ladder -->In progress. On the record: graphics from two of the four makers (NVIDIA and Apple). Not yet: AMD and Intel. Rows sent in by people outside the project: one, with graphics from none of the four makers.<!-- /ledger:ladder -->
 2. **The swarm.** Not started. Lend a graphics card from a browser tab or a small app, and machines that didn't write each answer check it. The software runs on one Mac today. It opens to the public on evidence, not on a date, starting with NVIDIA, AMD and Intel graphics on the record.
 3. **Pools that pay for it.** Not started. Labs and studios pool their own machines and pay for team features, which keeps the public swarm free. No token, no ads, no selling of data.
 4. **Models bigger than any one machine.** Not started. An open research problem: Petals served a huge model from volunteers' cards without checking the answers, and Prime Intellect says it checked a split model on its own network, but nobody has yet done both on volunteers' everyday machines.
@@ -39,7 +39,7 @@ Each `o` is one honest measurement, and `X` is the same answers with one word ch
 
 Source: test qwen3-4b-q4-native-1, Qwen3 4B, 4-bit; 11 measurements, the latest on 2026-12-07. [CSV](public/records/qwen3-4b-q4-native-1.csv) · [every row](public/ledger.json) · [method](#how-it-works)
 
-Three more measurements were made in a browser tab with a much smaller model. They are kept apart, because the two tests cannot be compared.
+Four more measurements were made in a browser tab with a much smaller model. They are kept apart, because the two tests cannot be compared.
 
 Nobody has measured yet: an AMD graphics card, an Intel graphics chip, an Intel processor, a Qualcomm Snapdragon chip, a phone.
 <!-- /ledger:record -->
