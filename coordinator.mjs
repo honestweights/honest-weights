@@ -41,6 +41,9 @@ export function createCoordinator(options = {}) {
     llmModel: null,
     llmDtype: 'q4f16',
     fee: 0.1, // the operator's cut, added on top of what a job pays the nodes
+    // Where the source of this running version can be had. The licence asks
+    // anyone running a modified coordinator for others to point this at theirs.
+    sourceUrl: 'https://github.com/patrickballard/gpu-swarm',
     apiKey: process.env.SWARM_API_KEY ?? '',
     pollMs: 20_000,
     maxBodyBytes: 32 * 1024 * 1024,
@@ -311,11 +314,17 @@ export function createCoordinator(options = {}) {
     const method = req.method;
     let match;
 
+    if (method === 'GET' && pathname === '/source') {
+      res.writeHead(302, { location: cfg.sourceUrl, 'cache-control': 'no-store' });
+      return res.end();
+    }
+
     if (method === 'GET' && pathname === '/api/config') {
       return json(res, 200, {
         model: cfg.model,
         dtype: cfg.dtype,
         llm: browserModel(),
+        source: cfg.sourceUrl,
         models: describeModels(),
         // The model a job gets if it asks for the best one right now.
         best: catalogue.best(capable, swarm.opts.replication).id,
@@ -594,6 +603,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   --llm-model <id>    offer only this Hugging Face model, to browser nodes
   --llm-dtype <type>  its precision for every node (default q4f16)
   --fee <fraction>    the operator's cut on top of what a job pays the nodes (default 0.1)
+  --source-url <url>  where this version's source can be had, served at /source
+                      (set it if you run a modified version: the licence requires it)
   --margin-tolerance <x>  how far below the model's top choice a written token may score (default 0.5)
   --score-tolerance <x>   how far two checkers' scores may differ and still agree (default 0.25)
 
@@ -612,6 +623,7 @@ The operator queues free jobs from this machine, or with SWARM_API_KEY if set.`)
   if (typeof flags.model === 'string') options.model = flags.model;
   if (typeof flags.dtype === 'string') options.dtype = flags.dtype;
   if (flags['strict-pairing']) options.strictPairing = true;
+  if (typeof flags['source-url'] === 'string') options.sourceUrl = flags['source-url'];
   if (typeof flags['llm-model'] === 'string') options.llmModel = flags['llm-model'];
   if (typeof flags.catalogue === 'string') options.catalogue = JSON.parse(readFileSync(path.resolve(flags.catalogue), 'utf8'));
   if (typeof flags['llm-dtype'] === 'string') options.llmDtype = flags['llm-dtype'];

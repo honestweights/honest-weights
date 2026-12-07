@@ -272,4 +272,10 @@ Not yet tested:
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE).
+Copyright (C) 2026 the gpu-swarm authors.
+
+This program is free software: you can redistribute it and modify it under the terms of the GNU Affero General Public License, version 3, as published by the Free Software Foundation. It comes with no warranty. See [LICENSE](LICENSE) for the full text.
+
+In plain terms: you may use, change and share this freely. If you run a changed version as a service that other people use over a network, you must make your changed source available to them. Every running coordinator links to its source at `/source`; if you run a modified one, start it with `--source-url` pointing at your version.
+
+Versions published before 7 December 2026 were released under the MIT licence and remain available under it. If the AGPL does not suit your organisation, open an issue to ask about a commercial licence.

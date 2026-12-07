@@ -754,3 +754,11 @@ test('a draft just outside the limit is written again without blaming its writer
   assert.equal(seen.strikes, 0, 'honest rounding must not earn a strike');
   assert.equal(seen.state !== 'banned', true);
 });
+
+test('a running coordinator points to the source of the version it runs', async (t) => {
+  const { base } = await start(t, { sourceUrl: 'https://example.org/my-fork' });
+  const response = await fetch(`${base}/source`, { redirect: 'manual' });
+  assert.equal(response.status, 302);
+  assert.equal(response.headers.get('location'), 'https://example.org/my-fork');
+  assert.equal((await fetch(`${base}/api/config`).then((r) => r.json())).source, 'https://example.org/my-fork');
+});
