@@ -35,15 +35,15 @@ If you add a measurement by hand, put it in `results/`, run `node scripts/build-
 
 ## Licence of contributions
 
-The project is licensed under the GNU Affero General Public License, version 3. By submitting a contribution you agree that:
+The project is licensed under the GNU Affero General Public License, version 3, and its code will stay under the AGPL.
 
-1. you wrote it, or otherwise have the right to submit it;
-2. it is licensed to everyone under the GNU Affero General Public License, version 3; and
-3. you also grant the project's maintainer a perpetual, worldwide, royalty-free licence to use, modify and distribute your contribution under other licence terms, including commercial ones.
+Contributions use the [Developer Certificate of Origin](https://developercertificate.org/) (DCO), the same simple sign-off used by the Linux kernel and many other projects. Add a `Signed-off-by` line to each commit (`git commit -s` does it for you). It certifies that you wrote the change, or otherwise have the right to submit it, under the project's licence. There is nothing else to sign, and nobody gets the right to relicense your work under other terms.
 
-The third point exists so that the project can offer commercial licences to organisations that cannot use the AGPL, which is how it may come to pay for itself. Your contribution always remains available to everyone under the AGPL as well. If you are not comfortable with that, say so in your pull request and it can be discussed before any code is merged.
+Submitting a measurement is not a code contribution; you are only agreeing that the numbers and the hardware name may be listed publicly, under the same open terms as the rest of the record.
 
-Submitting a measurement is not a code contribution; you are only agreeing that the numbers and the hardware name may be listed publicly.
+## AI-assisted work
+
+Much of this project was written with help from Claude, an AI model, and the README says so. The same rule applies to everyone, including the maintainer: say in your pull request when AI helped, and make sure a person has read and understood every line and answers for it. Unreviewed AI output will not be merged.
 
 ## Conduct
 
