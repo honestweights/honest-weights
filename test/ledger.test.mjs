@@ -386,3 +386,12 @@ test('a graphics chip built into the processor is recognised, so the page can ex
   for (const name of ['AMD Radeon(TM) Graphics', 'AMD Radeon Graphics', 'Intel(R) UHD Graphics 620', 'Intel(R) Iris(R) Xe Graphics', 'Intel(R) HD Graphics 530']) assert.ok(looksBuiltIn(name), name);
   for (const name of ['AMD Radeon RX 7900 XTX', 'NVIDIA GeForce RTX 4070', 'Intel(R) Arc(TM) A770 Graphics', 'Apple M4', '']) assert.ok(!looksBuiltIn(name), name);
 });
+
+test('iPhones and iPads are told before anything downloads that the test does not fit yet', async () => {
+  const { isAppleMobile } = await import('../public/crosscheck-engine.js');
+  assert.ok(isAppleMobile('Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 Version/26.1 Mobile/15E148 Safari/604.1'));
+  assert.ok(isAppleMobile('Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 CriOS/142.0 Mobile/15E148 Safari/604.1'), 'Chrome on an iPhone uses the same engine');
+  assert.ok(isAppleMobile('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/26.1 Safari/605.1.15', 5), 'an iPad presenting itself as a Mac');
+  assert.ok(!isAppleMobile('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/26.1 Safari/605.1.15', 0), 'a real Mac');
+  assert.ok(!isAppleMobile('Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/142.0 Mobile Safari/537.36'), 'Android is not ruled out: it has not been tried');
+});

@@ -553,6 +553,13 @@ async function attach() {
     setState('unsupported', `The measuring part of this page could not be loaded: ${String(error.message).replace(/[.\s]*$/, '.')}`);
     return;
   }
+  if (device.appleMobile) {
+    setState(
+      'unsupported',
+      'This test does not fit on an iPhone or iPad yet. In testing, the browser closed the page while it was scoring, because it ran out of memory. Nothing was harmed and nothing was sent. Please open this page on a laptop or desktop computer instead.',
+    );
+    return;
+  }
   [stored, written] = await Promise.all([modelStored(reference.model.repo), readWritten()]);
   unfinished = memory.get(BEGUN)?.test === reference.test;
   showCost();
@@ -574,7 +581,7 @@ async function attach() {
   $('device-note').textContent = device.mobile
     ? 'This looks like a phone or tablet. It may run out of memory before it finishes. Nothing is harmed if it does.'
     : builtIn
-      ? 'That is the graphics built into the processor. If this computer also has a separate graphics card, a web page cannot choose it: in Windows, open Settings, then System, Display, Graphics, set your browser to High performance, restart the browser and reload this page. This built-in chip is worth measuring too.'
+      ? 'That is the graphics built into the processor. If this computer also has a separate graphics card, a web page cannot choose it. You can try Windows Settings, then System, Display, Graphics: set your browser to High performance, restart it and reload this page. On a desktop, check the screen is plugged into the graphics card, not the motherboard. On some computers even that does not change it. This built-in chip is worth measuring too.'
       : '';
   canRun = true;
   setState(params.has('stopped') ? 'stopped' : 'ready');
