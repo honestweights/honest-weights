@@ -1448,6 +1448,11 @@ td.wrap {
   bottom: 0;
 }
 
+/* The marks sit straight on the track; their wrapper takes no part in layout. */
+#chart-marks {
+  display: contents;
+}
+
 /* 0 to 3: accepted. */
 .gap-zone.accept {
   left: 0;

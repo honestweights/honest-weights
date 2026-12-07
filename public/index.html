@@ -60,13 +60,17 @@
             <dd id="fig-swapped">40.4 to 40.8</dd>
           </div>
           <div>
-            <dt>Kinds of hardware nobody has measured yet</dt>
-            <dd id="fig-wanted">6 kinds</dd>
+            <dt>Kinds of hardware measured</dt>
+            <dd id="fig-kinds">7</dd>
+          </div>
+          <div>
+            <dt>Kinds nobody has measured yet</dt>
+            <dd id="fig-wanted">6</dd>
           </div>
         </dl>
         <p class="fine">
-          A machine measured two ways counts twice. The two middle figures are from the test with the most
-          measurements. <span id="fig-test">With the native app, Qwen3 4B, 4-bit: 10 measurements</span>.
+          A machine measured two ways counts twice. The headline and the two middle figures are from one test, the
+          one with the larger model. <span id="fig-test">With the native app, Qwen3 4B, 4-bit: 10 measurements</span>.
         </p>
 
         <div class="terms">
@@ -118,17 +122,21 @@
               <span class="gap-zone again"></span>
               <span class="gap-limit" style="left: 6.667%"></span>
               <span class="gap-limit" style="left: 22.222%"></span>
-              <span class="gap-mark" style="left: 1.99%"></span>
-              <span class="gap-mark" style="left: 0.40%"></span>
-              <span class="gap-mark" style="left: 2.93%"></span>
-              <span class="gap-mark" style="left: 1.27%"></span>
-              <span class="gap-mark" style="left: 3.90%"></span>
-              <span class="gap-mark" style="left: 3.90%"></span>
-              <span class="gap-mark" style="left: 0.94%"></span>
-              <span class="gap-mark" style="left: 3.25%"></span>
-              <span class="gap-mark" style="left: 1.66%"></span>
-              <span class="gap-mark" style="left: 1.01%"></span>
-              <span class="gap-mark swapped" style="left: 90.19%"></span>
+              <span id="chart-marks">
+                <!-- ledger:marks -->
+            <span class="gap-mark" style="left: 1.99%"></span>
+            <span class="gap-mark" style="left: 0.40%"></span>
+            <span class="gap-mark" style="left: 2.93%"></span>
+            <span class="gap-mark" style="left: 1.27%"></span>
+            <span class="gap-mark" style="left: 3.90%"></span>
+            <span class="gap-mark" style="left: 3.90%"></span>
+            <span class="gap-mark" style="left: 0.94%"></span>
+            <span class="gap-mark" style="left: 3.25%"></span>
+            <span class="gap-mark" style="left: 1.66%"></span>
+            <span class="gap-mark" style="left: 1.01%"></span>
+            <span class="gap-mark swapped" style="left: 90.19%"></span>
+                <!-- /ledger:marks -->
+              </span>
             </div>
             <div class="gap-scale" aria-hidden="true">
               <span style="left: 0">0</span>
@@ -165,10 +173,12 @@
           </p>
 
           <!--
-            The record as it stood when this page was last edited, so that it reads with scripts
-            off. ledger.js redraws everything inside "record-tables" and "wanted" from ledger.json.
+            The record is written into this page from ledger.json by a build step, so that it
+            reads with scripts off. Do not edit between the "ledger:" comments by hand:
+            public/ledger-view.js is what writes them.
           -->
           <div id="record-tables">
+            <!-- ledger:tables -->
             <h3 class="record-heading">With the native app · Qwen3 4B, 4-bit</h3>
             <p class="fine">10 measurements of the same 8 passages, 225 word pieces. Reference: Apple M4 graphics chip. To add one: Run <code>node native/crosscheck.mjs</code> and submit the RESULT line.</p>
             <div class="table-wrap" tabindex="0" role="region" aria-label="Measurements: With the native app · Qwen3 4B, 4-bit">
@@ -301,16 +311,19 @@
                 </tbody>
               </table>
             </div>
+            <!-- /ledger:tables -->
           </div>
 
           <h3>Nobody has measured these yet</h3>
           <ul class="wanted" id="wanted">
+            <!-- ledger:wanted -->
             <li><strong>An NVIDIA graphics card</strong> Nobody yet. <a href="measure.html">Be the first.</a></li>
             <li><strong>An AMD graphics card</strong> Nobody yet. <a href="measure.html">Be the first.</a></li>
             <li><strong>An Intel graphics chip</strong> Nobody yet. <a href="measure.html">Be the first.</a></li>
             <li><strong>An Intel processor</strong> Nobody yet. <a href="measure.html">Be the first.</a></li>
             <li><strong>A Qualcomm Snapdragon chip</strong> Nobody yet. <a href="measure.html">Be the first.</a></li>
             <li><strong>A phone</strong> Nobody yet. <a href="measure.html">Be the first.</a></li>
+            <!-- /ledger:wanted -->
           </ul>
 
           <h3>What each column means</h3>

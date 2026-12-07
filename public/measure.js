@@ -18,7 +18,7 @@ const WORDS = {
   measuring: 'Measuring.',
   done: 'Finished. Your slip is below.',
   failed: 'It did not finish.',
-  stopped: 'Stopped. Nothing was sent.',
+  stopped: 'Stopped. The run was discarded and nothing was sent.',
 };
 
 let state = panel.dataset.state;
