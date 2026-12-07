@@ -38,7 +38,10 @@ async function load(reference, forceCpu) {
       adapter = { vendor: gpu.info?.vendor ?? '', architecture: gpu.info?.architecture ?? '' };
     }
   }
-  const { repo, revision, dtype } = reference.model;
+  const { repo, revision, dtype, graphicsOnly } = reference.model;
+  // The swarm's model has no processor version in the browser's runtime, so
+  // there is nothing to fall back to: say so plainly instead.
+  if (graphicsOnly && device !== 'webgpu') throw new Error('This test needs a graphics chip this browser can use, and none was found');
   // The weights may come as several files; report one overall percentage.
   const files = new Map();
   const progress_callback = (event) => {
@@ -57,7 +60,7 @@ async function load(reference, forceCpu) {
   try {
     model = await open(device);
   } catch (error) {
-    if (device !== 'webgpu') throw error;
+    if (device !== 'webgpu' || graphicsOnly) throw error;
     // The graphics path failed (driver, missing feature): measure the processor instead.
     device = 'wasm';
     adapter = null;

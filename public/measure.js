@@ -42,15 +42,23 @@ let canRun = false;
 // here and never finished. Together they change one line and one button.
 let stored = false;
 let unfinished = false;
-// The summaries being scored, as the reference machine wrote them, to show
-// each one while it is scored. Empty if they cannot be read: the step then
-// says only which summary it is on.
+// The texts being scored, as the reference machine wrote them, to show each
+// one while it is scored. Empty if they cannot be read: the step then says
+// only which one it is on.
 let written = [];
-const readWritten = () =>
-  fetch('crosscheck-reference.json')
-    .then((response) => response.json())
-    .then((file) => file.written ?? [])
-    .catch(() => []);
+
+// Which test this page runs: the small model by default, or the swarm's own
+// model with ?test=qwen3.5-2b-q4-web-1. What is scored is called by its name
+// in that test: summaries in one, answers in the other.
+const SWARM_TEST = 'qwen3.5-2b-q4-web-1';
+const chosenTest = params.get('test') === SWARM_TEST ? SWARM_TEST : undefined;
+const items = () => reference?.items ?? { one: 'summary', many: 'summaries' };
+const aOne = () => `${/^[aeiou]/i.test(items().one) ? 'an' : 'a'} ${items().one}`;
+const swarmModel = Boolean(chosenTest);
+$('lede-small').hidden = swarmModel;
+$('lede-swarm').hidden = !swarmModel;
+$('to-swarm').hidden = swarmModel;
+$('to-small').hidden = !swarmModel;
 
 // What this browser remembers between visits: that a run was begun, and what
 // was sent to the record. Nothing else, and nothing leaves the browser.
@@ -135,11 +143,12 @@ function stagesBefore({ downloadMb, summaries }) {
   stageText('check', 'Checked this computer');
   stageText('download', stored ? 'The model is already downloaded' : `Download the model: ${megabytes(downloadMb)}`);
   stageText('load', 'Load it');
-  stageText('score', `Score ${inWords(summaries)} summaries, one word at a time`);
-  // One of the summaries, so that it is plain what will be scored.
-  $('stage-score-words').textContent = written[0] ? `One of the summaries: \u201c${written[0]}\u201d` : '';
-  stageText('write', `Write ${inWords(summaries)} summaries of its own, to compare`);
-  stageText('change', 'Change one word in a summary, to see how far that lands');
+  const { many } = items();
+  stageText('score', `Score ${inWords(summaries)} ${many}, one word at a time`);
+  // One of them, so that it is plain what will be scored.
+  $('stage-score-words').textContent = written[0] ? `One of the ${many}: \u201c${written[0]}\u201d` : '';
+  stageText('write', `Write ${inWords(summaries)} ${many} of its own, to compare`);
+  stageText('change', `Change one word in ${aOne()}, to see how far that lands`);
   setStage(stored ? 'load' : 'download', { waiting: true });
 }
 
@@ -237,7 +246,7 @@ async function showResult(result, { label, model, how = 'run' }) {
   // Like with like: only results of the same test, and how many there are.
   $('result-caption').textContent =
     (others.length
-      ? `The open ring is this machine. The ${inWords(others.length)} filled ${others.length === 1 ? 'dot is the other result' : 'dots are the other results'} in the record of the same test: the same model and the same summaries. `
+      ? `The open ring is this machine. The ${inWords(others.length)} filled ${others.length === 1 ? 'dot is the other result' : 'dots are the other results'} in the record of the same test: the same model and the same texts. `
       : 'The open ring is this machine. No other result of this test is in the record yet. ') +
     `One changed word lands at about ${Number(result.tamperedMargin).toFixed(1)}.`;
   // Where the picture came from: this result, and the record's rows of the same test.
@@ -433,7 +442,7 @@ function describeTime({ low, high }) {
 }
 
 // "HuggingFaceTB/SmolLM2-135M-Instruct" is shown as "SmolLM2-135M-Instruct".
-const modelName = () => reference.model.repo.split('/').pop();
+const modelName = () => reference.model.name ?? reference.model.repo.split('/').pop();
 
 // The processor is used when there is no graphics card the browser can use,
 // or when the person asks for it.
@@ -444,7 +453,7 @@ const onProcessor = () => !device.webgpu || $('use-cpu').checked;
 function showCost() {
   const megabytes = reference.model.downloadMb;
   $('cost-download').textContent = megabytes >= 1000 ? `${(megabytes / 1000).toFixed(1)} GB` : `${megabytes} MB`;
-  const estimate = engine.estimateSeconds(onProcessor() ? 'wasm' : 'webgpu');
+  const estimate = engine.estimateSeconds(onProcessor() ? 'wasm' : 'webgpu', reference.test);
   $('cost-time').textContent = describeTime(estimate);
   const powerClass = guessPowerClass(device.renderer, { mobile: device.mobile });
   const { wattHours } = energyOfMeasurement({ powerClass, seconds: estimate.high });
@@ -482,23 +491,23 @@ function onProgress({ phase, percent: done }) {
     // The last summary is scored, and the machine goes straight on to writing.
     onProgress({ phase: 'write', percent: 0 });
   } else if (phase === 'write' && done >= 100) {
-    stageText('write', `Wrote ${inWords(summaries)} summaries of its own`);
-    stageText('change', 'Changing one word in a summary, to see how far that lands');
+    stageText('write', `Wrote ${inWords(summaries)} ${items().many} of its own`);
+    stageText('change', `Changing one word in ${aOne()}, to see how far that lands`);
     setStage('change');
   } else if (phase === 'check') {
     stageText('load', 'Loaded it');
-    stageText('score', `Scoring summary ${current} of ${summaries}`);
+    stageText('score', `Scoring ${items().one} ${current} of ${summaries}`);
     // The words being scored at this moment, as the reference machine wrote them.
     const words = written[current - 1] ? `Scoring now: \u201c${written[current - 1]}\u201d` : '';
     if ($('stage-score-words').textContent !== words) $('stage-score-words').textContent = words;
     setStage('score');
-    setState('measuring', 'Scoring the summaries.');
+    setState('measuring', `Scoring the ${items().many}.`);
   } else if (phase === 'write') {
-    stageText('score', `Scored ${inWords(summaries)} summaries`);
+    stageText('score', `Scored ${inWords(summaries)} ${items().many}`);
     $('stage-score-words').textContent = '';
-    stageText('write', `Writing its own summary ${current} of ${summaries}`);
+    stageText('write', `Writing its own ${items().one} ${current} of ${summaries}`);
     setStage('write');
-    setState('measuring', 'Writing its own summaries, to compare.');
+    setState('measuring', `Writing its own ${items().many}, to compare.`);
   }
 }
 
@@ -512,12 +521,12 @@ async function run() {
   // Remembered until it finishes, so that coming back can offer to finish it.
   memory.set(BEGUN, { test: reference.test });
   try {
-    const result = await engine.measure({ forceCpu: onProcessor(), onProgress });
+    const result = await engine.measure({ test: reference.test, forceCpu: onProcessor(), onProgress });
     const label = labelNow();
     memory.drop(BEGUN);
     unfinished = false;
     stored = true;
-    stageText('change', 'Changed one word in a summary and scored it');
+    stageText('change', `Changed one word in ${aOne()} and scored it`);
     $('stage-score-words').textContent = '';
     setStage('end');
     setState('done');
@@ -548,7 +557,7 @@ async function attach() {
   setState('checking');
   try {
     engine = await import('./crosscheck-engine.js');
-    [device, reference] = await Promise.all([engine.describeDevice(), engine.loadReference()]);
+    [device, reference] = await Promise.all([engine.describeDevice(), engine.loadReference(chosenTest)]);
   } catch (error) {
     setState('unsupported', `The measuring part of this page could not be loaded: ${String(error.message).replace(/[.\s]*$/, '.')}`);
     return;
@@ -562,12 +571,22 @@ async function attach() {
     );
     return;
   }
-  [stored, written] = await Promise.all([modelStored(reference.model.repo), readWritten()]);
+  // The swarm's model needs a graphics chip: there is no processor version of it in a browser.
+  if (reference.graphicsOnly && !device.webgpu) {
+    setState(
+      'unsupported',
+      "The swarm's model needs a graphics chip this browser can use, and none was found. The small model runs on any computer: use the link above.",
+    );
+    return;
+  }
+  stored = await modelStored(reference.model.repo);
+  // Shown as plain words: the swarm's model writes Markdown, such as **bold**.
+  written = reference.written.map((text) => text.replace(/\*\*/g, '').replace(/\s+/g, ' ').trim());
   unfinished = memory.get(BEGUN)?.test === reference.test;
   showCost();
   stagesBefore({ downloadMb: reference.model.downloadMb, summaries: reference.drafts });
   showWaiting(reference.test);
-  $('use-cpu-row').hidden = !device.webgpu;
+  $('use-cpu-row').hidden = !device.webgpu || reference.graphicsOnly;
   // Suggest a name for the part that will do the work, and follow the
   // "use the processor" switch unless the person has typed their own name.
   let suggested = engine.labelFor(device, onProcessor());

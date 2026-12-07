@@ -11,33 +11,58 @@
 const REPOSITORY = 'honestweights/honest-weights';
 const here = (file) => new URL(file, import.meta.url);
 
-let referenceFile = null;
-function loadReferenceFile() {
-  referenceFile ??= fetch(here('./crosscheck-reference.json')).then((response) => {
-    if (!response.ok) throw new Error('The reference drafts could not be loaded.');
-    return response.json();
-  });
-  return referenceFile;
+// The tests a browser can run, each with its own reference file. The first is
+// the small model that runs anywhere. The second is the model the swarm runs:
+// Qwen3.5-2B, which needs a graphics chip (its compact word table has no
+// processor version in the browser's runtime, found 7 December 2026).
+export const TESTS = {
+  'smollm2-135m-q4-web-1': 'crosscheck-reference.json',
+  'qwen3.5-2b-q4-web-1': 'crosscheck-reference-qwen3.5-2b.json',
+};
+export const DEFAULT_TEST = 'smollm2-135m-q4-web-1';
+export const SWARM_TEST = 'qwen3.5-2b-q4-web-1';
+const known = (test) => (Object.hasOwn(TESTS, test ?? '') ? test : DEFAULT_TEST);
+
+const referenceFiles = new Map();
+function loadReferenceFile(test) {
+  const id = known(test);
+  if (!referenceFiles.has(id)) {
+    referenceFiles.set(
+      id,
+      fetch(here(`./${TESTS[id]}`)).then((response) => {
+        if (!response.ok) throw new Error('The reference drafts could not be loaded.');
+        return response.json();
+      }),
+    );
+  }
+  return referenceFiles.get(id);
 }
 
 // What the test is and what it will cost, for showing before anything starts.
-export async function loadReference() {
-  const reference = await loadReferenceFile();
+// `items` names what is scored ("summaries", "answers"), and `written` is the
+// reference machine's own words, shown while each one is scored.
+export async function loadReference(test = DEFAULT_TEST) {
+  const reference = await loadReferenceFile(test);
   return {
     test: reference.test,
-    model: { repo: reference.model.repo, dtype: reference.model.dtype, downloadMb: reference.model.downloadMb },
+    model: { repo: reference.model.repo, dtype: reference.model.dtype, downloadMb: reference.model.downloadMb, name: reference.model.name },
+    graphicsOnly: Boolean(reference.model.graphicsOnly),
+    items: reference.items ?? { one: 'summary', many: 'summaries' },
     drafts: reference.drafts.length,
     tokens: reference.drafts.flat().length,
     limits: reference.limits,
     recordedOn: reference.recordedOn,
+    written: reference.written ?? [],
   };
 }
 
 // A rough range for how long the measurement takes once the model has
-// downloaded, in seconds. From runs on one Apple M4 only: 3 seconds on its
-// graphics chip and 32 on its processor. Other machines will differ, so the
+// downloaded, in seconds. From runs on one Apple M4 only: the small model
+// took 3 seconds on its graphics chip and 32 on its processor, the swarm's
+// model about 30 on the graphics chip. Other machines will differ, so the
 // range is wide and should be presented as a guess.
-export function estimateSeconds(device) {
+export function estimateSeconds(device, test = DEFAULT_TEST) {
+  if (known(test) === SWARM_TEST) return { low: 30, high: 300 };
   return device === 'webgpu' ? { low: 5, high: 60 } : { low: 30, high: 300 };
 }
 
@@ -173,8 +198,8 @@ export function validChallenge(text) {
 
 const newChallenge = () => challengeFrom(crypto.getRandomValues(new Uint8Array(16)));
 
-function run(type, { forceCpu = false, onProgress = () => {}, challenge = null, proof = null } = {}) {
-  return loadReferenceFile().then(
+function run(type, { test = DEFAULT_TEST, forceCpu = false, onProgress = () => {}, challenge = null, proof = null } = {}) {
+  return loadReferenceFile(test).then(
     (reference) =>
       new Promise((resolve, reject) => {
         const worker = new Worker(here('./crosscheck-worker.js'), { type: 'module' });
@@ -233,7 +258,8 @@ export async function verifyProof(result, options = {}) {
   if (!proof || !validChallenge(proof.challenge) || !Array.isArray(proof.tokens) || !Array.isArray(proof.rivals) || proof.tokens.length < 4 || proof.tokens.length !== proof.rivals.length) {
     return { holds: false, why: 'This result has no usable proof: it was made before proofs existed, or it has been edited.' };
   }
-  const { reference, check } = await run('verify', { ...options, proof });
+  // The proof is re-scored with the model of the test it came from.
+  const { reference, check } = await run('verify', { ...options, test: result.test, proof });
   const { marginTolerance, rivalAgreement } = reference.limits;
   const holds = check.worstMargin <= marginTolerance && check.sameRival >= rivalAgreement;
   return { holds, ...check, limits: { marginTolerance, rivalAgreement } };
@@ -244,6 +270,7 @@ export async function verifyProof(result, options = {}) {
 export async function recordReference(options = {}) {
   const { reference, recorded } = await run('record', options);
   const { device, adapter, ...results } = recorded;
+  if (reference.model.graphicsOnly && device !== 'webgpu') throw new Error('This test needs a graphics chip; the reference must be recorded on one.');
   const machine = [device === 'webgpu' ? 'graphics chip' : 'processor', rendererName() ?? adapter?.vendor, browserName(), systemName()].filter(Boolean).join(', ');
   return { ...reference, recordedOn: machine, ...results };
 }

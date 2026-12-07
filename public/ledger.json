@@ -11,6 +11,15 @@
    "how": "Open the measuring page and press the button."
   },
   {
+   "id": "qwen3.5-2b-q4-web-1",
+   "name": "The swarm's model, in a browser tab",
+   "model": "Qwen3.5-2B, 4-bit",
+   "drafts": 8,
+   "tokens": 482,
+   "reference": "Apple M4 graphics chip, in a browser",
+   "how": "Open the measuring page with a graphics card and choose the swarm's model."
+  },
+  {
    "id": "qwen3-4b-q4-native-1",
    "name": "With the native app",
    "model": "Qwen3 4B, 4-bit",

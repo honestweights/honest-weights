@@ -4,7 +4,7 @@
 // page. So everything is checked here: only known fields, sensible numbers,
 // and short plain text. Anything else is refused.
 
-const TESTS = new Set(['qwen3-4b-q4-native-1', 'smollm2-135m-q4-web-1']);
+const TESTS = new Set(['qwen3-4b-q4-native-1', 'smollm2-135m-q4-web-1', 'qwen3.5-2b-q4-web-1']);
 const SOURCES = new Set(['ci', 'issue', 'maintainer']);
 // GitHub's own rule for usernames: letters, digits and single inner hyphens, up to 39 characters.
 export const GITHUB_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;

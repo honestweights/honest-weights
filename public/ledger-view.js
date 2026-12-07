@@ -289,7 +289,7 @@ export function readmeBlock(ledger) {
     `Each \`o\` is one honest measurement, and \`X\` is the same answers with one word changed. The scale is how far the least likely word in an answer sat below the model's own first choice, in points of the model's own score. The ${text['cap-count']} honest measurements landed between 0 and ${text['cap-honest']}. The changed word landed at about ${text['cap-swapped']}. Anything up to 3 is accepted as honest.`,
     '',
     `Source: test ${main.test.id}, ${main.test.model}; ${main.rows.length} measurements, the latest on ${newest(main.rows)}. [CSV](public/${csvName(main.test.id)}) · [every row](public/ledger.json) · [method](#how-it-works)` +
-      (elsewhere ? `\n\n${elsewhere === 1 ? 'One more measurement was' : `${inWords(elsewhere).replace(/^./, (c) => c.toUpperCase())} more measurements were`} made in a browser tab with a much smaller model. They are kept apart, because the two tests cannot be compared.` : ''),
+      (elsewhere ? `\n\n${elsewhere === 1 ? 'One more measurement was' : `${inWords(elsewhere).replace(/^./, (c) => c.toUpperCase())} more measurements were`} made in a browser tab with smaller models. They are kept apart, because different tests cannot be compared.` : ''),
     '',
     wanted.length ? `Nobody has measured yet: ${wanted.join(', ')}.` : 'Every kind of hardware on the list has been measured at least once.',
   ].join('\n');

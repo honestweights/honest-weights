@@ -49,9 +49,19 @@
 
     <main id="main">
       <h1>Measure this machine</h1>
-      <p class="lede">
+      <p class="lede" id="lede-small">
         See where your computer lands among the others. It scores eight short summaries, one word at a time, with its
         own copy of a small open AI model. Honest computers give almost the same scores.
+      </p>
+      <!-- Shown instead, by measure.js, when the page is opened with ?test=qwen3.5-2b-q4-web-1. -->
+      <p class="lede" id="lede-swarm" hidden>
+        This measures the model the swarm runs: Qwen3.5-2B, a 1.5 GB download that needs a graphics chip. Your computer
+        scores eight answers to everyday questions, one word at a time, then writes its own. Whether different makers'
+        graphics chips agree on this model decides whether they can check each other's work.
+      </p>
+      <p class="fine" id="test-switch">
+        <a href="measure.html?test=qwen3.5-2b-q4-web-1" id="to-swarm">Have a graphics card? Measure the swarm's own model instead (1.5 GB).</a>
+        <a href="measure.html" id="to-small" hidden>Measure the small model instead (182 MB, runs on any computer).</a>
       </p>
       <p id="accepted" hidden></p>
 
