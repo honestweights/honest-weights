@@ -24,7 +24,7 @@ Each `o` is one honest measurement, and `X` is the same answers with one word ch
 
 Source: test qwen3-4b-q4-native-1, Qwen3 4B, 4-bit; 12 measurements, the latest on 2026-12-07. [CSV](public/records/qwen3-4b-q4-native-1.csv) · [every row](public/ledger.json) · [method](#how-it-works)
 
-Five more measurements were made in a browser tab with a much smaller model. They are kept apart, because the two tests cannot be compared.
+Six more measurements were made in a browser tab with a much smaller model. They are kept apart, because the two tests cannot be compared.
 
 Nobody has measured yet: a separate AMD graphics card, an Intel graphics chip, an Intel processor, a Qualcomm Snapdragon chip, a phone.
 <!-- /ledger:record -->
@@ -35,7 +35,7 @@ Nobody has measured yet: a separate AMD graphics card, an Intel graphics chip, a
 
 **The goal: every idle graphics card in the world, lent in a minute, running the best open AI models for anyone, with every answer checked in public by machines that didn't write it.**
 
-What stands in the way isn't the hardware but trust, and the record is the first step. Right now: <!-- ledger:ladder -->In progress. On the record: graphics from three of the four makers (NVIDIA, AMD and Apple). Not yet: Intel. Rows sent in by people outside the project: three, with graphics from AMD.<!-- /ledger:ladder --> The rest of the way is on the [Where this is going](https://honestweights.github.io/honest-weights/vision.html) page. There is no token and no coin.
+What stands in the way isn't the hardware but trust, and the record is the first step. Right now: <!-- ledger:ladder -->In progress. On the record: graphics from three of the four makers (NVIDIA, AMD and Apple). Not yet: Intel. Rows sent in by people outside the project: four, with graphics from AMD.<!-- /ledger:ladder --> The rest of the way is on the [Where this is going](https://honestweights.github.io/honest-weights/vision.html) page. There is no token and no coin.
 
 ## How it works
 
