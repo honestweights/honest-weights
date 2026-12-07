@@ -415,3 +415,12 @@ test('a result link becomes a checked row, and a link without a result is refuse
   assert.ok(problemsWith(rowFromLink(link, {})).length > 0);
   assert.throws(() => readLink('https://patrickballard.github.io/gpu-swarm/measure.html'), /no result/);
 });
+
+test('a chip name a browser has hidden is treated as unknown, not offered as the machine name', async () => {
+  const { maskedName, labelFor } = await import('../public/crosscheck-engine.js');
+  // Brave on Windows reported just "Brave" (stage A, 7 December 2026).
+  for (const name of ['Brave', 'brave', 'WebKit WebGL', '']) assert.ok(maskedName(name), name);
+  for (const name of ['AMD Radeon(TM) Graphics', 'Apple M4', 'NVIDIA GeForce RTX 3060']) assert.ok(!maskedName(name), name);
+  // With no real name, a graphics run falls back to the adapter, then a plain description.
+  assert.equal(labelFor({ renderer: null, adapter: { vendor: 'amd', architecture: 'gcn-5' }, system: 'Windows' }, false), 'amd gcn-5');
+});

@@ -105,8 +105,9 @@
           <div class="when checking ready downloading measuring done failed stopped">
             <p>This computer: <span id="device">checking</span>. <span id="device-note"></span></p>
             <label class="field">
-              <span>What to call this machine in the record</span>
-              <input id="label" maxlength="80" autocomplete="off" />
+              <span>The chip's name, as it will appear in the record</span>
+              <input id="label" maxlength="80" autocomplete="off" aria-describedby="label-hint" />
+              <small id="label-hint">For example "AMD Ryzen 5 3550H" or "NVIDIA GeForce RTX 3060". The record is public, so please don't use your own name.</small>
             </label>
             <label class="check" id="use-cpu-row" hidden>
               <input id="use-cpu" type="checkbox" />
@@ -232,7 +233,7 @@
         <!-- A test checks that every field the measuring code returns is named here. -->
         <dl class="defs">
           <dt>The name you type</dt>
-          <dd>What to call this machine in the record. It is the only thing you write yourself.</dd>
+          <dd>The chip's name as it will appear in the record. It is the only thing you write yourself, and it is public, so it should name hardware, not a person.</dd>
           <dt>About the graphics chip: <code>renderer</code>, <code>adapter</code>, <code>device</code></dt>
           <dd>
             The chip's name as the browser reports it, with the driver version taken off, such as "Apple M4". Its maker

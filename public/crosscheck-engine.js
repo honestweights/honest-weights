@@ -42,6 +42,14 @@ export function estimateSeconds(device) {
 }
 
 // The graphics card's name as the browser reports it, tidied for people.
+// Some browsers hide the chip's real name to resist fingerprinting: Brave
+// reports just "Brave" (seen in stage A, 7 December 2026), and others report a
+// generic name. Such a name says nothing about the hardware, so it is treated
+// as unknown rather than offered as the machine's name.
+export function maskedName(name = '') {
+  return /^(brave|webkit webgl|generic renderer|disabled|unknown)$/i.test(name.trim()) || name.trim() === '';
+}
+
 function rendererName() {
   try {
     const gl = document.createElement('canvas').getContext('webgl');
@@ -57,7 +65,7 @@ function rendererName() {
       .replace(/ \(0x[0-9a-f]+\)/gi, '')
       .replace(/\s+/g, ' ')
       .trim();
-    return name.slice(0, 80) || null;
+    return maskedName(name) ? null : name.slice(0, 80) || null;
   } catch {
     return null;
   }
