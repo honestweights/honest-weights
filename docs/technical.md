@@ -10,9 +10,21 @@ This is the most useful thing anyone can do for the project. Measuring needs no 
 
 **From the command line**, with the larger model, which is a 2.5 GB download:
 
-```bash
-cd native && npm install && node crosscheck.mjs
-```
+1. Install [Node.js](https://nodejs.org), version 22 or newer (the LTS download is fine).
+2. Get the code: `git clone https://github.com/patrickballard/gpu-swarm`, or on GitHub press **Code**, then **Download ZIP**, and unzip it.
+3. Open a terminal in that folder:
+   - **Windows:** open the folder, click the address bar, type `powershell` and press Enter.
+   - **Mac:** right-click the folder and choose **New Terminal at Folder**.
+   - **Linux:** your usual terminal.
+4. Run these one at a time (Windows PowerShell 5 doesn't understand `&&`):
+
+   ```
+   cd native
+   npm install
+   node crosscheck.mjs
+   ```
+
+The first run downloads the model, so it takes a few minutes. It ends with a line starting `RESULT`: paste that into a new issue with the "Add a measurement" form. On AMD and Intel graphics it uses Vulkan, so an up-to-date graphics driver helps. If the graphics chip fails, the app explains why and carries on with the processor, and that result is still useful.
 
 Either way you see your result straight away. Nothing is sent anywhere unless you send it: the page fills in a GitHub issue, and you press submit yourself.
 
