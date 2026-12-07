@@ -13,6 +13,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createEngine, loadRuntime } from './engine.mjs';
+import { useGpuOrRestartOnCpu } from './gpu-check.mjs';
 import { HOME, chooseModel, fetchModel, usableMemoryGb } from './models.mjs';
 
 const args = process.argv.slice(2);
@@ -30,6 +31,7 @@ if (has('help')) {
   --share <0-1>        fraction of the time to work; 0.5 rests as long as it works (default 1)
   --keep-on-battery    keep working on battery power (default: pause until plugged in)
   --cpu                do not use the GPU
+  --skip-gpu-check     do not try the GPU in a separate process first
   --trusted            join as a trusted node. Only works on the coordinator's
                        machine, or with SWARM_API_KEY set to the operator key
   --list               show the swarm's models and which fit here, then exit
@@ -101,6 +103,7 @@ if (has('list')) {
 const model = chooseModel(config.models, usable, flag('model', 'auto'));
 say(`this machine: ${llama.gpu || 'no GPU'}, about ${usable.toFixed(1)} GB usable. Running ${model.name}.`);
 const modelPath = await fetchModel(model, say);
+if (llama.gpu) useGpuOrRestartOnCpu(modelPath, say);
 say('loading the model');
 const engine = await createEngine({ llama, modelPath, promptTemplate: model.promptTemplate });
 const me = await account();
