@@ -1,10 +1,10 @@
 # On Loan
 
-![Ten honest measurements agreed to within 2. One changed word was off by 40. A scale from 0 to 45 shows the ten honest measurements between 0 and 2, and the changed word at 40.](brand/social-card.png)
+![Honest computers disagree a little. A lie disagrees a lot. On a line from 0 to 45, ten honest measurements sit together between 0 and 2, and one dot, for an answer with a single word changed, sits alone at about 40.](brand/social-card.png)
 
-Run the same AI model on different computers and the numbers never quite match. On Loan is a public record of how far apart honest machines land, so that a dishonest one stands out. That gap is what lets strangers' computers check each other's AI work, and this repository also holds a working swarm that does exactly that.
+Run the same AI model on different machines and the numbers never quite match. On Loan is the public record of by how much, so that a dishonest machine stands out. That gap is what lets strangers' computers check each other's AI work, and this repository also holds a working swarm that does exactly that.
 
-This is a working prototype. There is no token and no coin: nothing here is bought, sold or cashed out. "On Loan" is the display name. The repository, its packages and its folders are still called `gpu-swarm`.
+Early days: seven kinds of hardware so far, none of them an NVIDIA or AMD card. There is no token and no coin, and nothing here is bought, sold or cashed out. "On Loan" is the display name; the repository, its packages and its folders are still called `gpu-swarm`.
 
 ## The record so far
 
@@ -296,9 +296,9 @@ Not yet tested:
 | `public/index.html`, `ledger.js`, `ledger-view.js`, `ledger.json` | The front page and the record it shows |
 | `public/measure.html`, `measure.js`, `crosscheck-engine.js`, `crosscheck-worker.js`, `crosscheck-reference.json` | Measuring this machine in a browser tab |
 | `public/cost.js`, `lending-cost.js` | Rough electricity figures, shown before anything starts |
-| `brand/` | The social card |
 | `public/donate.html`, `app.js`, `embed-worker.js`, `account.js` | The lending page (`/donate`) and the model worker |
 | `public/style.css`, `site.js`, `fonts/` | The shared stylesheet, the light and dark switch, and the typefaces with their licences |
+| `brand/` | The brand as built (`README.md`), the mark, and the social card with the script that draws it |
 | `public/submit.html`, `submit.js` | Queue a job with credits |
 | `public/dashboard.html`, `dashboard.js` | The board: jobs, who has lent most, live nodes |
 | `submit.mjs` | Command-line client for operator jobs |
