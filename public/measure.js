@@ -565,7 +565,12 @@ async function attach() {
   $('device').textContent = device.webgpu
     ? `${device.renderer ?? device.suggestedLabel ?? 'a graphics card'}, which this page can use`
     : 'no graphics card this browser can use, so it will run on the processor, more slowly';
-  $('device-note').textContent = device.mobile ? 'This looks like a phone or tablet. It may run out of memory before it finishes. Nothing is harmed if it does.' : '';
+  const builtIn = device.webgpu && device.system === 'Windows' && engine.looksBuiltIn(device.renderer ?? '');
+  $('device-note').textContent = device.mobile
+    ? 'This looks like a phone or tablet. It may run out of memory before it finishes. Nothing is harmed if it does.'
+    : builtIn
+      ? 'That is the graphics built into the processor. If this computer also has a separate graphics card, a web page cannot choose it: in Windows, open Settings, then System, Display, Graphics, set your browser to High performance, restart the browser and reload this page. This built-in chip is worth measuring too.'
+      : '';
   canRun = true;
   setState(params.has('stopped') ? 'stopped' : 'ready');
   $('start').addEventListener('click', run);
