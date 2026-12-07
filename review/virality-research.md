@@ -16,13 +16,13 @@ Researched 7 December 2026. This note builds on `OUTREACH.md` and the notes in `
 
 | Tool | The exact mechanic | Evidence that it drove spread | Lesson for Honest Weights |
 | --- | --- | --- | --- |
-| **Speedtest.net** | Each test gets a result ID. "Share this result" copies a permanent link, and the results history offers "a sharable result image" for each test. A community library builds the image address as the result ID plus `.png`. ([Speedtest help](https://speedtest.zendesk.com/hc/en-us/articles/203845350-How-can-I-view-previous-test-results); [Freshdesk guide](https://internetservices.freshdesk.com/support/solutions/articles/5000712508-speedtest-reporting-your-results); [hex.pm library](https://preview.hex.pm/preview/speedtest/show/lib/result.ex)) | No primary source shows that shared images drove growth (the earlier notes found the same gap). Rival tests copy it: ThinkBroadband gives each result a permanent page plus a PNG and a "-mini.png" ([example](https://www.thinkbroadband.com/speedtest/1594472270432627455)). | Each result needs a permanent address and a picture. The number is the brag. |
+| **Speedtest.net** | Each test gets a result ID. "Share this result" copies a permanent link, and the results history offers "a sharable result image" for each test. A community library builds the image address as the result ID plus `.png`. ([Speedtest help](https://speedtest.zendesk.com/hc/en-us/articles/203845350-How-can-I-view-previous-test-results); [Freshdesk guide](https://internetservices.freshdesk.com/support/solutions/articles/5000712508-speedtest-reporting-your-results); [hex.pm library](https://preview.hex.pm/preview/speedtest/show/lib/result.ex)) | No primary source shows shared images drove growth. Rivals copy it: ThinkBroadband gives each result a page plus a PNG ([example](https://www.thinkbroadband.com/speedtest/1594472270432627455)). | Each result needs a permanent address and a picture. The number is the brag. |
 | **Wordle** | A text grid of emoji that doesn't give the answer away. A player in New Zealand invented it by typing emoji, and the creator then built it in ([The Spinoff](https://thespinoff.co.nz/media/13-01-2022/those-coloured-boxes-on-twitter-are-new-zealands-fault); [Game Developer](https://www.gamedeveloper.com/marketing/josh-wardle-reflects-on-the-the-unconventional-road-to-wordle-s-success)) | About 1.2 million grids were shared on Twitter from 1 to 13 January 2022, while players grew from about 300,000 to over 2 million (company figures, from earlier notes). There was also a "Not Wordle" backlash against the saturation ([Know Your Meme](https://knowyourmeme.com/memes/subcultures/wordle)). | Plain text works where previews don't, such as HN comments, Discord and Matrix. The site already has this in `shareText()`. |
 | **Geekbench Browser** | Each uploaded run becomes a public, indexed page with the device, its parts and scores. | The press mines it. "Spotted on Geekbench" is a recurring headline for unreleased phones ([GSMArena](https://m.gsmarena.com/nothing_phone_3_spotted_on_geekbench_ahead_of_launch-news-68399.php); [Notebookcheck](https://www.notebookcheck.net/Saddled-with-outdated-Samsung-Exynos-silicon-Galaxy-A37-surfaces-in-early-benchmark-before-rumoured-spring-2026-launch.1172264.0.html)). Faked uploads also happen. | A public, searchable page per row lets journalists and searchers find the record by chip name. Human review is the guard against fakes. |
 | **EFF Cover Your Tracks** (formerly Panopticlick) | A personal result ("unique among the N tested in the past 45 days") on the results page itself, with no sharing feature found. | The 2010 headline finding (84% of configurations unique) carried the press coverage ([Poynter](https://www.poynter.org/?p=103050); [EFF](https://www.eff.org/press/releases/find-out-how-online-trackers-follow-you-web-effs-cover-your-tracks-tool)). | Here the finding spread, not the individual results. That supports "launch the finding". |
 | **Have I Been Pwned** | A personal verdict ("Oh no — pwned!"), with no share button found. | It launched in 2013 with 5 breaches and grew through the press: morning news shows read out its address and briefly knocked it offline ([TechCrunch](https://techcrunch.com/?p=2010590); [Wikipedia](https://en.wikipedia.org/wiki/Have_I_Been_Pwned%3F)). | It spread by being the neutral reference people are sent to, with no sharing mechanic at all. |
 | **LocalScore** (Mozilla) | Submitting is optional ("Optionally submit your results to our public database"), and results are browsed by model or by chip ([blog](https://www.localscore.ai/blog)). The launch post mentions no per-result pages or cards. | Show HN in April 2025 scored 124 points ([HN 43572134](https://news.ycombinator.com/item?id=43572134)). Commenters asked for statistics grouped by hardware. | This is the closest prior art: a public database plus a leaderboard, without much sharing. |
-| **Folding@home / BOINC** | "Signature images": a live statistics picture for forum signatures, served from a URL with the user ID in it ([BOINC stats](https://boinc.berkeley.edu/central/stats.php); [Tom's Hardware guide](https://forums.tomshardware.com/threads/folding-home-sig-image-guide.1156098)). Teams compete. | In 2020 teams were a large draw: more than 250,000 teams, and Linus Tech Tips was thanked for helping scale the servers ([The Register](https://www.theregister.com/2020/04/14/reg_teams_top_1000_foldingathome_coronavirus/); [F@h 2020 review](https://foldingathome.org/news/2020-in-review-and-happy-new-year-2021)). Anderson says contests give a boost that fades ([CACM](https://cacm.acm.org/?p=224780)). No study isolates the signatures. | A small embeddable "I'm on the record" picture is the honest version. Teams belong with lending, later. |
+| **Folding@home / BOINC** | "Signature images": a live statistics picture for forum signatures, served from a URL with the user ID in it ([BOINC stats](https://boinc.berkeley.edu/central/stats.php); [Tom's Hardware guide](https://forums.tomshardware.com/threads/folding-home-sig-image-guide.1156098)). Teams compete. | Over 250,000 teams in 2020 ([The Register](https://www.theregister.com/2020/04/14/reg_teams_top_1000_foldingathome_coronavirus/)). Contests give a boost that fades ([CACM](https://cacm.acm.org/?p=224780)). No study isolates the signatures. | A small embeddable "I'm on the record" picture is the honest version. Teams belong with lending, later. |
 | **README badges** | shields.io images in READMEs. | shields.io serves over 1.6 billion images a month ([contributing.shields.io](https://contributing.shields.io/)). Trockman et al. found badges are read as signals of quality, in 46% of npm packages ([ICSE 2018](https://www.cs.cmu.edu/~ckaestne/pdf/srcicse18.pdf)). No evidence was found that badges bring traffic. | A badge is cheap but low-leverage. |
 | **Spotify Wrapped** | One share card per "data story", sized for social stories. | 500 million+ shares and 200 million+ engaged users in the first day of 2025 (company figures, counting screenshots too) ([TechCrunch](https://techcrunch.com/2025/12/04/spotify-says-wrapped-2025-is-its-biggest-yet-with-200m-users-in-its-first-day)). | It works because it's about identity and once a year. Honest Weights has no such moment. Don't expect Wrapped-like rates. |
 
@@ -43,21 +43,9 @@ Researched 7 December 2026. This note builds on `OUTREACH.md` and the notes in `
 | **Slack** | Slackbot unfurls `og:title`, `og:description` and `og:image`. Guides say it reads only the first 32 KB, doesn't follow redirects for images, and needs absolute URLs ([Slack docs](https://docs.slack.dev/messaging/unfurling-links-in-messages/); [guide](https://whitep4nth3r.com/blog/level-up-your-link-previews-in-slack/)) | Put the meta tags near the top of `<head>`. |
 | **LinkedIn** | Images at least 1200×627 (1.91:1), under 5 MB ([LinkedIn help](https://www.linkedin.com/help/linkedin/answer/46687)) | 1280×640 is close enough. |
 
-**The minimum set for every page:**
-- `og:title`, `og:type`, `og:image` and `og:url` (the four required properties, from [ogp.me](https://ogp.me/))
-- `og:description` and `og:site_name`
-- `og:image:width` 1280, `og:image:height` 640, and `og:image:alt`
-- `twitter:card` set to `summary_large_image`
-- `theme-color`
+**The minimum set for every page:** `og:title`, `og:type`, `og:image`, `og:url` (the four required by [ogp.me](https://ogp.me/)), `og:description`, `og:site_name`, `og:image:width`/`height` (1280/640), `og:image:alt`, `twitter:card` = `summary_large_image`, and `theme-color`. Use absolute `https://` URLs, which on a GitHub Pages project site means the full `https://<user>.github.io/<repo>/…` path.
 
-Use absolute `https://` URLs everywhere. On a GitHub Pages project site, that means the full `https://<user>.github.io/<repo>/…` path.
-
-**Per-result previews on GitHub Pages: possible, with one limit.** The host is static and crawlers don't run JavaScript. So `?r=` links can only ever show the site's general card. The workable design (**judgement**):
-- When a row is merged, the existing Actions workflow writes a page and a picture for it, `/r/<row-id>/index.html` and `/r/<row-id>.png`.
-- The picture is `cardSvg()` with that row's dot highlighted, made into a PNG in continuous integration (CI). Today the PNG is made by hand.
-- The page's title is the machine and the figure, for example "Apple M4, Safari: landed 0.8 (honest up to 3)".
-
-Results that haven't been accepted keep sharing as text plus the general card. This fits the honesty rule: only reviewed rows get a page.
+**Per-result previews on GitHub Pages: possible, for accepted rows only.** Crawlers don't run JavaScript, so `?r=` links can only show the general card. **Judgement:** when a row is merged, the Actions workflow writes `/r/<row-id>/index.html` and `/r/<row-id>.png`. The picture is `cardSvg()` with that dot highlighted, made into a PNG in CI (today it's made by hand). The page's title is the machine and figure, for example "Apple M4, Safari: landed 0.8 (honest up to 3)". Results not yet accepted share as text plus the general card, which fits the honesty rule.
 
 ---
 
@@ -91,11 +79,9 @@ All figures were read from the HN Algolia API on 7 December 2026.
 | 60 | [A new benchmark for testing LLMs for deterministic outputs](https://news.ycombinator.com/item?id=47950283) | Same topic, vague title |
 | 1 | [WebGPU vs. CPU Benchmark – see how much faster WebGPU is for you](https://news.ycombinator.com/item?id=46828172) | A browser benchmark, posted with no finding |
 
-What holds across these, and timing:
-- **The common thread (judgement):** a concrete claim, or the reader's own hardware, in the title, with the demo or finding on the first screen.
-- **What failed:** bare tool names, browser benchmarks with nothing to say, and vague "a new benchmark" titles.
-- **Attention fades fast.** The median Show HN gets 2 points. For launches that do get traction, half of all comments arrive within 7.2 hours and 90% within 26 ([jonno.nz, 41,301 launches](https://jonno.nz/posts/your-show-hn-dies-in-7-hours/)). That fits the earlier "stay present for four to six hours", but suggests closer to eight.
-- **"What about my card?" will come.** The Llmspeed and LocalScore threads both show it. That is exactly what Honest Weights' request answers.
+- **What worked (judgement):** a concrete claim or the reader's own hardware in the title, with the finding or demo on the first screen. What failed: bare tool names, browser benchmarks with nothing to say, vague "a new benchmark" titles.
+- **Attention fades fast.** Across 41,301 Show HNs, the median got 2 points. For those with traction, half of all comments came within 7.2 hours and 90% within 26 ([jonno.nz](https://jonno.nz/posts/your-show-hn-dies-in-7-hours/)). So plan to stay present closer to eight hours than four to six.
+- **"What about my card?" will come**, as in the Llmspeed and LocalScore threads. Honest Weights' request answers exactly that.
 
 ---
 
@@ -104,10 +90,9 @@ What holds across these, and timing:
 - **Specific, unique asks:**
   - MovieLens members contributed more when told their contribution was unique and when given specific goals. Later results were mixed ([Beenen et al. 2004](https://kilthub.cmu.edu/articles/journal_contribution/Using_Social_Psychology_to_Motivate_Contributions_to_Online_Communities/6470648)).
   - A follow-up tested showing members the value of their ratings to themselves and to others ([Rashid et al. 2006](https://mail.presnick.people.si.umich.edu/papers/CHI06/rashidAl.pdf); I didn't confirm its result).
-- **The first reply matters.** A study of about 2.77 million first pull requests found most first responses were positive but slow, and suggests negative replies discourage people from coming back ([Assavakamhaenghan et al.](https://arxiv.org/abs/2104.02933)). A smaller analysis found speed alone made no difference ([Multitudes](https://levelup.gitconnected.com/how-to-create-a-better-first-time-contributor-experience-for-your-open-source-project-27300d6085ad)). **Judgement:** a warm, named reply matters more than a fast one.
+- **The first reply matters.** Across about 2.77 million first pull requests, most first replies were positive but slow, and negative ones may stop people returning ([Assavakamhaenghan et al.](https://arxiv.org/abs/2104.02933)). A smaller analysis found speed alone made no difference ([Multitudes](https://levelup.gitconnected.com/how-to-create-a-better-first-time-contributor-experience-for-your-open-source-project-27300d6085ad)). **Judgement:** warmth and a name matter more than speed.
 - **Recognition:** social and reputation motives for contributing to open source have grown, and contributors' motives often become their own over time ([Gerosa et al. 2021](https://arxiv.org/abs/2101.10291)). Wikipedia barnstars raised top editors' productivity by 60% (earlier notes).
-- **Credit tooling:** the all-contributors bot adds a person to a README table through a pull request ([allcontributors.org](https://allcontributors.org/docs/bot/overview)). It works, but a table of rows already exists here.
-- **Good first issues** help with onboarding ([Alderliesten & Zaidman 2021](https://azaidman.github.io/publications/alderliestenCHASE2021.pdf)). They matter less here, because the main contribution is a row, not code.
+- **Credit tooling** such as the [all-contributors bot](https://allcontributors.org/docs/bot/overview) adds little here, because the ledger already names each row.
 
 ---
 
@@ -128,11 +113,6 @@ The ranking is my judgement. Effort assumes Claude does the build and the owner 
 | 9 | Launch | **Make the record easy to cite:** a stable page for each chip with a CSV and a one-line "how to cite". Pitch Phoronix and Jeff Geerling only once there is a finding. | Backblaze's "cite us" terms. Geekbench gets quoted by the press. HIBP grew as the reference reporters pointed to (§1). | 2–3 hours |
 | 10 | README / site | **An optional badge for contributors ("Row 14 on the Honest Weights record") for their own README or profile.** It states a fact, with no count or rank. | Folding@home and BOINC signature images. shields.io's 1.6 billion images a month. Trockman on badges as signals. No evidence that they bring traffic, hence last. | 2 hours |
 
-**Not ranked, because they're already decided or are weak (judgement):**
-- A GIF in the README: there is a still image already, and the evidence is about images in general.
-- A Discord server: an empty one looks dead.
-- Product Hunt: the audience doesn't fit.
-
 ---
 
 ## Levers that would need the honesty rule relaxed
@@ -149,8 +129,4 @@ The ranking is my judgement. Effort assumes Claude does the build and the owner 
 
 ## What I couldn't confirm
 
-- No published rate of shares per completed test for Speedtest, Geekbench or LocalScore.
-- No study of README GIFs or length on their own.
-- Whether LocalScore has a page for each result.
-- How X shows headlines today (it removed them in 2023 and briefly brought them back in 2024).
-- Bluesky's exact rule for choosing a small or large card.
+No published share rate per test for Speedtest, Geekbench or LocalScore. No study of README GIFs or length. Whether LocalScore has a page per result. How X shows headlines today. Bluesky's rule for small or large cards.

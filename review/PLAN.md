@@ -74,7 +74,34 @@ Shared notes on what changes can touch:
 - **Affects:** `public/index.html`, `README.md`. The caption is outside the generated region. The swarm line shows only when a coordinator serves the page.
 - **Conflicts:** none. All of these move toward BRAND.md's word list.
 
-(Virality items for the README and launch are added below once `virality-research.md` is in.)
+### 7. A "Share…" button that opens the phone's own share sheet, where the browser has one
+- **Evidence:** virality research, ranked change 8. Wordle's text spread where pictures couldn't, and most clicks from Reddit and chat apps happen on phones. Today a phone user has to copy, switch apps and paste. `navigator.share` hands the text and link to whichever app the person picks, in one tap, and only when they press it.
+- **Change:** in `measure.html`, a quiet button "Share…" (`#result-share`, `hidden`) after "Save a picture". `measure.js` shows it only if `navigator.share` exists, and on press shares `{ text: shareText(…), url: linkFor(…) }`. The link opens the result itself, which now lands properly (change 1). Cancelling the sheet is silent. A failure says "Could not open this device's share menu."
+- **Affects:** `public/measure.html`, `public/measure.js`. It is hidden on desktop Chrome and Firefox (no `navigator.share`), so the desktop layout is unchanged. Not shown for shared or preview results, because `#result-actions` is hidden for shared ones and previews use the same buttons. Tests: there is a test that copied text has no rank or percentile; the shared text is the same `shareText()`, so it is still covered.
+- **Conflicts:** none. Nothing is shared without a press. No counter, no reward, and no pre-filled post to a named network (the OS sheet leaves the choice to the person).
+
+---
+
+## Virality: what the research says, and where each lever lands
+
+The owner asked for the project to be engineered for virality, from the copy to the launch. `virality-research.md` (sources by URL) sharpens what OUTREACH.md already found. Spread comes mostly from one large broadcast. On Hacker News the title does all the work (finding-led titles got 283 to 495 points; bare tool names got 1 to 60). Comparable tools spread through **permanent result addresses and pictures** (Speedtest, Geekbench), **a plain text grid** (Wordle) and **press pick-up of a finding** (HIBP, EFF). They don't spread through share prompts.
+
+| Ranked lever (research §"ten highest-leverage") | Where it lands |
+|---|---|
+| 1. Preview tags on the pages, pointing at the existing card | **This branch, change 3.** Rendering the card's PNG in CI is for the main session (it needs a browser in CI). |
+| 2. A live "Measure your machine" link in the README's first screen, the About website, and the GitHub social preview | **Main session / owner.** The site isn't public yet, so there's no address to link. The README line is ready: "**[Measure your machine in a browser tab](<site>/measure.html)**: 182 MB, under a minute, nothing sent without a click." (figures as on the measure page). |
+| 3. A launch write-up titled with the finding, hosted on the site with its own card | **Owner** (posts must be in the owner's words). |
+| 4. A static page and card for each accepted row (`/r/<id>/`) | **Main session**: build-ledger plus a picture renderer; 1–2 days. Until then a pasted `?r=` link shows the site card, and change 1 makes the click land on the result. |
+| 5. A page and card for each missing chip maker ("No AMD card on the record yet") | **Main session**: new generated pages. |
+| 6. Stay present ~8 hours after posting; have the "what about my card?" reply ready | **Owner** (launch plan). |
+| 7. Named, permanent "first on the record" credit and a warm, named first reply | Already built (`firstOf`, the thank-you). The merge-comment wording is **owner**. |
+| 8. Share text that pastes cleanly, and the phone's share sheet | **This branch, change 7.** The text grid's proportional-font alignment is for the main session (see below). |
+| 9. A citable page per chip | **Main session.** |
+| 10. An optional contributor badge | **Main session**: it conflicts with BRAND.md's "no badges" as written. |
+
+---
+
+(Virality items for the README and launch, beyond the table above, are in "For the main session".)
 
 ---
 
@@ -95,4 +122,32 @@ Shared notes on what changes can touch:
 | Copy skills' stock advice to add urgency, social proof or "join thousands" | copy-diagnose, brand-review frameworks | **Overruled by the honesty rule.** No skill output here recommended any, and none will be added. |
 
 ## For the main session
-(Filled in after the research: levers that would need the honesty rule or another fixed decision changed, and launch-plan recommendations.)
+
+### Decisions only you or the owner can make
+1. **Levers the honesty rule blocks** (the research's estimate of their reach and trust cost). I recommend keeping the rule on every one:
+   - **Ranks or percentiles.** This is the biggest single loss of reach. It's the brag behind Speedtest and Geekbench. Here it would also misstate the science: under 3 everything is honest, and closer isn't better.
+   - **Live counters.** They need telemetry, which breaks "nothing is sent without a click".
+   - **Auto-posting or pre-filled posts.**
+   - **Share or referral rewards.** They invite fake rows.
+   - **Invented scarcity or urgency.**
+   - **Testimonials.** Early testers are friends.
+   - **Team leaderboards.** They skew the record.
+2. **Contributor badge** ("Row 14 on the record", no count or rank). Folding@home and BOINC used signature images. BRAND.md says "no badges". Decide whether a badge that someone *else* puts in *their* README counts.
+3. **Change 2 moves the source line under the button.** Reversible by moving one `<div>`. Say if the brand's "every chart carries its source line" means *directly* under the dots.
+4. **Dark theme reads as an "AI default"** to the frontend-design skill (near-black + one vermilion). Light is the identity, so I left it.
+
+### Work that needs the main session (hosting, build or a new page)
+5. **Merge to `main` before any preview is tested.** The preview image URL is `raw.githubusercontent.com/patrickballard/gpu-swarm/main/brand/social-card.png`, so previews show the right card only from `main`. After publishing, check the page with a preview debugger (opengraph.xyz, or by pasting it into Discord or Slack).
+6. **Upload `brand/social-card.png` as the GitHub repository's social preview** (Settings → General → Social preview), and set the About website once the site is live.
+7. **Render `brand/social-card.png` in CI** from the SVG (the research's lever 1). It's made by hand today, and it is the picture behind every preview.
+8. **A static page and card per accepted row**, and **a page per missing chip maker** (research levers 4 and 5). Each is a generated file in build-ledger plus a picture renderer.
+9. **Share text in proportional fonts.** `shareText()` draws a 46-character line of `-` with `O` and `X`, and an axis row under it. In Slack, Discord, iMessage and X's proportional fonts the axis row no longer lines up. Options: drop the axis row (the figures are on the next line anyway), or use fixed-width glyphs as Wordle did. I didn't change it because it was a deliberate design decision with a test around it.
+10. **README live link** (research lever 2): the exact line is in the table above. Add it the day the site goes public.
+11. `review/screenshots/` is about 30 MB of JPEGs. Consider leaving `review/` out of `main`.
+
+### Launch plan (OUTREACH.md), from the research. Recommendations, not edits
+- **Title the launch post with the finding plus ordinary hardware.** For example: "[N] machines from [K] chip makers ran the same AI model; honest ones landed within [x], one changed word landed at 40". Fill it from the ledger on the day. Don't use the tool's name as the title. Evidence: 345/495/331/283 points against 1–60.
+- **Stay present about 8 hours, not 4 to 6.** Half of all comments arrive within 7.2 hours (41,301 Show HNs).
+- **Prepare the "what about my card?" reply**, with a direct link to the missing-group page (lever 5). It came up as the top comment in comparable threads.
+- **Host the write-up on the site with its own card**, so posts in places other than HN carry the real chart.
+- Nothing here changes stage gates A–E. The research supports "launch the finding, not the tool" and "wait for several chip makers".
