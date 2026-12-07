@@ -151,3 +151,29 @@ The owner asked for the project to be engineered for virality, from the copy to 
 - **Prepare the "what about my card?" reply**, with a direct link to the missing-group page (lever 5). It came up as the top comment in comparable threads.
 - **Host the write-up on the site with its own card**, so posts in places other than HN carry the real chart.
 - Nothing here changes stage gates A–E. The research supports "launch the finding, not the tool" and "wait for several chip makers".
+
+---
+
+## Done: what was executed and how it was checked
+
+| Commit | Change |
+|---|---|
+| `f60af66` | 1. A shared link opens on the result, names the machine, and offers "Measure yours"; a finished run moves focus to its result |
+| `031fd1d` | 2. The front page's button sits straight under the chart; the caption says "one measurement" |
+| `115883f` | 3. Link-preview tags on the front and measure pages (new test: tags present, the image is the repository's 1280 × 640 card, and no figures in the preview text) |
+| `7825e29` | 4–6. The stake in the lede; drifted counts removed; the README's old table replaced by a pointer to the record; figure-free alt text; "on loan", "slip" and "earned" gone; the costs say "this computer" |
+| `f87bd75` | 7. "Share…" opens the device's share menu, where there is one |
+| `545e0de` | A fix found in the after shots: focusing the shared result's heading drew a ring on page load. Headings and regions with `tabindex="-1"` now take focus without one. |
+
+**Tests:** 50 (49 before, plus the preview test), passing after every commit. One intermittent failure, *not* caused by these changes as far as I can tell, but worth knowing: `test/swarm.test.mjs` "a checker that approves drafts without running the model is caught by honest ones" failed 2 times in about 66 full runs at the head of this branch (each time after about 8 s), and 0 times in 30 full runs plus 20 isolated runs at `99f122d`. Both failures came while screenshots or other runs were loading the machine. The test exercises swarm scheduling, which nothing here touches (`lib/` and `coordinator.mjs` are unchanged; the only test file changed is `ledger.test.mjs`). The commit `545e0de` went in on a run where it failed; every run of that tree since has passed. **For the main session:** it looks like a timing-sensitive test under load.
+
+**Checked in the browser** (the built-in browser, and Chromium through Playwright):
+- A shared link opens with the result's top at 24–25 px, heading focused, no ring. The verdict reads "Apple M4 agrees with the others.", and "Measure yours" leads to the H1 and costs.
+- The front-page button is on the first screen at 1280 × 860 (y ≈ 612–658) and at 375 × 812 (`after/front-*-fold.jpg`).
+- "Share…": hidden in desktop Chromium, which has no `navigator.share`. With a stand-in share function at phone size, it is shown, passes the same text as "Copy as text" plus a `?r=` link, says nothing on cancel, and that link opens on the result.
+- **Axe after:** identical to before, 0 violations on every page and state (`axe-after.json`, `axe-after-summary.txt`). Keyboard: the front-page button is now stop 7 (was 10), and every stop has a ring.
+- No sideways scroll at 320 or 375 px. Dark and light checked in the after shots. No new motion, so reduced motion is unaffected.
+
+**Not checked:** a real phone's share sheet; how the preview looks on each network (that needs the site public and this work on `main`); Safari and Firefox; a screen reader by hand.
+
+**Screenshots:** `screenshots/before/` and `screenshots/after/`, with the same file names: every page × light/dark × desktop/phone (full page), plus `-fold` first screens for the front page, the measure page, its result and outside states, and `measure-shared` (a shared link; its "before" was taken from `99f122d` served as static files).

@@ -1,0 +1,4162 @@
+{
+ "tool": "axe-core 4.10.2",
+ "runAt": "2026-12-07T12:11:01.052Z",
+ "scans": [
+  {
+   "page": "index.html",
+   "scheme": "light",
+   "viewport": "desktop",
+   "violations": [],
+   "incomplete": []
+  },
+  {
+   "page": "measure.html",
+   "scheme": "light",
+   "viewport": "desktop",
+   "violations": [],
+   "incomplete": []
+  },
+  {
+   "page": "measure.html?preview=done",
+   "scheme": "light",
+   "viewport": "desktop",
+   "violations": [],
+   "incomplete": []
+  },
+  {
+   "page": "measure.html?preview=outside",
+   "scheme": "light",
+   "viewport": "desktop",
+   "violations": [],
+   "incomplete": []
+  },
+  {
+   "page": "measure.html?preview=measuring",
+   "scheme": "light",
+   "viewport": "desktop",
+   "violations": [],
+   "incomplete": []
+  },
+  {
+   "page": "source.html",
+   "scheme": "light",
+   "viewport": "desktop",
+   "violations": [
+    {
+     "id": "empty-table-header",
+     "impact": "minor",
+     "help": "Table header text should not be empty",
+     "nodes": [
+      {
+       "target": "markdown-accessiblity-table:nth-child(61) > table > thead > tr > th:nth-child(1)",
+       "summary": "Fix any of the following:\n  Element does not have text that is visible to screen readers",
+       "html": "<th></th>"
+      }
+     ]
+    }
+   ],
+   "incomplete": [
+    {
+     "id": "aria-prohibited-attr",
+     "impact": "serious",
+     "help": "Elements must only use permitted ARIA attributes",
+     "nodes": [
+      {
+       "target": ".GlobalNav",
+       "summary": "Fix all of the following:\n  aria-label attribute is not well supported on a header with no valid role attribute.",
+       "html": "<header aria-label=\"Global navigation menu\" data-telemetry-action=\"global.header.region\" data-component=\"Stack\" class=\"GlobalNav appHeader__6OmbvL prc-Stack-Sta"
+      }
+     ]
+    },
+    {
+     "id": "aria-valid-attr-value",
+     "impact": "critical",
+     "help": "ARIA attributes must conform to valid values",
+     "nodes": [
+      {
+       "target": "input",
+       "summary": "Fix all of the following:\n  Unable to determine if aria-controls referenced ID exists on the page while using aria-haspopup: aria-controls=\"file-results-list\"",
+       "html": "<input type=\"text\" aria-label=\"Go to file\" role=\"combobox\" aria-controls=\"file-results-list\" aria-expanded=\"false\" aria-haspopup=\"dialog\" autocorrect=\"off\" spel"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": "donate",
+   "scheme": "light",
+   "viewport": "desktop",
+   "violations": [],
+   "incomplete": []
+  },
+  {
+   "page": "submit",
+   "scheme": "light",
+   "viewport": "desktop",
+   "violations": [],
+   "incomplete": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "help": "Elements must meet minimum color contrast ratio thresholds",
+     "nodes": [
+      {
+       "target": "#texts",
+       "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+       "html": "<textarea id=\"texts\" spellcheck=\"false\"></textarea>"
+      }
+     ]
+    },
+    {
+     "id": "th-has-data-cells",
+     "impact": "serious",
+     "help": "Table headers in a data table must refer to data cells",
+     "nodes": [
+      {
+       "target": "table",
+       "summary": "Fix all of the following:\n  Table data cells are missing or empty",
+       "html": "<table>"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": "dashboard",
+   "scheme": "light",
+   "viewport": "desktop",
+   "violations": [],
+   "incomplete": [
+    {
+     "id": "th-has-data-cells",
+     "impact": "serious",
+     "help": "Table headers in a data table must refer to data cells",
+     "nodes": [
+      {
+       "target": "div[aria-label=\"Jobs\"] > table",
+       "summary": "Fix all of the following:\n  Table data cells are missing or empty",
+       "html": "<table>"
+      },
+      {
+       "target": "div[aria-label=\"Who has lent most\"] > table",
+       "summary": "Fix all of the following:\n  Table data cells are missing or empty",
+       "html": "<table>\n            <thead>\n              <tr>\n                <th scope=\"col\">Lender</th>\n                <th scope=\"col\" class=\"num\">Credits</th>\n            "
+      },
+      {
+       "target": "div[aria-label=\"Computers\"] > table",
+       "summary": "Fix all of the following:\n  Table data cells are missing or empty",
+       "html": "<table>"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": "nope-not-here",
+   "scheme": "light",
+   "viewport": "desktop",
+   "violations": [],
+   "incomplete": []
+  },
+  {
+   "page": "index.html",
+   "scheme": "light",
+   "viewport": "phone",
+   "violations": [],
+   "incomplete": []
+  },
+  {
+   "page": "measure.html",
+   "scheme": "light",
+   "viewport": "phone",
+   "violations": [],
+   "incomplete": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "help": "Elements must meet minimum color contrast ratio thresholds",
+     "nodes": [
+      {
+       "target": "li:nth-child(1) > pre > code",
+       "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+       "html": "<code>git clone https://github.com/patrickballard/gpu-swarm\ncd gpu-swarm/native\nnpm install</code>"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": "measure.html?preview=done",
+   "scheme": "light",
+   "viewport": "phone",
+   "violations": [],
+   "incomplete": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "help": "Elements must meet minimum color contrast ratio thresholds",
+     "nodes": [
+      {
+       "target": "li:nth-child(1) > pre > code",
+       "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+       "html": "<code>git clone https://github.com/patrickballard/gpu-swarm\ncd gpu-swarm/native\nnpm install</code>"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": "measure.html?preview=outside",
+   "scheme": "light",
+   "viewport": "phone",
+   "violations": [],
+   "incomplete": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "help": "Elements must meet minimum color contrast ratio thresholds",
+     "nodes": [
+      {
+       "target": "li:nth-child(1) > pre > code",
+       "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+       "html": "<code>git clone https://github.com/patrickballard/gpu-swarm\ncd gpu-swarm/native\nnpm install</code>"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": "measure.html?preview=measuring",
+   "scheme": "light",
+   "viewport": "phone",
+   "violations": [],
+   "incomplete": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "help": "Elements must meet minimum color contrast ratio thresholds",
+     "nodes": [
+      {
+       "target": "li:nth-child(1) > pre > code",
+       "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+       "html": "<code>git clone https://github.com/patrickballard/gpu-swarm\ncd gpu-swarm/native\nnpm install</code>"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": "source.html",
+   "scheme": "light",
+   "viewport": "phone",
+   "violations": [
+    {
+     "id": "empty-table-header",
+     "impact": "minor",
+     "help": "Table header text should not be empty",
+     "nodes": [
+      {
+       "target": "markdown-accessiblity-table:nth-child(61) > table > thead > tr > th:nth-child(1)",
+       "summary": "Fix any of the following:\n  Element does not have text that is visible to screen readers",
+       "html": "<th></th>"
+      }
+     ]
+    },
+    {
+     "id": "scrollable-region-focusable",
+     "impact": "serious",
+     "help": "Scrollable region must have keyboard access",
+     "nodes": [
+      {
+       "target": ".highlight.highlight-source-shell.notranslate:nth-child(19) > pre",
+       "summary": "Fix any of the following:\n  Element should have focusable content\n  Element should be focusable",
+       "html": "<pre>node submit.mjs texts.txt --out embeddings.jsonl</pre>"
+      },
+      {
+       "target": ".highlight.highlight-source-shell.notranslate:nth-child(23) > pre",
+       "summary": "Fix any of the following:\n  Element should have focusable content\n  Element should be focusable",
+       "html": "<pre><span class=\"pl-c1\">cd</span> native <span class=\"pl-k\">&amp;&amp;</span> npm install\nnode node.mjs --url http://localhost:8787</pre>"
+      },
+      {
+       "target": ".highlight.highlight-source-shell.notranslate:nth-child(27) > pre",
+       "summary": "Fix any of the following:\n  Element should have focusable content\n  Element should be focusable",
+       "html": "<pre><span class=\"pl-c1\">cd</span> native <span class=\"pl-k\">&amp;&amp;</span> npm install <span class=\"pl-k\">&amp;&amp;</span> node crosscheck.mjs</pre>"
+      },
+      {
+       "target": ".highlight.highlight-source-shell.notranslate:nth-child(33) > pre",
+       "summary": "Fix any of the following:\n  Element should have focusable content\n  Element should be focusable",
+       "html": "<pre>node coordinator.mjs --host 0.0.0.0 --https</pre>"
+      }
+     ]
+    },
+    {
+     "id": "target-size",
+     "impact": "serious",
+     "help": "All touch targets must be 24px large, or leave sufficient space",
+     "nodes": [
+      {
+       "target": ".mx-2:nth-child(2) > .Link.Link--secondary[data-view-component=\"true\"]",
+       "summary": "Fix any of the following:\n  Target has insufficient size (41.3px by 14px, should be at least 24px by 24px)\n  Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 19.2px instead of at least 24px.",
+       "html": "<a data-analytics-event=\"{&quot;category&quot;:&quot;Footer&quot;,&quot;action&quot;:&quot;go to privacy&quot;,&quot;label&quot;:&quot;text:privacy&quot;}\" href"
+      },
+      {
+       "target": ".mx-2:nth-child(3) > a[href$=\"security\"]",
+       "summary": "Fix any of the following:\n  Target has insufficient size (46.6px by 14px, should be at least 24px by 24px)\n  Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 22px instead of at least 24px.",
+       "html": "<a data-analytics-event=\"{&quot;category&quot;:&quot;Footer&quot;,&quot;action&quot;:&quot;go to security&quot;,&quot;label&quot;:&quot;text:security&quot;}\" hr"
+      },
+      {
+       "target": ".Link[href$=\"githubstatus.com/\"][data-view-component=\"true\"]",
+       "summary": "Fix any of the following:\n  Target has insufficient size (36.3px by 14px, should be at least 24px by 24px)\n  Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 15.2px instead of at least 24px.",
+       "html": "<a data-analytics-event=\"{&quot;category&quot;:&quot;Footer&quot;,&quot;action&quot;:&quot;go to status&quot;,&quot;label&quot;:&quot;text:status&quot;}\" href=\""
+      },
+      {
+       "target": "a[href$=\"docs.github.com/\"]",
+       "summary": "Fix any of the following:\n  Target has insufficient size (28.8px by 14px, should be at least 24px by 24px)\n  Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 18px instead of at least 24px.",
+       "html": "<a data-analytics-event=\"{&quot;category&quot;:&quot;Footer&quot;,&quot;action&quot;:&quot;go to docs&quot;,&quot;label&quot;:&quot;text:docs&quot;}\" href=\"http"
+      },
+      {
+       "target": ".mx-2:nth-child(7) > .Link.Link--secondary[data-view-component=\"true\"]",
+       "summary": "Fix any of the following:\n  Target has insufficient size (44.9px by 14px, should be at least 24px by 24px)\n  Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 18px instead of at least 24px.",
+       "html": "<a data-analytics-event=\"{&quot;category&quot;:&quot;Footer&quot;,&quot;action&quot;:&quot;go to contact&quot;,&quot;label&quot;:&quot;text:contact&quot;}\" href"
+      },
+      {
+       "target": ".mx-2:nth-child(8) > cookie-consent-link > .underline-on-hover.color-bg-transparent.border-0",
+       "summary": "Fix any of the following:\n  Target has insufficient size (91.8px by 18px, should be at least 24px by 24px)\n  Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 15.2px instead of at least 24px.",
+       "html": "<button type=\"button\" class=\"Link--secondary underline-on-hover border-0 p-0 color-bg-transparent\" data-action=\"click:cookie-consent-link#showConsentManagement\""
+      },
+      {
+       "target": ".text-left",
+       "summary": "Fix any of the following:\n  Target has insufficient size (212px by 18px, should be at least 24px by 24px)\n  Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 22.8px instead of at least 24px.",
+       "html": "<button type=\"button\" class=\"Link--secondary underline-on-hover border-0 p-0 color-bg-transparent text-left\" data-action=\"click:cookie-consent-link#showConsentM"
+      }
+     ]
+    }
+   ],
+   "incomplete": [
+    {
+     "id": "aria-prohibited-attr",
+     "impact": "serious",
+     "help": "Elements must only use permitted ARIA attributes",
+     "nodes": [
+      {
+       "target": ".GlobalNav",
+       "summary": "Fix all of the following:\n  aria-label attribute is not well supported on a header with no valid role attribute.",
+       "html": "<header aria-label=\"Global navigation menu\" data-telemetry-action=\"global.header.region\" data-component=\"Stack\" class=\"GlobalNav appHeader__6OmbvL prc-Stack-Sta"
+      }
+     ]
+    },
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "help": "Elements must meet minimum color contrast ratio thresholds",
+     "nodes": [
+      {
+       "target": "a[data-testid=\"repo-name-link\"]",
+       "summary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element",
+       "html": "<a class=\"color-fg-default prc-Link-Link-9ZwDx\" data-component=\"Link\" data-testid=\"repo-name-link\" href=\"/patrickballard/gpu-swarm\" data-discover=\"true\">gpu-swa"
+      },
+      {
+       "target": ".mr-1",
+       "summary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element",
+       "html": "<span class=\"mr-1 v-align-middle prc-Label-Label-qG-Zu\" data-size=\"small\" data-variant=\"secondary\" data-testid=\"repo-visibility-label\" data-component=\"Label\">Pu"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": "donate",
+   "scheme": "light",
+   "viewport": "phone",
+   "violations": [],
+   "incomplete": []
+  },
+  {
+   "page": "submit",
+   "scheme": "light",
+   "viewport": "phone",
+   "violations": [],
+   "incomplete": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "help": "Elements must meet minimum color contrast ratio thresholds",
+     "nodes": [
+      {
+       "target": "#texts",
+       "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+       "html": "<textarea id=\"texts\" spellcheck=\"false\"></textarea>"
+      }
+     ]
+    },
+    {
+     "id": "th-has-data-cells",
+     "impact": "serious",
+     "help": "Table headers in a data table must refer to data cells",
+     "nodes": [
+      {
+       "target": "table",
+       "summary": "Fix all of the following:\n  Table data cells are missing or empty",
+       "html": "<table>"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": "dashboard",
+   "scheme": "light",
+   "viewport": "phone",
+   "violations": [],
+   "incomplete": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "help": "Elements must meet minimum color contrast ratio thresholds",
+     "nodes": [
+      {
+       "target": "div[aria-label=\"Jobs\"] > table > thead > tr > th:nth-child(6)",
+       "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+       "html": "<th scope=\"col\">Re-checked by the operator</th>"
+      },
+      {
+       "target": "div[aria-label=\"Jobs\"] > table > thead > tr > .num:nth-child(7)",
+       "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+       "html": "<th scope=\"col\" class=\"num\">Texts</th>"
+      },
+      {
+       "target": "div[aria-label=\"Jobs\"] > table > thead > tr > .num:nth-child(8)",
+       "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+       "html": "<th scope=\"col\" class=\"num\">Took</th>"
+      },
+      {
+       "target": "th:nth-child(9)",
+       "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+       "html": "<th scope=\"col\">Results</th>"
+      },
+      {
+       "target": ".num:nth-child(6)",
+       "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+       "html": "<th scope=\"col\" class=\"num\">Agreed</th>"
+      },
+      {
+       "target": "div[aria-label=\"Computers\"] > table > thead > tr > .num:nth-child(7)",
+       "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+       "html": "<th scope=\"col\" class=\"num\">Checks passed</th>"
+      },
+      {
+       "target": "div[aria-label=\"Computers\"] > table > thead > tr > .num:nth-child(8)",
+       "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+       "html": "<th scope=\"col\" class=\"num\">Strikes</th>"
+      }
+     ]
+    },
+    {
+     "id": "th-has-data-cells",
+     "impact": "serious",
+     "help": "Table headers in a data table must refer to data cells",
+     "nodes": [
+      {
+       "target": "div[aria-label=\"Jobs\"] > table",
+       "summary": "Fix all of the following:\n  Table data cells are missing or empty",
+       "html": "<table>"
+      },
+      {
+       "target": "div[aria-label=\"Who has lent most\"] > table",
+       "summary": "Fix all of the following:\n  Table data cells are missing or empty",
+       "html": "<table>\n            <thead>\n              <tr>\n                <th scope=\"col\">Lender</th>\n                <th scope=\"col\" class=\"num\">Credits</th>\n            "
+      },
+      {
+       "target": "div[aria-label=\"Computers\"] > table",
+       "summary": "Fix all of the following:\n  Table data cells are missing or empty",
+       "html": "<table>"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": "nope-not-here",
+   "scheme": "light",
+   "viewport": "phone",
+   "violations": [],
+   "incomplete": []
+  },
+  {
+   "page": "index.html",
+   "scheme": "dark",
+   "viewport": "desktop",
+   "violations": [],
+   "incomplete": []
+  },
+  {
+   "page": "measure.html",
+   "scheme": "dark",
+   "viewport": "desktop",
+   "violations": [],
+   "incomplete": []
+  },
+  {
+   "page": "measure.html?preview=done",
+   "scheme": "dark",
+   "viewport": "desktop",
+   "violations": [],
+   "incomplete": []
+  },
+  {
+   "page": "measure.html?preview=outside",
+   "scheme": "dark",
+   "viewport": "desktop",
+   "violations": [],
+   "incomplete": []
+  },
+  {
+   "page": "measure.html?preview=measuring",
+   "scheme": "dark",
+   "viewport": "desktop",
+   "violations": [],
+   "incomplete": []
+  },
+  {
+   "page": "source.html",
+   "scheme": "dark",
+   "viewport": "desktop",
+   "violations": [
+    {
+     "id": "empty-table-header",
+     "impact": "minor",
+     "help": "Table header text should not be empty",
+     "nodes": [
+      {
+       "target": "markdown-accessiblity-table:nth-child(61) > table > thead > tr > th:nth-child(1)",
+       "summary": "Fix any of the following:\n  Element does not have text that is visible to screen readers",
+       "html": "<th></th>"
+      }
+     ]
+    }
+   ],
+   "incomplete": [
+    {
+     "id": "aria-prohibited-attr",
+     "impact": "serious",
+     "help": "Elements must only use permitted ARIA attributes",
+     "nodes": [
+      {
+       "target": ".GlobalNav",
+       "summary": "Fix all of the following:\n  aria-label attribute is not well supported on a header with no valid role attribute.",
+       "html": "<header aria-label=\"Global navigation menu\" data-telemetry-action=\"global.header.region\" data-component=\"Stack\" class=\"GlobalNav appHeader__6OmbvL prc-Stack-Sta"
+      }
+     ]
+    },
+    {
+     "id": "aria-valid-attr-value",
+     "impact": "critical",
+     "help": "ARIA attributes must conform to valid values",
+     "nodes": [
+      {
+       "target": "input",
+       "summary": "Fix all of the following:\n  Unable to determine if aria-controls referenced ID exists on the page while using aria-haspopup: aria-controls=\"file-results-list\"",
+       "html": "<input aria-label=\"Go to file\" role=\"combobox\" aria-controls=\"file-results-list\" aria-expanded=\"false\" aria-haspopup=\"dialog\" autocorrect=\"off\" spellcheck=\"fals"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": "donate",
+   "scheme": "dark",
+   "viewport": "desktop",
+   "violations": [],
+   "incomplete": []
+  },
+  {
+   "page": "submit",
+   "scheme": "dark",
+   "viewport": "desktop",
+   "violations": [],
+   "incomplete": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "help": "Elements must meet minimum color contrast ratio thresholds",
+     "nodes": [
+      {
+       "target": "#texts",
+       "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+       "html": "<textarea id=\"texts\" spellcheck=\"false\"></textarea>"
+      }
+     ]
+    },
+    {
+     "id": "th-has-data-cells",
+     "impact": "serious",
+     "help": "Table headers in a data table must refer to data cells",
+     "nodes": [
+      {
+       "target": "table",
+       "summary": "Fix all of the following:\n  Table data cells are missing or empty",
+       "html": "<table>"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": "dashboard",
+   "scheme": "dark",
+   "viewport": "desktop",
+   "violations": [],
+   "incomplete": [
+    {
+     "id": "th-has-data-cells",
+     "impact": "serious",
+     "help": "Table headers in a data table must refer to data cells",
+     "nodes": [
+      {
+       "target": "div[aria-label=\"Jobs\"] > table",
+       "summary": "Fix all of the following:\n  Table data cells are missing or empty",
+       "html": "<table>"
+      },
+      {
+       "target": "div[aria-label=\"Who has lent most\"] > table",
+       "summary": "Fix all of the following:\n  Table data cells are missing or empty",
+       "html": "<table>\n            <thead>\n              <tr>\n                <th scope=\"col\">Lender</th>\n                <th scope=\"col\" class=\"num\">Credits</th>\n            "
+      },
+      {
+       "target": "div[aria-label=\"Computers\"] > table",
+       "summary": "Fix all of the following:\n  Table data cells are missing or empty",
+       "html": "<table>"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": "nope-not-here",
+   "scheme": "dark",
+   "viewport": "desktop",
+   "violations": [],
+   "incomplete": []
+  },
+  {
+   "page": "index.html",
+   "scheme": "dark",
+   "viewport": "phone",
+   "violations": [],
+   "incomplete": []
+  },
+  {
+   "page": "measure.html",
+   "scheme": "dark",
+   "viewport": "phone",
+   "violations": [],
+   "incomplete": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "help": "Elements must meet minimum color contrast ratio thresholds",
+     "nodes": [
+      {
+       "target": "li:nth-child(1) > pre > code",
+       "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+       "html": "<code>git clone https://github.com/patrickballard/gpu-swarm\ncd gpu-swarm/native\nnpm install</code>"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": "measure.html?preview=done",
+   "scheme": "dark",
+   "viewport": "phone",
+   "violations": [],
+   "incomplete": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "help": "Elements must meet minimum color contrast ratio thresholds",
+     "nodes": [
+      {
+       "target": "li:nth-child(1) > pre > code",
+       "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+       "html": "<code>git clone https://github.com/patrickballard/gpu-swarm\ncd gpu-swarm/native\nnpm install</code>"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": "measure.html?preview=outside",
+   "scheme": "dark",
+   "viewport": "phone",
+   "violations": [],
+   "incomplete": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "help": "Elements must meet minimum color contrast ratio thresholds",
+     "nodes": [
+      {
+       "target": "li:nth-child(1) > pre > code",
+       "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+       "html": "<code>git clone https://github.com/patrickballard/gpu-swarm\ncd gpu-swarm/native\nnpm install</code>"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": "measure.html?preview=measuring",
+   "scheme": "dark",
+   "viewport": "phone",
+   "violations": [],
+   "incomplete": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "help": "Elements must meet minimum color contrast ratio thresholds",
+     "nodes": [
+      {
+       "target": "li:nth-child(1) > pre > code",
+       "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+       "html": "<code>git clone https://github.com/patrickballard/gpu-swarm\ncd gpu-swarm/native\nnpm install</code>"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": "source.html",
+   "scheme": "dark",
+   "viewport": "phone",
+   "violations": [
+    {
+     "id": "empty-table-header",
+     "impact": "minor",
+     "help": "Table header text should not be empty",
+     "nodes": [
+      {
+       "target": "markdown-accessiblity-table:nth-child(61) > table > thead > tr > th:nth-child(1)",
+       "summary": "Fix any of the following:\n  Element does not have text that is visible to screen readers",
+       "html": "<th></th>"
+      }
+     ]
+    },
+    {
+     "id": "scrollable-region-focusable",
+     "impact": "serious",
+     "help": "Scrollable region must have keyboard access",
+     "nodes": [
+      {
+       "target": ".highlight.highlight-source-shell.notranslate:nth-child(19) > pre",
+       "summary": "Fix any of the following:\n  Element should have focusable content\n  Element should be focusable",
+       "html": "<pre>node submit.mjs texts.txt --out embeddings.jsonl</pre>"
+      },
+      {
+       "target": ".highlight.highlight-source-shell.notranslate:nth-child(23) > pre",
+       "summary": "Fix any of the following:\n  Element should have focusable content\n  Element should be focusable",
+       "html": "<pre><span class=\"pl-c1\">cd</span> native <span class=\"pl-k\">&amp;&amp;</span> npm install\nnode node.mjs --url http://localhost:8787</pre>"
+      },
+      {
+       "target": ".highlight.highlight-source-shell.notranslate:nth-child(27) > pre",
+       "summary": "Fix any of the following:\n  Element should have focusable content\n  Element should be focusable",
+       "html": "<pre><span class=\"pl-c1\">cd</span> native <span class=\"pl-k\">&amp;&amp;</span> npm install <span class=\"pl-k\">&amp;&amp;</span> node crosscheck.mjs</pre>"
+      },
+      {
+       "target": ".highlight.highlight-source-shell.notranslate:nth-child(33) > pre",
+       "summary": "Fix any of the following:\n  Element should have focusable content\n  Element should be focusable",
+       "html": "<pre>node coordinator.mjs --host 0.0.0.0 --https</pre>"
+      }
+     ]
+    },
+    {
+     "id": "target-size",
+     "impact": "serious",
+     "help": "All touch targets must be 24px large, or leave sufficient space",
+     "nodes": [
+      {
+       "target": ".mx-2:nth-child(2) > .Link.Link--secondary[data-view-component=\"true\"]",
+       "summary": "Fix any of the following:\n  Target has insufficient size (41.3px by 14px, should be at least 24px by 24px)\n  Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 19.2px instead of at least 24px.",
+       "html": "<a data-analytics-event=\"{&quot;category&quot;:&quot;Footer&quot;,&quot;action&quot;:&quot;go to privacy&quot;,&quot;label&quot;:&quot;text:privacy&quot;}\" href"
+      },
+      {
+       "target": ".mx-2:nth-child(3) > a[href$=\"security\"]",
+       "summary": "Fix any of the following:\n  Target has insufficient size (46.6px by 14px, should be at least 24px by 24px)\n  Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 22px instead of at least 24px.",
+       "html": "<a data-analytics-event=\"{&quot;category&quot;:&quot;Footer&quot;,&quot;action&quot;:&quot;go to security&quot;,&quot;label&quot;:&quot;text:security&quot;}\" hr"
+      },
+      {
+       "target": ".Link[href$=\"githubstatus.com/\"][data-view-component=\"true\"]",
+       "summary": "Fix any of the following:\n  Target has insufficient size (36.3px by 14px, should be at least 24px by 24px)\n  Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 15.2px instead of at least 24px.",
+       "html": "<a data-analytics-event=\"{&quot;category&quot;:&quot;Footer&quot;,&quot;action&quot;:&quot;go to status&quot;,&quot;label&quot;:&quot;text:status&quot;}\" href=\""
+      },
+      {
+       "target": "a[href$=\"docs.github.com/\"]",
+       "summary": "Fix any of the following:\n  Target has insufficient size (28.8px by 14px, should be at least 24px by 24px)\n  Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 18px instead of at least 24px.",
+       "html": "<a data-analytics-event=\"{&quot;category&quot;:&quot;Footer&quot;,&quot;action&quot;:&quot;go to docs&quot;,&quot;label&quot;:&quot;text:docs&quot;}\" href=\"http"
+      },
+      {
+       "target": ".mx-2:nth-child(7) > .Link.Link--secondary[data-view-component=\"true\"]",
+       "summary": "Fix any of the following:\n  Target has insufficient size (44.9px by 14px, should be at least 24px by 24px)\n  Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 18px instead of at least 24px.",
+       "html": "<a data-analytics-event=\"{&quot;category&quot;:&quot;Footer&quot;,&quot;action&quot;:&quot;go to contact&quot;,&quot;label&quot;:&quot;text:contact&quot;}\" href"
+      },
+      {
+       "target": ".mx-2:nth-child(8) > cookie-consent-link > .underline-on-hover.color-bg-transparent.border-0",
+       "summary": "Fix any of the following:\n  Target has insufficient size (91.8px by 18px, should be at least 24px by 24px)\n  Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 15.2px instead of at least 24px.",
+       "html": "<button type=\"button\" class=\"Link--secondary underline-on-hover border-0 p-0 color-bg-transparent\" data-action=\"click:cookie-consent-link#showConsentManagement\""
+      },
+      {
+       "target": ".text-left",
+       "summary": "Fix any of the following:\n  Target has insufficient size (212px by 18px, should be at least 24px by 24px)\n  Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 22.8px instead of at least 24px.",
+       "html": "<button type=\"button\" class=\"Link--secondary underline-on-hover border-0 p-0 color-bg-transparent text-left\" data-action=\"click:cookie-consent-link#showConsentM"
+      }
+     ]
+    }
+   ],
+   "incomplete": [
+    {
+     "id": "aria-prohibited-attr",
+     "impact": "serious",
+     "help": "Elements must only use permitted ARIA attributes",
+     "nodes": [
+      {
+       "target": ".GlobalNav",
+       "summary": "Fix all of the following:\n  aria-label attribute is not well supported on a header with no valid role attribute.",
+       "html": "<header aria-label=\"Global navigation menu\" data-telemetry-action=\"global.header.region\" data-component=\"Stack\" class=\"GlobalNav appHeader__6OmbvL prc-Stack-Sta"
+      }
+     ]
+    },
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "help": "Elements must meet minimum color contrast ratio thresholds",
+     "nodes": [
+      {
+       "target": "a[data-testid=\"repo-name-link\"]",
+       "summary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element",
+       "html": "<a class=\"color-fg-default prc-Link-Link-9ZwDx\" data-component=\"Link\" data-testid=\"repo-name-link\" href=\"/patrickballard/gpu-swarm\" data-discover=\"true\">gpu-swa"
+      },
+      {
+       "target": ".mr-1",
+       "summary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element",
+       "html": "<span class=\"mr-1 v-align-middle prc-Label-Label-qG-Zu\" data-size=\"small\" data-variant=\"secondary\" data-testid=\"repo-visibility-label\" data-component=\"Label\">Pu"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": "donate",
+   "scheme": "dark",
+   "viewport": "phone",
+   "violations": [],
+   "incomplete": []
+  },
+  {
+   "page": "submit",
+   "scheme": "dark",
+   "viewport": "phone",
+   "violations": [],
+   "incomplete": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "help": "Elements must meet minimum color contrast ratio thresholds",
+     "nodes": [
+      {
+       "target": "#texts",
+       "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+       "html": "<textarea id=\"texts\" spellcheck=\"false\"></textarea>"
+      }
+     ]
+    },
+    {
+     "id": "th-has-data-cells",
+     "impact": "serious",
+     "help": "Table headers in a data table must refer to data cells",
+     "nodes": [
+      {
+       "target": "table",
+       "summary": "Fix all of the following:\n  Table data cells are missing or empty",
+       "html": "<table>"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": "dashboard",
+   "scheme": "dark",
+   "viewport": "phone",
+   "violations": [],
+   "incomplete": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "help": "Elements must meet minimum color contrast ratio thresholds",
+     "nodes": [
+      {
+       "target": "div[aria-label=\"Jobs\"] > table > thead > tr > th:nth-child(6)",
+       "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+       "html": "<th scope=\"col\">Re-checked by the operator</th>"
+      },
+      {
+       "target": "div[aria-label=\"Jobs\"] > table > thead > tr > .num:nth-child(7)",
+       "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+       "html": "<th scope=\"col\" class=\"num\">Texts</th>"
+      },
+      {
+       "target": "div[aria-label=\"Jobs\"] > table > thead > tr > .num:nth-child(8)",
+       "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+       "html": "<th scope=\"col\" class=\"num\">Took</th>"
+      },
+      {
+       "target": "th:nth-child(9)",
+       "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+       "html": "<th scope=\"col\">Results</th>"
+      },
+      {
+       "target": ".num:nth-child(6)",
+       "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+       "html": "<th scope=\"col\" class=\"num\">Agreed</th>"
+      },
+      {
+       "target": "div[aria-label=\"Computers\"] > table > thead > tr > .num:nth-child(7)",
+       "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+       "html": "<th scope=\"col\" class=\"num\">Checks passed</th>"
+      },
+      {
+       "target": "div[aria-label=\"Computers\"] > table > thead > tr > .num:nth-child(8)",
+       "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+       "html": "<th scope=\"col\" class=\"num\">Strikes</th>"
+      }
+     ]
+    },
+    {
+     "id": "th-has-data-cells",
+     "impact": "serious",
+     "help": "Table headers in a data table must refer to data cells",
+     "nodes": [
+      {
+       "target": "div[aria-label=\"Jobs\"] > table",
+       "summary": "Fix all of the following:\n  Table data cells are missing or empty",
+       "html": "<table>"
+      },
+      {
+       "target": "div[aria-label=\"Who has lent most\"] > table",
+       "summary": "Fix all of the following:\n  Table data cells are missing or empty",
+       "html": "<table>\n            <thead>\n              <tr>\n                <th scope=\"col\">Lender</th>\n                <th scope=\"col\" class=\"num\">Credits</th>\n            "
+      },
+      {
+       "target": "div[aria-label=\"Computers\"] > table",
+       "summary": "Fix all of the following:\n  Table data cells are missing or empty",
+       "html": "<table>"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": "nope-not-here",
+   "scheme": "dark",
+   "viewport": "phone",
+   "violations": [],
+   "incomplete": []
+  }
+ ],
+ "keyboard": [
+  {
+   "page": "index.html",
+   "stops": [
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Skip to the page",
+     "href": "#main",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      156,
+      50
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "front page",
+     "href": "./",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      158,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Record",
+     "href": "./#record",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      44,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Measure",
+     "href": "measure.html",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      54,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "How it works",
+     "href": "./#how",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      82,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Swarm",
+     "href": "./#swarm",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      43,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Measure this machine",
+     "href": "measure.html",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      200,
+      46
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "How it's measured.",
+     "href": "#how",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      118,
+      18
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "CSV",
+     "href": "records/qwen3-4b-q4-native-1.csv",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      27,
+      18
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Method",
+     "href": "#how",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      48,
+      18
+     ]
+    },
+    {
+     "tag": "div",
+     "id": "",
+     "text": "Measurements: With the native app · Qwen3 4B, 4-bit",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      1000,
+      800
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "one of GitHub's own machines",
+     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      175,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "one of GitHub's own machines",
+     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47714945258",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      175,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "one of GitHub's own machines",
+     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47714945258",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      253,
+      37
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "one of GitHub's own machines",
+     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      175,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "one of GitHub's own machines",
+     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      246,
+      37
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "one of GitHub's own machines",
+     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47712950781",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      175,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "one of GitHub's own machines",
+     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47712950781",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      246,
+      37
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "one of GitHub's own machines",
+     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      253,
+      37
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "CSV",
+     "href": "records/qwen3-4b-q4-native-1.csv",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      27,
+      18
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Method",
+     "href": "#how",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      48,
+      18
+     ]
+    },
+    {
+     "tag": "div",
+     "id": "",
+     "text": "Measurements: In a browser tab · SmolLM2 135M, 4-bit",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      1000,
+      238
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "CSV",
+     "href": "records/smollm2-135m-q4-web-1.csv",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      27,
+      18
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Method",
+     "href": "#how",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      48,
+      18
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Measure yours.",
+     "href": "measure.html",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      116,
+      22
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "project's README",
+     "href": "https://github.com/patrickballard/gpu-swarm#what-has-been-tested",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      112,
+      18
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "webgpu-bench",
+     "href": "https://github.com/abhijitramesh/webgpu-bench",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      112,
+      22
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "LocalScore",
+     "href": "https://localscore.ai",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      84,
+      22
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Lend this computer",
+     "href": "donate",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      146,
+      22
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "run a job",
+     "href": "submit",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      67,
+      22
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "see its board",
+     "href": "dashboard",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      98,
+      22
+     ]
+    },
+    {
+     "tag": "pre",
+     "id": "",
+     "text": "node coordinator.mjs",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      502,
+      48
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "The source, and how to use it, is on GitHub.",
+     "href": "https://github.com/patrickballard/gpu-swarm",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      328,
+      22
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Source",
+     "href": "source",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      44,
+      18
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Known limits",
+     "href": "https://github.com/patrickballard/gpu-swarm#limits-you-should-know-about",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      79,
+      18
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Typefaces",
+     "href": "fonts/README.md",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      64,
+      18
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "theme",
+     "text": "Theme: Auto",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      79,
+      44
+     ]
+    }
+   ]
+  },
+  {
+   "page": "measure.html",
+   "stops": [
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Skip to the page",
+     "href": "#main",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      156,
+      50
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "front page",
+     "href": "./",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      158,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Record",
+     "href": "./#record",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      44,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Measure",
+     "href": "measure.html",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      55,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "How it works",
+     "href": "./#how",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      82,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Swarm",
+     "href": "./#swarm",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      43,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "What a result contains, and what this page contacts.",
+     "href": "#records",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      586,
+      48
+     ]
+    },
+    {
+     "tag": "input",
+     "id": "label",
+     "text": "",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      554,
+      44
+     ]
+    },
+    {
+     "tag": "input",
+     "id": "use-cpu",
+     "text": "",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      20,
+      20
+     ]
+    },
+    {
+     "tag": "input",
+     "id": "consent",
+     "text": "",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      20,
+      20
+     ]
+    },
+    {
+     "tag": "pre",
+     "id": "",
+     "text": "git clone https://github.com/patrickballard/gpu-swarm cd gpu",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      591,
+      95
+     ]
+    },
+    {
+     "tag": "pre",
+     "id": "",
+     "text": "node crosscheck.mjs",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      591,
+      48
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Open an issue on GitHub",
+     "href": "https://github.com/patrickballard/gpu-swarm/issues/new?template=measurement.yml",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      188,
+      22
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Source",
+     "href": "source",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      44,
+      18
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "What has been tested",
+     "href": "./#tested",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      137,
+      18
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "theme",
+     "text": "Theme: Auto",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      79,
+      44
+     ]
+    }
+   ]
+  },
+  {
+   "page": "measure.html?preview=done",
+   "stops": [
+    {
+     "tag": "a",
+     "id": "",
+     "text": "CSV",
+     "href": "records/qwen3-4b-q4-native-1.csv",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      27,
+      18
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Method",
+     "href": "./#how",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      48,
+      18
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "result-send",
+     "text": "Add it to the record",
+     "href": "https://github.com/patrickballard/gpu-swarm/issues/new",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      183,
+      46
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "result-link",
+     "text": "Copy a link",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      85,
+      44
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "result-copy",
+     "text": "Copy as text",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      96,
+      44
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "result-picture",
+     "text": "Save a picture",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      108,
+      44
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "result-share",
+     "text": "Share…",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      55,
+      44
+     ]
+    },
+    {
+     "tag": "pre",
+     "id": "",
+     "text": "git clone https://github.com/patrickballard/gpu-swarm cd gpu",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      591,
+      95
+     ]
+    },
+    {
+     "tag": "pre",
+     "id": "",
+     "text": "node crosscheck.mjs",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      591,
+      48
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Open an issue on GitHub",
+     "href": "https://github.com/patrickballard/gpu-swarm/issues/new?template=measurement.yml",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      188,
+      22
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Source",
+     "href": "source",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      44,
+      18
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "What has been tested",
+     "href": "./#tested",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      137,
+      18
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "theme",
+     "text": "Theme: Auto",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      79,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Skip to the page",
+     "href": "#main",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      156,
+      50
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "front page",
+     "href": "./",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      158,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Record",
+     "href": "./#record",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      44,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Measure",
+     "href": "measure.html",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      55,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "How it works",
+     "href": "./#how",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      82,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Swarm",
+     "href": "./#swarm",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      43,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "What a result contains, and what this page contacts.",
+     "href": "#records",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      586,
+      48
+     ]
+    },
+    {
+     "tag": "input",
+     "id": "label",
+     "text": "",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      554,
+      44
+     ]
+    },
+    {
+     "tag": "input",
+     "id": "consent",
+     "text": "",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      20,
+      20
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "start",
+     "text": "Measure again",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      110,
+      44
+     ]
+    }
+   ]
+  },
+  {
+   "page": "measure.html?preview=outside",
+   "stops": [
+    {
+     "tag": "a",
+     "id": "",
+     "text": "CSV",
+     "href": "records/qwen3-4b-q4-native-1.csv",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      27,
+      18
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Method",
+     "href": "./#how",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      48,
+      18
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "result-send",
+     "text": "Add it to the record",
+     "href": "https://github.com/patrickballard/gpu-swarm/issues/new",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      183,
+      46
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "result-link",
+     "text": "Copy a link",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      85,
+      44
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "result-copy",
+     "text": "Copy as text",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      96,
+      44
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "result-picture",
+     "text": "Save a picture",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      108,
+      44
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "result-share",
+     "text": "Share…",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      55,
+      44
+     ]
+    },
+    {
+     "tag": "pre",
+     "id": "",
+     "text": "git clone https://github.com/patrickballard/gpu-swarm cd gpu",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      591,
+      95
+     ]
+    },
+    {
+     "tag": "pre",
+     "id": "",
+     "text": "node crosscheck.mjs",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      591,
+      48
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Open an issue on GitHub",
+     "href": "https://github.com/patrickballard/gpu-swarm/issues/new?template=measurement.yml",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      188,
+      22
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Source",
+     "href": "source",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      44,
+      18
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "What has been tested",
+     "href": "./#tested",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      137,
+      18
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "theme",
+     "text": "Theme: Auto",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      79,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Skip to the page",
+     "href": "#main",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      156,
+      50
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "front page",
+     "href": "./",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      158,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Record",
+     "href": "./#record",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      44,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Measure",
+     "href": "measure.html",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      55,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "How it works",
+     "href": "./#how",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      82,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Swarm",
+     "href": "./#swarm",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      43,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "What a result contains, and what this page contacts.",
+     "href": "#records",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      586,
+      48
+     ]
+    },
+    {
+     "tag": "input",
+     "id": "label",
+     "text": "",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      554,
+      44
+     ]
+    },
+    {
+     "tag": "input",
+     "id": "consent",
+     "text": "",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      20,
+      20
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "start",
+     "text": "Measure again",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      110,
+      44
+     ]
+    }
+   ]
+  },
+  {
+   "page": "measure.html?preview=measuring",
+   "stops": [
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Skip to the page",
+     "href": "#main",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      156,
+      50
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "front page",
+     "href": "./",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      158,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Record",
+     "href": "./#record",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      44,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Measure",
+     "href": "measure.html",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      55,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "How it works",
+     "href": "./#how",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      82,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Swarm",
+     "href": "./#swarm",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      43,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "What a result contains, and what this page contacts.",
+     "href": "#records",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      586,
+      48
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "stop",
+     "text": "Stop",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      35,
+      44
+     ]
+    },
+    {
+     "tag": "pre",
+     "id": "",
+     "text": "git clone https://github.com/patrickballard/gpu-swarm cd gpu",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      591,
+      95
+     ]
+    },
+    {
+     "tag": "pre",
+     "id": "",
+     "text": "node crosscheck.mjs",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      591,
+      48
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Open an issue on GitHub",
+     "href": "https://github.com/patrickballard/gpu-swarm/issues/new?template=measurement.yml",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      188,
+      22
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Source",
+     "href": "source",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      44,
+      18
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "What has been tested",
+     "href": "./#tested",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      137,
+      18
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "theme",
+     "text": "Theme: Auto",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      79,
+      44
+     ]
+    }
+   ]
+  },
+  {
+   "page": "source.html",
+   "stops": [
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Skip to content",
+     "href": "#js-repo-pjax-container",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      114,
+      69
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Homepage",
+     "href": "/",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      32,
+      32
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "",
+     "text": "Products",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      96,
+      28
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "",
+     "text": "Developers",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      111,
+      28
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "",
+     "text": "Businesses",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      111,
+      28
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "",
+     "text": "Resources",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      106,
+      28
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Pricing",
+     "href": "https://github.com/pricing",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      61,
+      28
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "",
+     "text": "Search or jump to, type / to search",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      200,
+      36
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Sign in",
+     "href": "/login?return_to=https%3A%2F%2Fgithub.com%2Fpatrickballard%2Fgpu-swarm",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      72,
+      32
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Sign up",
+     "href": "/signup?ref_cta=Sign+up&ref_loc=header+logged+out&ref_page=%2F%3Cuser-name%3E%2F%3Crepo-name%3E&source=header-repo&source_repo=patrickballard%2Fgpu-swarm",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      77,
+      32
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "",
+     "text": "",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      32,
+      32
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "patrickballard",
+     "href": "/patrickballard",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      100,
+      32
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "gpu-swarm",
+     "href": "/patrickballard/gpu-swarm",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      89,
+      32
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Code",
+     "href": "/patrickballard/gpu-swarm",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      75,
+      32
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Issues",
+     "href": "/patrickballard/gpu-swarm/issues",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      83,
+      32
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Pull requests",
+     "href": "/patrickballard/gpu-swarm/pulls",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      128,
+      32
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Actions",
+     "href": "/patrickballard/gpu-swarm/actions",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      91,
+      32
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Projects",
+     "href": "/patrickballard/gpu-swarm/projects",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      96,
+      32
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Security and quality",
+     "href": "/patrickballard/gpu-swarm/security",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      175,
+      32
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Insights",
+     "href": "/patrickballard/gpu-swarm/pulse",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      94,
+      32
+     ]
+    },
+    {
+     "tag": "div",
+     "id": "repos-split-pane-content",
+     "text": "gpu-swarmPublicNotificationsYou must be signed in to change ",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      1280,
+      11025
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "gpu-swarm",
+     "href": "/patrickballard/gpu-swarm",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      106,
+      24
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "You must be signed in to change notification settings",
+     "href": "/login?return_to=%2Fpatrickballard%2Fgpu-swarm",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      112,
+      28
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "You must be signed in to fork a repository",
+     "href": "/login?return_to=%2Fpatrickballard%2Fgpu-swarm",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      90,
+      28
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Star0 (0)",
+     "href": "/login?return_to=%2Fpatrickballard%2Fgpu-swarm",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      88,
+      28
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "ref-picker-repos-header-ref-selector",
+     "text": "main branch",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      106,
+      32
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "1 Branch",
+     "href": "/patrickballard/gpu-swarm/branches",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      91,
+      32
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "0 Tags",
+     "href": "/patrickballard/gpu-swarm/tags",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      78,
+      32
+     ]
+    },
+    {
+     "tag": "input",
+     "id": "",
+     "text": "Go to file",
+     "href": null,
+     "visible": true,
+     "focusRing": false,
+     "size": [
+      156,
+      30
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "_R_3idahlik5_",
+     "text": "Code",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      109,
+      32
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "",
+     "href": "/patrickballard",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      27,
+      21
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "commits by patrickballard",
+     "href": "/patrickballard/gpu-swarm/commits?author=patrickballard",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      94,
+      21
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Merge pull request",
+     "href": "/patrickballard/gpu-swarm/commit/664c5dfc34d357a5482d5874b5693e971f8caaaf",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      121,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "#5",
+     "href": "https://github.com/patrickballard/gpu-swarm/pull/5",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      17,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "from patrickballard/chore/publish-workflow",
+     "href": "/patrickballard/gpu-swarm/commit/664c5dfc34d357a5482d5874b5693e971f8caaaf",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      278,
+      17
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "",
+     "text": "",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      28,
+      28
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "",
+     "text": "",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      28,
+      28
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Commit 664c5df",
+     "href": "/patrickballard/gpu-swarm/commit/664c5dfc34d357a5482d5874b5693e971f8caaaf",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      49,
+      18
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "20 Commits",
+     "href": "/patrickballard/gpu-swarm/commits/main/",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      108,
+      28
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": ".github, (Directory)",
+     "href": "/patrickballard/gpu-swarm/tree/main/.github",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      45,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Add a hand-started workflow that publishes the static pages",
+     "href": "/patrickballard/gpu-swarm/commit/3f2ea2d6fb5690f3041d433b959c2bb5ea4ab176",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      389,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "lib, (Directory)",
+     "href": "/patrickballard/gpu-swarm/tree/main/lib",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      15,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Record the Apple M2 Pro result in the cross-machine table",
+     "href": "/patrickballard/gpu-swarm/commit/364385995ad568db0bb85d57f76e6fcebed0049c",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      377,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "native, (Directory)",
+     "href": "/patrickballard/gpu-swarm/tree/main/native",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      39,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Relicense under the GNU Affero General Public License, versi",
+     "href": "/patrickballard/gpu-swarm/commit/6e298e402f9f2ea1c955d35e62dd391888afc41c",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      423,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "public, (Directory)",
+     "href": "/patrickballard/gpu-swarm/tree/main/public",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      39,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Work out a measurement's energy from watts, not from rounded",
+     "href": "/patrickballard/gpu-swarm/commit/099ec7f369195d692aaa97bb360183a6595a313e",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      449,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "results, (Directory)",
+     "href": "/patrickballard/gpu-swarm/tree/main/results",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      43,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Add a browser measuring engine and a public ledger of measur",
+     "href": "/patrickballard/gpu-swarm/commit/e7ddedc79009df7ba43110cd8879efcb3466b20a",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      454,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "scripts, (Directory)",
+     "href": "/patrickballard/gpu-swarm/tree/main/scripts",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      44,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Add a browser measuring engine and a public ledger of measur",
+     "href": "/patrickballard/gpu-swarm/commit/e7ddedc79009df7ba43110cd8879efcb3466b20a",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      454,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "test, (Directory)",
+     "href": "/patrickballard/gpu-swarm/tree/main/test",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      25,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Add a cost helper, a security policy and a contributor guide",
+     "href": "/patrickballard/gpu-swarm/commit/2b55b57addd22876306f831893c3b3595edd6c6d",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      380,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": ".gitignore, (File)",
+     "href": "/patrickballard/gpu-swarm/blob/main/.gitignore",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      61,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Add gpu-swarm: a browser-tab volunteer swarm for batch embed",
+     "href": "/patrickballard/gpu-swarm/commit/646d6be047b713c09f8c3662ad3f3737eb09d581",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      457,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "CONTRIBUTING.md, (File)",
+     "href": "/patrickballard/gpu-swarm/blob/main/CONTRIBUTING.md",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      129,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Say plainly that the browser measuring page is still being b",
+     "href": "/patrickballard/gpu-swarm/commit/8b4be03b3ba99b0d849926818fd252edc684a73e",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      398,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "LICENSE, (File)",
+     "href": "/patrickballard/gpu-swarm/blob/main/LICENSE",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      57,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Relicense under the GNU Affero General Public License, versi",
+     "href": "/patrickballard/gpu-swarm/commit/6e298e402f9f2ea1c955d35e62dd391888afc41c",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      423,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "README.md, (File)",
+     "href": "/patrickballard/gpu-swarm/blob/main/README.md",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      81,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Give public swarms no paid features, and fix price rounding",
+     "href": "/patrickballard/gpu-swarm/commit/e867137e6d4f0595f703b7353e93819dd63501db",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      382,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "SECURITY.md, (File)",
+     "href": "/patrickballard/gpu-swarm/blob/main/SECURITY.md",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      90,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Add a cost helper, a security policy and a contributor guide",
+     "href": "/patrickballard/gpu-swarm/commit/2b55b57addd22876306f831893c3b3595edd6c6d",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      380,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "coordinator.mjs, (File)",
+     "href": "/patrickballard/gpu-swarm/blob/main/coordinator.mjs",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      100,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Give public swarms no paid features, and fix price rounding",
+     "href": "/patrickballard/gpu-swarm/commit/e867137e6d4f0595f703b7353e93819dd63501db",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      382,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "grant.mjs, (File)",
+     "href": "/patrickballard/gpu-swarm/blob/main/grant.mjs",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      61,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Add language-model jobs, purchasable credits, an operator fe",
+     "href": "/patrickballard/gpu-swarm/commit/93de0c3d22a2f072c7a3bfc9eeeaac7e904a5745",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      470,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "package.json, (File)",
+     "href": "/patrickballard/gpu-swarm/blob/main/package.json",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      85,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Relicense under the GNU Affero General Public License, versi",
+     "href": "/patrickballard/gpu-swarm/commit/6e298e402f9f2ea1c955d35e62dd391888afc41c",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      423,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "submit.mjs, (File)",
+     "href": "/patrickballard/gpu-swarm/blob/main/submit.mjs",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      70,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Add gpu-swarm: a browser-tab volunteer swarm for batch embed",
+     "href": "/patrickballard/gpu-swarm/commit/646d6be047b713c09f8c3662ad3f3737eb09d581",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      457,
+      17
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "README",
+     "href": "#",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      99,
+      32
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Contributing",
+     "href": "#",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      125,
+      32
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "AGPL-3.0 license",
+     "href": "#",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      155,
+      32
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Security",
+     "href": "#",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      96,
+      32
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "_R_hkdahlik5_",
+     "text": "Outline",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      34,
+      32
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "user-content-gpu-swarm",
+     "text": "Permalink: gpu-swarm",
+     "href": "#gpu-swarm",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      28,
+      28
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "user-content-why-would-anyone-donate",
+     "text": "Permalink: Why would anyone donate?",
+     "href": "#why-would-anyone-donate",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      28,
+      28
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "user-content-public-swarms-and-private-pools",
+     "text": "Permalink: Public swarms and private pools",
+     "href": "#public-swarms-and-private-pools",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      28,
+      28
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "user-content-try-it",
+     "text": "Permalink: Try it",
+     "href": "#try-it",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      28,
+      28
+     ]
+    }
+   ]
+  },
+  {
+   "page": "donate",
+   "stops": [
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Skip to the page",
+     "href": "#main",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      156,
+      50
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "front page",
+     "href": "./",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      158,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Record",
+     "href": "./#record",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      44,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Measure",
+     "href": "measure.html",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      54,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "How it works",
+     "href": "./#how",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      82,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Swarm",
+     "href": "./#swarm",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      44,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Lend",
+     "href": "donate",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      30,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Run a job",
+     "href": "submit",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      58,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Board",
+     "href": "dashboard",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      38,
+      44
+     ]
+    },
+    {
+     "tag": "select",
+     "id": "power-class",
+     "text": "Laptop or small computerDesktop, mid-range graphics cardDesk",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      476,
+      44
+     ]
+    },
+    {
+     "tag": "input",
+     "id": "power-price",
+     "text": "",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      476,
+      44
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "toggle",
+     "text": "Start lending",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      176,
+      46
+     ]
+    },
+    {
+     "tag": "input",
+     "id": "llm",
+     "text": "",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      20,
+      20
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "app you install",
+     "href": "https://github.com/patrickballard/gpu-swarm#the-native-app",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      111,
+      22
+     ]
+    },
+    {
+     "tag": "summary",
+     "id": "",
+     "text": "Use a key from another device",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      612,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Source",
+     "href": "source",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      44,
+      18
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "What has been tested",
+     "href": "./#tested",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      137,
+      18
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "theme",
+     "text": "Theme: Auto",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      79,
+      44
+     ]
+    }
+   ]
+  },
+  {
+   "page": "submit",
+   "stops": [
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Skip to the page",
+     "href": "#main",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      156,
+      50
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "front page",
+     "href": "./",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      158,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Record",
+     "href": "./#record",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      44,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Measure",
+     "href": "measure.html",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      54,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "How it works",
+     "href": "./#how",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      82,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Swarm",
+     "href": "./#swarm",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      44,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Lend",
+     "href": "donate",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      30,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Run a job",
+     "href": "submit",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      58,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Board",
+     "href": "dashboard",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      38,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Lend this computer first",
+     "href": "donate",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      180,
+      22
+     ]
+    },
+    {
+     "tag": "input",
+     "id": "",
+     "text": "",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      20,
+      20
+     ]
+    },
+    {
+     "tag": "select",
+     "id": "model",
+     "text": "Best available now (Qwen3 4B (browser), 10 credits per text)",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      554,
+      44
+     ]
+    },
+    {
+     "tag": "input",
+     "id": "instruction",
+     "text": "",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      554,
+      44
+     ]
+    },
+    {
+     "tag": "input",
+     "id": "max-tokens",
+     "text": "",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      554,
+      44
+     ]
+    },
+    {
+     "tag": "input",
+     "id": "name",
+     "text": "",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      554,
+      44
+     ]
+    },
+    {
+     "tag": "input",
+     "id": "description",
+     "text": "",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      554,
+      44
+     ]
+    },
+    {
+     "tag": "textarea",
+     "id": "texts",
+     "text": "",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      554,
+      176
+     ]
+    },
+    {
+     "tag": "input",
+     "id": "file",
+     "text": "",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      554,
+      46
+     ]
+    },
+    {
+     "tag": "input",
+     "id": "public",
+     "text": "",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      20,
+      20
+     ]
+    },
+    {
+     "tag": "div",
+     "id": "",
+     "text": "Your jobs",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      1000,
+      103
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Source",
+     "href": "source",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      44,
+      18
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "What has been tested",
+     "href": "./#tested",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      137,
+      18
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "theme",
+     "text": "Theme: Auto",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      79,
+      44
+     ]
+    }
+   ]
+  },
+  {
+   "page": "dashboard",
+   "stops": [
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Skip to the page",
+     "href": "#main",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      156,
+      50
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "front page",
+     "href": "./",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      158,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Record",
+     "href": "./#record",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      44,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Measure",
+     "href": "measure.html",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      54,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "How it works",
+     "href": "./#how",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      82,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Swarm",
+     "href": "./#swarm",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      44,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Lend",
+     "href": "donate",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      30,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Run a job",
+     "href": "submit",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      58,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Board",
+     "href": "dashboard",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      38,
+      44
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "demo-llm",
+     "text": "Seed a language job",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      152,
+      44
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "demo",
+     "text": "Seed an embedding job",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      178,
+      44
+     ]
+    },
+    {
+     "tag": "div",
+     "id": "",
+     "text": "Jobs",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      1000,
+      103
+     ]
+    },
+    {
+     "tag": "div",
+     "id": "",
+     "text": "Who has lent most",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      1000,
+      103
+     ]
+    },
+    {
+     "tag": "div",
+     "id": "",
+     "text": "Computers",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      1000,
+      103
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "lending page",
+     "href": "donate",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      96,
+      22
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Source",
+     "href": "source",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      44,
+      18
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "What has been tested",
+     "href": "./#tested",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      137,
+      18
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "theme",
+     "text": "Theme: Auto",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      79,
+      44
+     ]
+    }
+   ]
+  },
+  {
+   "page": "nope-not-here",
+   "stops": [
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Skip to the page",
+     "href": "#main",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      156,
+      50
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "front page",
+     "href": "./",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      158,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Record",
+     "href": "./#record",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      44,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Measure",
+     "href": "measure.html",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      54,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "How it works",
+     "href": "./#how",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      82,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Swarm",
+     "href": "./#swarm",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      43,
+      44
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Go to the front page",
+     "href": "./",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      188,
+      46
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "See the record",
+     "href": "./#record",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      112,
+      26
+     ]
+    },
+    {
+     "tag": "a",
+     "id": "",
+     "text": "Source",
+     "href": "source",
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      44,
+      18
+     ]
+    },
+    {
+     "tag": "button",
+     "id": "theme",
+     "text": "Theme: Auto",
+     "href": null,
+     "visible": true,
+     "focusRing": true,
+     "size": [
+      79,
+      44
+     ]
+    }
+   ]
+  }
+ ]
+}
