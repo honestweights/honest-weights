@@ -396,3 +396,22 @@ test('iPhones are told before anything downloads that the test does not fit yet,
   assert.ok(!isIPhone('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.7 Safari/605.1.15'), 'an iPad presenting itself as a Mac, or a Mac');
   assert.ok(!isIPhone('Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/142.0 Mobile Safari/537.36'), 'Android is not ruled out: it has not been tried');
 });
+
+test('a result link becomes a checked row, and a link without a result is refused', async () => {
+  const { readLink, rowFromLink } = await import('../scripts/add-from-link.mjs');
+  // The owner's iPad Air (M2), as its "Copy a link" produced it on 7 December 2026.
+  const link = 'https://patrickballard.github.io/gpu-swarm/measure.html?r=eyJsYWJlbCI6IkFwcGxlIHNpbGljb24gcHJvY2Vzc29yIiwibW9kZWwiOiJTbW9sTE0yLTEzNU0tSW5zdHJ1Y3QiLCJyZXN1bHQiOnsidGVzdCI6InNtb2xsbTItMTM1bS1xNC13ZWItMSIsInJ1bnRpbWUiOiJicm93c2VyIiwiZGV2aWNlIjoid2FzbSIsIndvcnN0TWFyZ2luIjowLCJsYXJnZXN0U2NvcmVHYXAiOjAuMDAwMSwic2FtZVJpdmFsIjoxLCJpZGVudGljYWxEcmFmdHMiOjgsImRyYWZ0cyI6OCwidGFtcGVyZWRNYXJnaW4iOjE1LjcxLCJ3aXRoaW5MaW1pdHMiOnRydWUsIm1lYXN1cmVkQXQiOiIyMDI2LTEyLTA3In19';
+  assert.equal(readLink(link).label, 'Apple silicon processor');
+  const row = rowFromLink(link, { os: 'iPadOS', label: 'iPad Air 11-inch (M2)', browser: 'Safari 18' });
+  assert.deepEqual(problemsWith(row), []);
+  assert.equal(row.kind, 'cpu');
+  assert.equal(row.largestScoreGap, 0.0001);
+  assert.equal(row.source.type, 'maintainer');
+  assert.equal(row.id, 'maintainer-ipad-air-11-inch-m2-2026-12-07');
+  // The same figures as the row already on the record.
+  const onRecord = JSON.parse(read('results/maintainer-ipad-air-m2.json'));
+  for (const key of ['worstMargin', 'largestScoreGap', 'sameRival', 'identicalDrafts', 'drafts', 'tamperedMargin', 'withinLimits', 'measuredAt']) assert.equal(row[key], onRecord[key], key);
+  // Without an operating system the row is refused by the schema.
+  assert.ok(problemsWith(rowFromLink(link, {})).length > 0);
+  assert.throws(() => readLink('https://patrickballard.github.io/gpu-swarm/measure.html'), /no result/);
+});
