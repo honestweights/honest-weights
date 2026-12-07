@@ -1,18 +1,46 @@
-# gpu-swarm
+# On Loan
 
-**Lend us your GPU while you are away. Get AI when you are back.**
+**Ten honest measurements agreed to within 2. One changed word was off by 40.**
 
-Open a browser tab, or run the native donor app, and your graphics card does AI work for other people. You earn credits, and spend them to put an open language model to work on your own texts. No node is trusted: every result is checked by other nodes before it counts.
+![The On Loan card: ten honest measurements sit between 0 and 2 on a scale where one changed word sits at 40.](brand/social-card.png)
 
-This is a working prototype. It runs two kinds of batch job:
+Run the same AI model on different computers and the numbers never quite match. On Loan is a public record of how far apart honest machines land, so that a dishonest one stands out. That gap is what lets strangers' computers check each other's AI work, and this repository also holds a working swarm that does exactly that.
+
+This is a working prototype. There is no token and no coin: nothing here is bought, sold or cashed out. "On Loan" is the display name. The repository, its packages and its folders are still called `gpu-swarm`.
+
+## The record so far
+
+| | |
+| --- | --- |
+| Measurements | 12, on 7 kinds of hardware |
+| Furthest an honest one was from the reference | 1.84, against a limit of 4 |
+| Where one changed word landed | 40.4 to 40.8 |
+| Nobody has measured yet | an NVIDIA graphics card, an AMD graphics card, an Intel graphics chip, an Intel processor, a Qualcomm Snapdragon chip, a phone |
+
+The two middle figures are from the 10 measurements made with the native app and Qwen3 4B. The other 2 were made in a browser tab with a much smaller model. Their figures are kept apart, because the two tests cannot be compared. Every row, and where it came from, is in [`public/ledger.json`](public/ledger.json) and on the front page.
+
+## Measure your machine
+
+This is the most useful thing anyone can do for the project. It needs no account.
+
+**In a browser tab.** Start the site (see "Try it") and open `/measure.html`. It shows the cost before it starts: a 182 MB download, then a short run. On the one machine it has been timed on, an Apple M4, the run took 3 seconds on the graphics chip and 32 on the processor.
+
+**From the command line**, with the larger model, which is a 2.5 GB download:
+
+```bash
+cd native && npm install && node crosscheck.mjs
+```
+
+Either way you get a slip with your result. Nothing is sent anywhere unless you send it: the page fills in a GitHub issue, and you press submit yourself.
+
+## What comes next: a swarm that does real work
+
+The same checking, applied to work people want done. Open a browser tab, or run the native app, and your graphics card writes answers for other people's jobs and checks answers that other machines wrote. You get credits for work another machine has confirmed, and spend them on a job of your own. No machine is trusted, including yours.
+
+It runs two kinds of batch job:
 
 - **Language-model jobs.** An open language model follows your instruction for every text: summarise, classify, label, extract, translate.
 - **Embedding jobs.** Each text becomes a vector for search or clustering.
-
-## Why would anyone donate?
-
-- **You get AI back.** Idle GPU time earns credits. Credits buy language-model work on your own texts.
-- **The output is open by default.** Unless someone pays to keep a job unlisted, its texts and results are a public download.
 
 ## Public swarms and private pools
 
@@ -36,9 +64,11 @@ Needs Node 20 or newer and a browser with WebGPU. Nothing to install.
 node coordinator.mjs
 ```
 
+`http://localhost:8787/` is the front page with the record, and `http://localhost:8787/measure.html` measures this machine. To run a swarm on this one computer:
+
 1. Open `http://localhost:8787/?trusted=1` and press **Start lending**. Tick **Also run the language model** (a 2.8 GB download).
-2. Open `http://localhost:8787/` in a second tab and do the same.
-3. Open `http://localhost:8787/dashboard` and press **Seed a language job**. Both tabs earn credits.
+2. Open `http://localhost:8787/donate` in a second tab and do the same.
+3. Open `http://localhost:8787/dashboard` and press **Seed a language job**. Both tabs are credited.
 4. Open `http://localhost:8787/submit` and spend those credits on a job of your own.
 
 Language jobs need either three nodes, or two if one is trusted (see below). Embedding jobs need two of any kind.
@@ -221,6 +251,7 @@ With no trusted node online the swarm still runs, on agreement alone, and the da
 - **Browser tabs after the catalogue change:** three tabs on a small model completed a language job in 4 seconds, and the submit page and job board showed models, prices and node counts correctly.
 
 - **Other machines:** the cross-check ran on GitHub's Linux (AMD and ARM), Windows and macOS machines. All four agreed with the reference within the limits (table above), and the donor app's installer and model downloader worked on Linux and Windows.
+- **Measuring in a browser tab:** on the same Mac, with a 135M model, the graphics chip matched the reference exactly and the processor came within 0.0001. The run took 3 seconds on the graphics chip and 32 on the processor, after a 182 MB download. The page was also tried with scripts off, with the processor chosen by hand, and with two deliberately broken copies to see how it fails.
 
 Not yet tested:
 
@@ -263,7 +294,10 @@ Not yet tested:
 | `lib/ledger.mjs` | Accounts, earned and purchased credits, operator income |
 | `lib/store.mjs` | Saving accounts, jobs and results as files |
 | `lib/certs.mjs` | Local HTTPS certificate |
-| `public/index.html` | The front page |
+| `public/index.html`, `ledger.js`, `ledger-view.js`, `ledger.json` | The front page and the record it shows |
+| `public/measure.html`, `measure.js`, `crosscheck-engine.js`, `crosscheck-worker.js`, `crosscheck-reference.json` | Measuring this machine in a browser tab |
+| `public/cost.js`, `lending-cost.js` | Rough electricity figures, shown before anything starts |
+| `brand/` | The social card |
 | `public/donate.html`, `app.js`, `embed-worker.js`, `account.js` | The lending page (`/donate`) and the model worker |
 | `public/style.css`, `site.js`, `fonts/` | The shared stylesheet, the light and dark switch, and the typefaces with their licences |
 | `public/submit.html`, `submit.js` | Queue a job with credits |
