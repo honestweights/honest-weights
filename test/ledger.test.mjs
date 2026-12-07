@@ -7,7 +7,7 @@ import path from 'node:path';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { problemsWith } from '../scripts/result-schema.mjs';
-import { buildLedger, cardText, ledgerText, pageText } from '../scripts/build-ledger.mjs';
+import { buildLedger, ledgerText, recordFiles } from '../scripts/build-ledger.mjs';
 import { readIssueBody, rowFromIssue } from '../scripts/accept-result.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -51,9 +51,9 @@ test('the committed ledger matches what the results build to', () => {
 });
 
 test('the record written into the front page, and the social card, match the results', () => {
-  // If either fails, run: node scripts/build-ledger.mjs
-  assert.equal(read('public/index.html'), pageText(), 'the record inside public/index.html is out of date');
-  assert.equal(read('brand/social-card.svg'), cardText(), 'brand/social-card.svg is out of date');
+  // If any of these fails, run: node scripts/build-ledger.mjs
+  // The front page, each test's CSV, the README's quoted figures and the card.
+  for (const [name, text] of Object.entries(recordFiles())) assert.equal(read(name), text, `${name} is out of date`);
   // The chart's caption describes the native test, whatever else is in the record.
   const native = buildLedger().rows.filter((row) => row.runtime === 'native');
   assert.match(read('public/index.html'), new RegExp(`id="cap-honest">${Math.max(...native.map((row) => row.worstMargin)).toFixed(2)}<`));

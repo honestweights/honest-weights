@@ -80,15 +80,21 @@
           <span style="left: 87.92%">40</span>
         </div>
         <figcaption id="chart-caption">
-          How far the least likely word in an answer sat below the model's own first choice. The
-          <span id="cap-count">ten</span> honest measurements landed between 0 and <span id="cap-honest">1.75</span>.
-          The same answers with one word changed landed at about <span id="cap-swapped">40.6</span>. Anything up to 3,
-          the short line, is accepted as honest.
+          How far the least likely word in an answer sat below the model's own first choice, in points of the model's
+          own score. The <span id="cap-count">ten</span> honest measurements landed between 0 and
+          <span id="cap-honest">1.75</span>. The same answers with one word changed landed at about
+          <span id="cap-swapped">40.6</span>. Anything up to 3, the short line, is accepted as honest.
+          <a href="#how">How it's measured.</a>
         </figcaption>
+        <div id="chart-source">
+          <!-- ledger:chart-source -->
+        <p class="fine">Source: test qwen3-4b-q4-native-1, Qwen3 4B, 4-bit; 10 measurements, the latest on 2026-12-06. Licence: AGPL version 3. <a href="records/qwen3-4b-q4-native-1.csv">CSV</a> · <a href="#how">Method</a></p>
+          <!-- /ledger:chart-source -->
+        </div>
       </figure>
 
       <p>
-        Early days: <span id="status-kinds">seven</span> kinds of hardware so far<span id="status-missing">, none of them an NVIDIA or AMD card</span>.
+        Early days: <span id="status-count">ten</span> measurements so far<span id="status-missing">, none of them on an NVIDIA or AMD card</span>.
       </p>
 
       <div class="actions">
@@ -121,15 +127,12 @@
           then scored those same summaries, one piece of a word at a time, with its own copy of the model. A second
           test does the same in a browser tab, with a much smaller model.
         </p>
-        <p>
-          <span id="record-count">12</span> measurements so far, on <span id="record-kinds">seven</span> kinds of
-          hardware. A machine measured two ways counts twice. The chart above describes the first table.
-        </p>
+        <p>Each test has its own table, because their figures cannot be compared. The chart above shows the first.</p>
 
         <div id="record-tables" class="wide">
           <!-- ledger:tables -->
             <h3>With the native app · Qwen3 4B, 4-bit</h3>
-            <p class="fine">10 measurements of the same 8 passages, 225 word pieces. Reference: Apple M4 graphics chip. To add one: Run <code>node native/crosscheck.mjs</code> and submit the RESULT line.</p>
+            <p class="fine">10 measurements on seven kinds of hardware, of the same 8 passages (225 word pieces). A machine measured two ways counts twice. Reference: Apple M4 graphics chip. To add one: Run <code>node native/crosscheck.mjs</code> and submit the RESULT line.</p>
             <div class="table-wrap wide" tabindex="0" role="region" aria-label="Measurements: With the native app · Qwen3 4B, 4-bit">
               <table class="ledger" role="table">
                 <thead>
@@ -237,8 +240,9 @@
                 </tbody>
               </table>
             </div>
+            <p class="fine">Source: test qwen3-4b-q4-native-1, Qwen3 4B, 4-bit; 10 measurements, the latest on 2026-12-06. Licence: AGPL version 3. <a href="records/qwen3-4b-q4-native-1.csv">CSV</a> · <a href="#how">Method</a></p>
             <h3>In a browser tab · SmolLM2 135M, 4-bit</h3>
-            <p class="fine">2 measurements of the same 8 passages, 214 word pieces. Reference: Apple M4 graphics chip, in a browser. To add one: Open the measuring page and press the button.</p>
+            <p class="fine">2 measurements on one kind of hardware, of the same 8 passages (214 word pieces). A machine measured two ways counts twice. Reference: Apple M4 graphics chip, in a browser. To add one: Open the measuring page and press the button.</p>
             <div class="table-wrap wide" tabindex="0" role="region" aria-label="Measurements: In a browser tab · SmolLM2 135M, 4-bit">
               <table class="ledger" role="table">
                 <thead>
@@ -274,6 +278,7 @@
                 </tbody>
               </table>
             </div>
+            <p class="fine">Source: test smollm2-135m-q4-web-1, SmolLM2 135M, 4-bit; 2 measurements, the latest on 2026-12-07. Licence: AGPL version 3. <a href="records/smollm2-135m-q4-web-1.csv">CSV</a> · <a href="#how">Method</a></p>
           <!-- /ledger:tables -->
         </div>
 
@@ -314,6 +319,11 @@
         <p>
           The record is what lets strangers' computers check each other's AI work. If you know how far honest machines
           drift apart, you can set a limit, and anything beyond it was not written by the model.
+        </p>
+        <p>
+          The scale is the model's own score for a word, before the score is turned into a probability. If a word sits
+          one point below the model's first choice, the model found its first choice about 2.7 times as likely. At 40
+          points below, the model found the word all but impossible.
         </p>
         <ol>
           <li>

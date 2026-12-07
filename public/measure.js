@@ -11,7 +11,7 @@
 // page says so, because nobody has checked it.
 
 import { POWER_CLASSES, energyOfMeasurement, guessPowerClass } from './cost.js';
-import { chartMarkup, fixed, inWords, percent } from './ledger-view.js';
+import { chartMarkup, csvName, fixed, inWords, percent } from './ledger-view.js';
 
 const $ = (id) => document.getElementById(id);
 const panel = $('in-tab');
@@ -101,7 +101,7 @@ async function showResult(result, { label, model, how = 'run' }) {
   $('result-figure').textContent = fixed(result.worstMargin);
   $('result-figure').classList.toggle('off', !within);
   $('result-words').textContent =
-    `is how far this machine's least likely word sat below the model's first choice. ` +
+    `points, on the model's own score, is how far this machine's least likely word sat below the model's first choice. ` +
     (within
       ? "It is within the limits: the other machines would accept this one's work, and it would accept theirs."
       : 'It is outside the limits. That is a finding, not a fault, and exactly what the record needs.');
@@ -111,6 +111,15 @@ async function showResult(result, { label, model, how = 'run' }) {
       ? `The open dot is this machine. The ${inWords(others.length)} filled ${others.length === 1 ? 'dot is the other measurement' : 'dots are the other measurements'} of the same test in the record. `
       : 'The open dot is this machine. ') +
     `The same answers with one word changed land at about ${Number(result.tamperedMargin).toFixed(1)}. Anything up to ${LIMITS.margin}, the short line, is accepted as honest.`;
+  // Where the picture came from: this result, and the record's rows of the same test.
+  const data = Object.assign(document.createElement('a'), { href: csvName(result.test), textContent: 'CSV' });
+  const method = Object.assign(document.createElement('a'), { href: './#how', textContent: 'Method' });
+  $('result-source').replaceChildren(
+    `Source: this result${result.measuredAt ? `, measured ${result.measuredAt}` : ''}, and the record's ${others.length} ${others.length === 1 ? 'row' : 'rows'} of test ${result.test}${model ? `, ${model}` : ''}. Licence: AGPL version 3. `,
+    data,
+    ' · ',
+    method,
+  );
   $('result-machine').textContent = label || 'This machine';
   $('result-ran').textContent = ranIn(result);
   $('result-model').textContent = model ?? '';

@@ -1,0 +1,11 @@
+id,test,label,kind,runtime,os,browser,worstMargin,largestScoreGap,sameRival,identicalDrafts,drafts,tamperedMargin,withinLimits,measuredAt,source
+apple-m4-cpu-native,qwen3-4b-q4-native-1,Apple M4,cpu,native,macOS,,0.8966,0.7178,0.9689,6,8,40.63,true,2026-12-06,maintainer
+apple-m4-gpu-native,qwen3-4b-q4-native-1,Apple M4,gpu,native,macOS,,0,0,1,8,8,40.35,true,2026-12-06,maintainer
+github-linux-arm64,qwen3-4b-q4-native-1,ARM processor (GitHub hosted),cpu,native,Linux,,1.3184,1.4238,0.9467,4,8,40.77,true,2026-12-06,https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841
+github-linux-epyc-7763,qwen3-4b-q4-native-1,AMD EPYC 7763,cpu,native,Linux,,0.5697,0.8553,,5,8,40.47,true,2026-12-06,https://github.com/patrickballard/gpu-swarm/actions/runs/47712950781
+github-linux-epyc-9v45,qwen3-4b-q4-native-1,AMD EPYC 9V45,cpu,native,Linux,,1.7544,1.8361,0.9467,5,8,40.72,true,2026-12-06,https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841
+github-linux-epyc-9v74,qwen3-4b-q4-native-1,AMD EPYC 9V74,cpu,native,Linux,,1.7544,1.8361,0.9467,5,8,40.72,true,2026-12-06,https://github.com/patrickballard/gpu-swarm/actions/runs/47714945258
+github-macos-m1,qwen3-4b-q4-native-1,Apple M1 (virtual),gpu,native,macOS,,0.4236,0.4463,0.9511,6,8,40.56,true,2026-12-06,https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841
+github-macos-m2-pro,qwen3-4b-q4-native-1,Apple M2 Pro (virtual),gpu,native,macOS,,1.4622,1.5365,0.9467,6,8,40.51,true,2026-12-06,https://github.com/patrickballard/gpu-swarm/actions/runs/47714945258
+github-windows-epyc-7763,qwen3-4b-q4-native-1,AMD EPYC 7763,cpu,native,Windows,,0.7457,0.9418,0.9511,4,8,40.47,true,2026-12-06,https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841
+github-windows-epyc-9v74,qwen3-4b-q4-native-1,AMD EPYC 9V74,cpu,native,Windows,,0.4542,0.8221,,4,8,40.65,true,2026-12-06,https://github.com/patrickballard/gpu-swarm/actions/runs/47712950781

@@ -791,8 +791,9 @@ td.num.words {
   transform: none;
 }
 
-.chart figcaption {
-  margin-top: 0.75rem;
+.chart figcaption,
+.chart p {
+  margin: 0.75rem 0 0;
   max-width: var(--measure);
 }
 

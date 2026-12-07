@@ -32,6 +32,7 @@ const CONTENT_TYPES = {
   '.png': 'image/png',
   '.ico': 'image/x-icon',
   '.txt': 'text/plain; charset=utf-8',
+  '.csv': 'text/csv; charset=utf-8',
   '.md': 'text/plain; charset=utf-8',
 };
 const PAGES = { '/': '/index.html', '/donate': '/donate.html', '/dashboard': '/dashboard.html', '/submit': '/submit.html' };

@@ -4,20 +4,22 @@
 //
 //   node scripts/build-ledger.mjs
 //
-// It writes three files, and a test fails if any of them is out of date:
+// It writes these files, and a test fails if any of them is out of date:
 //
 //   public/ledger.json     the record as data, which the front page reads
 //   public/index.html      the same record written into the page itself, so
 //                          that it reads with scripts off
+//   public/records/*.csv      each test's rows, for a spreadsheet
+//   README.md              the part between its "ledger:record" comments
 //   brand/social-card.svg  the card, which quotes the record's headline figures
 //
 // The output is committed, so the site works on plain static hosting.
 
 import path from 'node:path';
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { problemsWith } from './result-schema.mjs';
-import { applyToPage } from '../public/ledger-view.js';
+import { applyToPage, applyToReadme, csvFor, csvName, recordView } from '../public/ledger-view.js';
 import { cardSvg } from '../brand/social-card.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -81,13 +83,28 @@ export const pageText = () => applyToPage(readFileSync(path.join(root, 'public',
 // The social card drawn from the current record.
 export const cardText = () => cardSvg(buildLedger());
 
-// Writes all three files. Returns the names of those that changed.
+// The README with the current record written into its marked part.
+export const readmeText = () => applyToReadme(readFileSync(path.join(root, 'README.md'), 'utf8'), buildLedger());
+
+// Each test's rows as CSV, by the file each belongs in.
+export const csvTexts = () => Object.fromEntries(recordView(buildLedger()).groups.map(({ test, rows }) => [`public/${csvName(test.id)}`, csvFor(rows)]));
+
+// Everything this script writes, by file name.
+export const recordFiles = () => ({
+  'public/ledger.json': ledgerText(),
+  'public/index.html': pageText(),
+  ...csvTexts(),
+  'README.md': readmeText(),
+  'brand/social-card.svg': cardText(),
+});
+
+// Writes them. Returns the names of those that changed.
 export function writeRecord() {
-  const files = { 'public/ledger.json': ledgerText(), 'public/index.html': pageText(), 'brand/social-card.svg': cardText() };
   const changed = [];
-  for (const [name, text] of Object.entries(files)) {
+  for (const [name, text] of Object.entries(recordFiles())) {
     const file = path.join(root, name);
-    if (readFileSync(file, 'utf8') === text) continue;
+    if (existsSync(file) && readFileSync(file, 'utf8') === text) continue;
+    mkdirSync(path.dirname(file), { recursive: true });
     writeFileSync(file, text);
     changed.push(name);
   }

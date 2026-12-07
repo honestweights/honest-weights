@@ -4,18 +4,29 @@
 
 Run the same AI model on different machines and the numbers never quite match. On Loan is the public record of by how much, so that a dishonest machine stands out. That gap is what lets strangers' computers check each other's AI work, and this repository also holds a working swarm that does exactly that.
 
-Early days: seven kinds of hardware so far, none of them an NVIDIA or AMD card. There is no token and no coin, and nothing here is bought, sold or cashed out. "On Loan" is the display name; the repository, its packages and its folders are still called `gpu-swarm`.
+Early days: no NVIDIA or AMD card has been measured yet. There is no token and no coin, and nothing here is bought, sold or cashed out. "On Loan" is the display name; the repository, its packages and its folders are still called `gpu-swarm`.
 
 ## The record so far
 
-| The record | So far |
-| --- | --- |
-| Measurements | 12, on 7 kinds of hardware |
-| Furthest an honest one was from the reference | 1.84, against a limit of 4 |
-| Where one changed word landed | 40.4 to 40.8 |
-| Nobody has measured yet | an NVIDIA graphics card, an AMD graphics card, an Intel graphics chip, an Intel processor, a Qualcomm Snapdragon chip, a phone |
+<!-- ledger:record -->
+```text
+ o
+ o
+oo
+ooo
+ooo                                      X
++--+------+---------+---------+---------+----
+0  3      10        20        30        40
+```
 
-The two middle figures are from the 10 measurements made with the native app and Qwen3 4B. The other 2 were made in a browser tab with a much smaller model. Their figures are kept apart, because the two tests cannot be compared. Every row, and where it came from, is in [`public/ledger.json`](public/ledger.json) and on the front page.
+Each `o` is one honest measurement, and `X` is the same answers with one word changed. The scale is how far the least likely word in an answer sat below the model's own first choice, in points of the model's own score. The ten honest measurements landed between 0 and 1.75. The changed word landed at about 40.6. Anything up to 3 is accepted as honest.
+
+Source: test qwen3-4b-q4-native-1, Qwen3 4B, 4-bit; 10 measurements, the latest on 2026-12-06. [CSV](public/records/qwen3-4b-q4-native-1.csv) · [every row](public/ledger.json) · [method](#how-it-works)
+
+Two more measurements were made in a browser tab with a much smaller model. They are kept apart, because the two tests cannot be compared.
+
+Nobody has measured yet: an NVIDIA graphics card, an AMD graphics card, an Intel graphics chip, an Intel processor, a Qualcomm Snapdragon chip, a phone.
+<!-- /ledger:record -->
 
 ## Measure your machine
 
@@ -309,7 +320,7 @@ Not yet tested:
 
 ## Notes for maintainers
 
-- **After adding or changing a file in `results/`**, run `node scripts/build-ledger.mjs`. It rewrites `public/ledger.json`, the record inside `public/index.html` and `brand/social-card.svg`. The tests fail if any of the three is out of date, and say so.
+- **After adding or changing a file in `results/`**, run `node scripts/build-ledger.mjs`. It rewrites `public/ledger.json`, the record inside `public/index.html`, each test's CSV in `public/records/`, the figures under "The record so far" in this README, and `brand/social-card.svg`. The tests fail if any of them is out of date, and say which.
 - **The picture people share, `brand/social-card.png`, is not made automatically**, because drawing it needs a browser and the project has no dependencies. When the script says the card changed, make the picture again from the repository's root. With Chrome installed:
 
   ```bash

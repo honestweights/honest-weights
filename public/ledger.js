@@ -7,7 +7,7 @@
 
 import { recordView } from './ledger-view.js';
 
-const PLACES = { chart: 'chart-dots', tables: 'record-tables' };
+const PLACES = { chart: 'chart-dots', 'chart-source': 'chart-source', tables: 'record-tables' };
 
 try {
   const response = await fetch('ledger.json');
@@ -16,11 +16,11 @@ try {
     // The markup is built from escaped text in ledger-view.js.
     for (const [name, markup] of Object.entries(blocks)) {
       const place = document.getElementById(PLACES[name]);
-      if (place.innerHTML.trim() !== markup.trim()) place.innerHTML = markup;
+      if (place && place.innerHTML.trim() !== markup.trim()) place.innerHTML = markup;
     }
     for (const [id, words] of Object.entries(text)) {
       const element = document.getElementById(id);
-      if (element.textContent !== words) element.textContent = words;
+      if (element && element.textContent !== words) element.textContent = words;
     }
   }
 } catch {

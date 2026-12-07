@@ -87,6 +87,59 @@ export function chartMarkup(rows, yours = null, pad = '', swapped = null) {
   return lines.map((line) => pad + line).join('\n');
 }
 
+// ---- where it came from, and the data itself -----------------------------------
+
+const newest = (rows) => rows.map((row) => row.measuredAt).filter(Boolean).sort().at(-1) ?? 'not dated';
+const kindsIn = (rows) => new Set(rows.map((row) => row.label)).size;
+// Not "data/": the repository ignores folders of that name, which hold a coordinator's saved state.
+export const csvName = (testId) => `records/${String(testId).replace(/[^a-z0-9.-]/gi, '-')}.csv`;
+
+// One line under every chart and table: the test, the model, how many rows
+// and how recent, the licence, the data and the method.
+function sourceLine(test, rows, pad, method = '#how') {
+  const parts = [`Source: test ${escape(test.id)}`, test.model ? escape(test.model) : null].filter(Boolean).join(', ');
+  return (
+    `${pad}<p class="fine">${parts}; ${rows.length} ${rows.length === 1 ? 'measurement' : 'measurements'}, the latest on ${escape(newest(rows))}. ` +
+    `Licence: AGPL version 3. <a href="${csvName(test.id)}">CSV</a> · <a href="${method}">Method</a></p>`
+  );
+}
+
+// The same rows as a spreadsheet can read them.
+const CSV_FIELDS = ['id', 'test', 'label', 'kind', 'runtime', 'os', 'browser', 'worstMargin', 'largestScoreGap', 'sameRival', 'identicalDrafts', 'drafts', 'tamperedMargin', 'withinLimits', 'measuredAt'];
+
+export function csvFor(rows) {
+  const cell = (value) => {
+    const text = value == null ? '' : String(value);
+    return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  };
+  const lines = [[...CSV_FIELDS, 'source'].join(',')];
+  for (const row of rows) lines.push([...CSV_FIELDS.map((field) => cell(row[field])), cell(row.source?.url || row.source?.type)].join(','));
+  return `${lines.join('\n')}\n`;
+}
+
+// The cluster and the outlier in plain characters, for a README or a terminal:
+// one "o" for each honest measurement, stacked over the whole number nearest
+// its value, and an "X" where the same answers land with one word changed.
+export function textSpread(rows) {
+  const columns = new Map();
+  for (const row of rows) {
+    const column = Math.min(SCALE, Math.round(row.worstMargin));
+    columns.set(column, (columns.get(column) ?? 0) + 1);
+  }
+  const swapped = Math.min(SCALE, Math.round(rows.reduce((sum, row) => sum + row.tamperedMargin, 0) / rows.length));
+  const height = Math.max(...columns.values());
+  const lines = [];
+  for (let level = height; level >= 1; level--) {
+    let line = '';
+    for (let column = 0; column <= SCALE; column++) {
+      line += (columns.get(column) ?? 0) >= level ? 'o' : level === 1 && column === swapped ? 'X' : ' ';
+    }
+    lines.push(line.trimEnd());
+  }
+  lines.push('+--+------+---------+---------+---------+----', '0  3      10        20        30        40');
+  return lines.join('\n');
+}
+
 // ---- the tables --------------------------------------------------------------
 
 const COLUMNS = [
@@ -162,16 +215,16 @@ export function recordView({ rows = [], tests = [], wanted = [] }, pad = '      
   const tables = [];
   for (const [id, group] of ordered) {
     const test = about(id);
-    let facts = `${group.length} ${group.length === 1 ? 'measurement' : 'measurements'}`;
-    if (test.drafts) facts += ` of the same ${test.drafts} passages, ${test.tokens} word pieces`;
-    facts += '.';
+    const kinds = kindsIn(group);
+    let facts = `${group.length} ${group.length === 1 ? 'measurement' : 'measurements'} on ${inWords(kinds)} ${kinds === 1 ? 'kind' : 'kinds'} of hardware`;
+    if (test.drafts) facts += `, of the same ${test.drafts} passages (${test.tokens} word pieces)`;
+    facts += '. A machine measured two ways counts twice.';
     if (test.reference) facts += ` Reference: ${escape(test.reference)}.`;
     if (test.how) facts += ` To add one: ${withCode(test.how)}`;
-    tables.push(`${pad}<h3>${escape(nameOf(id))}</h3>`, `${pad}<p class="fine">${facts}</p>`, ...table(group, nameOf(id), pad));
+    tables.push(`${pad}<h3>${escape(nameOf(id))}</h3>`, `${pad}<p class="fine">${facts}</p>`, ...table(group, nameOf(id), pad), sourceLine(test, group, pad));
   }
 
   const swapped = first.reduce((sum, row) => sum + row.tamperedMargin, 0) / first.length;
-  const kinds = new Set(rows.map((row) => row.label)).size;
   // The status line names the two kinds of card people most expect to see.
   const missing = ['NVIDIA', 'AMD'].filter((maker) => wanted.some((item) => String(item.label ?? item).includes(`${maker} graphics card`)));
   const lowerFirst = (text) => (/^An? [A-Z]{2}/.test(text) || /^An? [A-Z][a-z]+ [A-Z]/.test(text) ? text.replace(/^A/, 'a') : text.charAt(0).toLowerCase() + text.slice(1));
@@ -182,17 +235,47 @@ export function recordView({ rows = [], tests = [], wanted = [] }, pad = '      
       'cap-count': inWords(first.length),
       'cap-honest': fixed(Math.max(...first.map((row) => row.worstMargin))),
       'cap-swapped': swapped.toFixed(1),
-      'status-kinds': inWords(kinds),
-      'status-missing': missing.length ? `, none of them an ${missing.join(' or ')} card` : '',
-      'record-count': String(rows.length),
-      'record-kinds': inWords(kinds),
+      // One count on the screen: the status line uses the chart's.
+      'status-count': inWords(first.length),
+      'status-missing': missing.length ? `, none of them on an ${missing.join(' or ')} card` : '',
       'wanted-line': wanted.map((item) => lowerFirst(String(item.label ?? item))).join(', '),
     },
     blocks: {
       chart: chartMarkup(first, null, pad),
+      'chart-source': sourceLine(about(firstId), first, pad.slice(4)),
       tables: tables.join('\n'),
     },
+    // For the README and the data files.
+    groups: ordered.map(([id, group]) => ({ test: about(id), rows: group })),
+    wanted: wanted.map((item) => lowerFirst(String(item.label ?? item))),
   };
+}
+
+// The part of the README that quotes the record: the spread drawn in text,
+// the figures in words, and where they came from. Markdown.
+export function readmeBlock(ledger) {
+  const { rows, text, groups, wanted } = recordView(ledger);
+  const [main, ...others] = groups;
+  const elsewhere = others.reduce((sum, group) => sum + group.rows.length, 0);
+  return [
+    '```text',
+    textSpread(rows),
+    '```',
+    '',
+    `Each \`o\` is one honest measurement, and \`X\` is the same answers with one word changed. The scale is how far the least likely word in an answer sat below the model's own first choice, in points of the model's own score. The ${text['cap-count']} honest measurements landed between 0 and ${text['cap-honest']}. The changed word landed at about ${text['cap-swapped']}. Anything up to 3 is accepted as honest.`,
+    '',
+    `Source: test ${main.test.id}, ${main.test.model}; ${main.rows.length} measurements, the latest on ${newest(main.rows)}. [CSV](public/${csvName(main.test.id)}) · [every row](public/ledger.json) · [method](#how-it-works)` +
+      (elsewhere ? `\n\n${elsewhere === 1 ? 'One more measurement was' : `${inWords(elsewhere).replace(/^./, (c) => c.toUpperCase())} more measurements were`} made in a browser tab with a much smaller model. They are kept apart, because the two tests cannot be compared.` : ''),
+    '',
+    wanted.length ? `Nobody has measured yet: ${wanted.join(', ')}.` : 'Every kind of hardware on the list has been measured at least once.',
+  ].join('\n');
+}
+
+// Writes that part into the README's text, between its two marker comments.
+export function applyToReadme(readme, ledger) {
+  const region = /(<!-- ledger:record -->)[\s\S]*?(<!-- \/ledger:record -->)/;
+  if (!region.test(readme)) throw new Error('README.md has no "ledger:record" part to fill');
+  return readme.replace(region, (_, open, close) => `${open}\n${readmeBlock(ledger)}\n${close}`);
 }
 
 // Writes the record into the text of index.html and returns the new text.

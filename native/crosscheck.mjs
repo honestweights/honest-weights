@@ -141,6 +141,13 @@ say(`A checker guessing one number would get: ${guessGap.toFixed(4)} average gap
 say(`One token swapped:                       ${tamperedMargin.toFixed(2)} below the top choice`);
 say(`Drafts written identically here:         ${identicalDrafts} of ${texts.length}`);
 say(`Time: ${scoreSeconds} s to check ${texts.length} answers, ${writeSeconds} s to write them`);
+// The same picture the record draws: where this machine's honest drafts land,
+// and where a draft with one token swapped lands, on a line from 0 to 45.
+const along = (value, mark) => `${'-'.repeat(Math.min(45, Math.round(value)))}${mark}`.padEnd(46, '-');
+say('');
+say('  0  3      10        20        30        40');
+say(`  ${along(worstMargin, 'o')}  honest drafts, worst token`);
+say(`  ${along(tamperedMargin, 'X')}  one token swapped`);
 say('');
 say(withinTolerance ? 'This machine would agree with the reference machine.' : 'This machine would NOT agree with the reference machine at the current limits.');
 

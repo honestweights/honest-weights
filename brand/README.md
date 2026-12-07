@@ -69,6 +69,15 @@ Light is the identity. Dark follows the system and uses the same tokens. There a
 - Credits are recorded, received and spent, never earned. "Lend" belongs to the swarm, not to the record.
 - Never: hype, urgency, apology, or any claim about size.
 
+## Rules added from the written report
+
+- **Every chart and table of the record carries one source line**: the test, the model, how many rows and how recent, the licence, a CSV and the method. `ledger-view.js` writes it.
+- **One count per screen.** The front page leads with the count the chart shows. Any other count is explained once, in its table.
+- **The unit is named where it first appears**: points of the model's own score, with a link to the method.
+- **No full stops on headings.** The front page's headline is two sentences and keeps its own.
+- **The spread is also drawn in text**: in the README, and in the command-line tool's output.
+- **This is the last redesign before launch.** After it, change only what testing with real people shows is broken.
+
 ## What must not come back
 
 Paper or manila fills, dotted leader lines, "N.B." and "§" markers, stamps and badges, a boxed wordmark, capitals with letter-spacing, hatching, a second accent colour, cards around every block, and the same caveat said several times.
