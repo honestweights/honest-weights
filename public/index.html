@@ -52,7 +52,8 @@
       <h1><span>Honest computers disagree a little.</span> <span>A lie disagrees a lot.</span></h1>
       <p class="lede">
         Run the same AI model on two computers and the numbers never quite match. We measure the gap in public, so a
-        computer that lies stands out. Add yours from a browser tab.
+        computer that lies stands out. That is what lets strangers' computers check each other's AI work. Add yours
+        from a browser tab.
       </p>
 
       <!--
@@ -146,7 +147,7 @@
           <h2>What it costs you</h2>
           <ul>
             <li>A model download. The size is shown before anything starts.</li>
-            <li>Electricity. Your graphics card works hard while it runs, so expect the fans.</li>
+            <li>Electricity. This computer works at full effort for a short while, so expect the fans.</li>
             <li>No money. There is no token and no coin, and nothing here is bought, sold or cashed out.</li>
           </ul>
         </div>
@@ -402,7 +403,7 @@
                 Measuring in a browser tab, on one Apple M4: its graphics chip matched the reference exactly, and its
                 processor to within 0.0001.
               </li>
-              <li>42 automated tests, most of them of the checking: cheats, colluding pairs, a lazy checker, a restart.</li>
+              <li>Automated tests of the checking: cheats, colluding pairs, a lazy checker, a restart.</li>
               <li>Three copies of the app on Qwen3 4B finished a 16-passage job in 25 seconds, with accurate summaries.</li>
               <li>Three browser tabs on a small model finished an eight-passage job in 4 seconds, with no disputes.</li>
               <li>A cheating tab was banned.</li>
@@ -503,7 +504,7 @@
         if (response.ok) {
           const online = (await response.json()).totals.nodesOnline;
           document.getElementById('live').textContent =
-            `On loan to it right now: ${online} ${online === 1 ? 'computer' : 'computers'}. `;
+            `Lent to it right now: ${online} ${online === 1 ? 'computer' : 'computers'}. `;
           document.getElementById('swarm-here').hidden = false;
         }
       } catch {

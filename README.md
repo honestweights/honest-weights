@@ -1,6 +1,6 @@
 # <!-- name -->Honest Weights<!-- /name -->
 
-![Honest computers disagree a little. A lie disagrees a lot. On a line from 0 to 45, ten honest measurements sit together between 0 and 2, and one dot, for an answer with a single word changed, sits alone at about 40.](brand/social-card.png)
+![Honest computers disagree a little. A lie disagrees a lot. On a line of dots, the honest measurements sit together in a tight cluster near zero, and one dot, for an answer with a single word changed, sits far off on its own.](brand/social-card.png)
 
 Run the same AI model on different machines and the numbers never quite match. <!-- name -->Honest Weights<!-- /name --> is the public record of by how much, so that a dishonest machine stands out. That gap is what lets strangers' computers check each other's AI work, and this repository also holds a working swarm that does exactly that.
 
@@ -42,7 +42,7 @@ This is the most useful thing anyone can do for the project. Measuring needs no 
 cd native && npm install && node crosscheck.mjs
 ```
 
-Either way you get a slip with your result. Nothing is sent anywhere unless you send it: the page fills in a GitHub issue, and you press submit yourself.
+Either way you see your result straight away. Nothing is sent anywhere unless you send it: the page fills in a GitHub issue, and you press submit yourself.
 
 ## What comes next: a swarm that does real work
 
@@ -180,21 +180,9 @@ Two honest machines can write different text, so agreement on the text itself wo
 
 Nobody marks their own work. The runner-up token is what stops a lazy checker: the model is sure of most tokens, so "everything scored perfectly" is usually nearly right, but naming the runner-up out of 150,000 possibilities cannot be done without running the model.
 
-**How far honest machines differ.** Drafts written by Qwen3 4B on an Apple M4's GPU were re-scored on other machines with `native/crosscheck.mjs`:
+**How far honest machines differ.** Drafts written by Qwen3 4B on an Apple M4's GPU were re-scored on other machines with `native/crosscheck.mjs`. Every measurement is in the record: drawn under "The record so far" above, as a table on the front page, and as data in `public/ledger.json` and each test's CSV, all generated from `results/`. Honest machines wrote about a third of the answers word for word differently, which is why text is never compared.
 
-| Machine | Worst honest token | Largest score gap | Same runner-up | One token swapped | Wrote the same text |
-| --- | --- | --- | --- | --- | --- |
-| The M4 GPU itself | 0 | 0 | 100% | 40.4 | 8 of 8 |
-| The M4's CPU | 0.90 | 0.72 | 96.9% | 40.6 | 6 of 8 |
-| macOS, Apple M1 GPU (virtual) | 0.42 | 0.45 | 95.1% | 40.6 | 6 of 8 |
-| macOS, Apple M2 Pro GPU (virtual) | 1.46 | 1.54 | 94.7% | 40.5 | 6 of 8 |
-| Windows, AMD EPYC 7763 | 0.75 | 0.94 | 95.1% | 40.5 | 4 of 8 |
-| Linux, ARM | 1.32 | 1.42 | 94.7% | 40.8 | 4 of 8 |
-| Linux, AMD EPYC 9V45 | 1.75 | 1.84 | 94.7% | 40.7 | 5 of 8 |
-
-The last column is why text is never compared: honest machines word about a third of the answers differently.
-
-The limits follow from this table. A draft is accepted if no token is more than 3 below the top choice. Between 3 and 10 it is written again and nobody is blamed, because that could still be honest rounding. Beyond 10 it counts against the writer. Two checkers agree if no score differs by more than 4. Within the limit of 3, a dishonest writer could swap in a token the model rated nearly as likely, which is a small amount of steering, not a different answer.
+The limits follow from the record. A draft is accepted if no token is more than 3 below the top choice. Between 3 and 10 it is written again and nobody is blamed, because that could still be honest rounding. Beyond 10 it counts against the writer. Two checkers agree if no score differs by more than 4. Within the limit of 3, a dishonest writer could swap in a token the model rated nearly as likely, which is a small amount of steering, not a different answer.
 
 The browser model uses the same limits, but it has only been measured against itself on one GPU (0.16 for an honest draft, 35 for a swapped token).
 
@@ -251,7 +239,7 @@ With no trusted node online the swarm still runs, on agreement alone, and the da
 
 ## What has been tested
 
-- `node --test` runs the coordinator over real HTTP with simulated nodes: 33 tests covering a lazy checker, a draft just outside the limit, routing by model, model prices, "best available", honest nodes with float noise, cheats, colluding pairs and rings, a trusted node, a node that vanishes, malformed results, auth, language jobs (written, checked, rejected, rewritten), earned and purchased credits, the fee, unlisted jobs, strict pairing, and a restart with saved state.
+- `node --test` runs the coordinator over real HTTP with simulated nodes, with tests covering a lazy checker, a draft just outside the limit, routing by model, model prices, "best available", honest nodes with float noise, cheats, colluding pairs and rings, a trusted node, a node that vanishes, malformed results, auth, language jobs (written, checked, rejected, rewritten), received and purchased credits, the fee, unlisted jobs, strict pairing, and a restart with saved state.
 - All real-node runs were on one Apple M4 Mac with 16 GB of memory, in an embedded Chromium browser.
 - **Embeddings:** a WebGPU tab and a CPU tab agreed on every task of several jobs, including one reached over HTTPS at the network address. A cheating tab was banned. Two colluding tabs got a fake job accepted; a trusted tab then re-checked it, banned both, took back their credits and replaced the results.
 - **Language jobs, default 4B model (Qwen3-4B):** one trusted tab wrote four accurate one-sentence summaries as a real job in 34 seconds. Separately, the same model scored its own two drafts in 1.7 seconds against 22.6 seconds to write them. The honest drafts scored at most 0.16 below the model's top choice; a draft with one token swapped scored 35.
