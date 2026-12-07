@@ -307,10 +307,6 @@ async function copy(text, done) {
   $('result-copied').textContent = copied ? done : 'Could not copy from this browser.';
 }
 
-// This page's address, to put in a copied text. Only once the page is on the
-// public web: an address on this computer would lead nowhere for anyone else.
-const publicAddress = () => (location.protocol === 'https:' ? `${location.origin}${location.pathname}` : '');
-
 // The result as a picture, drawn in this browser and saved as a file. Nothing
 // is uploaded. It is the same chart: the record's dots, the changed word, and
 // this machine's ring. It says that nobody has checked it, because nobody has.
@@ -400,7 +396,16 @@ async function savePicture(result, label, others) {
 
 // What can be done with a result once it is on the page.
 function offer(result, label, model, others) {
-  $('result-copy').onclick = () => copy(shareText({ label, result, url: publicAddress() }), 'Copied as text: the machine, where it landed, and where one changed word lands.');
+  // The text carries the link to this exact result, not just to the page, so
+  // whoever receives it sees the result, and a friend who sends it back has
+  // sent every figure the record needs (first found in stage A, 7 Dec 2026).
+  $('result-copy').onclick = () => {
+    const url = location.protocol === 'https:' ? linkFor(result, label, model) : '';
+    copy(
+      shareText({ label, result, url }),
+      url ? 'Copied as text: the machine, where it landed, and a link to this result.' : 'Copied as text: the machine and where it landed.',
+    );
+  };
   $('result-link').onclick = () => copy(linkFor(result, label, model), 'Link copied. It shows this result to whoever opens it.');
   $('result-picture').onclick = () =>
     savePicture(result, label, others).then(
