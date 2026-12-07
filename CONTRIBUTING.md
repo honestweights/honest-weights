@@ -17,7 +17,7 @@ node crosscheck.mjs
 
 It downloads a 2.5 GB model file, takes a minute or two, and prints a line starting with `RESULT`. Open a new issue with the "Add a measurement to the ledger" form and paste that line.
 
-**In a browser:** the measuring page does the same with a small model (a 182 MB download) and fills the form in for you.
+**In a browser:** a measuring page that does the same with a small model (a 182 MB download) and fills the form in for you is being built. Its engine is in `public/crosscheck-engine.js`.
 
 Either way, nothing is sent until you submit the form yourself, and a maintainer reads each submission before it is listed.
 
