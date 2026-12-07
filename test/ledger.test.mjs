@@ -369,3 +369,14 @@ test('the method credits its prior art and names its known gaps, here and in the
     assert.ok(/not sealed/.test(text) && /no cost to (?:its|the) writer/.test(text) && /more heavily/.test(text), `${file} does not list the known gaps`);
   }
 });
+
+test('the suggested machine name names the part that runs the test', async () => {
+  const { labelFor } = await import('../public/crosscheck-engine.js');
+  // Safari on a Mac with no WebGPU: it reports "Apple GPU" but runs on the processor.
+  assert.equal(labelFor({ renderer: 'Apple GPU', adapter: null, system: 'macOS' }, true), 'Apple silicon processor');
+  assert.equal(labelFor({ renderer: 'Apple M4', adapter: { vendor: 'apple', architecture: 'metal-3' }, system: 'macOS' }, false), 'Apple M4');
+  assert.equal(labelFor({ renderer: 'NVIDIA GeForce RTX 4070', system: 'Windows' }, true), 'Windows processor');
+  assert.equal(labelFor({ renderer: 'NVIDIA GeForce RTX 4070', system: 'Windows' }, false), 'NVIDIA GeForce RTX 4070');
+  assert.equal(labelFor({ adapter: { vendor: 'amd', architecture: 'rdna-3' }, system: 'Linux' }, false), 'amd rdna-3');
+  assert.equal(labelFor({ system: 'Linux' }, true), 'Linux processor');
+});
