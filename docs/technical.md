@@ -6,7 +6,7 @@ Everything about how the project works, how to run it, what has been tested and 
 
 This is the most useful thing anyone can do for the project. Measuring needs no account. Adding a row needs a GitHub account. A person reviews each row before it is added, and we aim to do that within 48 hours.
 
-**In a browser tab.** Start the site (see "Try it" below) and open `/measure.html`. It shows the cost before it starts: a 182 MB download, then a short run. On the one machine it has been timed on, an Apple M4, the run took 3 seconds on the graphics chip and 32 on the processor.
+**In a browser tab.** Start the site (see "Try it" below) and open `/measure.html`. It shows the cost before it starts: a 182 MB download, then a short run. On the one machine it has been timed on, an Apple M4, the run took 3 seconds on the graphics chip and 32 on the processor. `/measure.html?test=qwen3.5-2b-q4-web-1` measures the swarm's own model instead, Qwen3.5-2B: a 1.5 GB download that needs a graphics chip, with eight everyday questions in place of the summaries.
 
 **From the command line**, with the larger model, which is a 2.5 GB download:
 

@@ -63,18 +63,29 @@ test('the record written into the front page, and the social card, match the res
   assert.match(read('public/index.html'), new RegExp(`id="cap-honest">${Math.max(...native.map((row) => row.worstMargin)).toFixed(2)}<`));
 });
 
-test('the reference drafts the measuring page uses are complete', () => {
-  const reference = JSON.parse(read('public/crosscheck-reference.json'));
-  const count = reference.texts.length;
-  assert.ok(count >= 8);
-  for (const key of ['drafts', 'written', 'scores', 'margins', 'rivals']) assert.equal(reference[key].length, count, key);
-  reference.drafts.forEach((draft, i) => {
-    assert.equal(reference.scores[i].length, draft.length);
-    assert.equal(reference.margins[i].length, draft.length);
-    assert.equal(reference.rivals[i].length, draft.length);
-  });
-  assert.match(reference.model.revision, /^[0-9a-f]{40}$/, 'the model is pinned to an exact revision');
-  assert.ok(reference.recordedOn);
+test('the reference drafts of every browser test are complete', async () => {
+  const { TESTS } = await import('../public/crosscheck-engine.js');
+  const ledgerTests = buildLedger().tests.map((test) => test.id);
+  for (const [id, file] of Object.entries(TESTS)) {
+    const reference = JSON.parse(read(`public/${file}`));
+    assert.equal(reference.test, id, `${file} belongs to test ${id}`);
+    assert.ok(ledgerTests.includes(id), `the record knows test ${id}`);
+    const count = reference.texts.length;
+    assert.ok(count >= 8, file);
+    for (const key of ['drafts', 'written', 'scores', 'margins', 'rivals']) assert.equal(reference[key].length, count, `${file}: ${key}`);
+    reference.drafts.forEach((draft, i) => {
+      assert.ok(draft.length > 0, `${file}: draft ${i} is empty`);
+      assert.equal(reference.scores[i].length, draft.length);
+      assert.equal(reference.margins[i].length, draft.length);
+      assert.equal(reference.rivals[i].length, draft.length);
+    });
+    assert.match(reference.model.revision, /^[0-9a-f]{40}$/, `${file}: the model is pinned to an exact revision`);
+    assert.ok(reference.recordedOn, file);
+    // The record's description of the test matches its reference file.
+    const described = buildLedger().tests.find((test) => test.id === id);
+    assert.equal(described.drafts, count, `${id}: the record says how many texts`);
+    assert.equal(described.tokens, reference.drafts.flat().length, `${id}: the record says how many word pieces`);
+  }
 });
 
 test('a well-formed submission is accepted and anything odd is refused', () => {
