@@ -380,3 +380,9 @@ test('the suggested machine name names the part that runs the test', async () =>
   assert.equal(labelFor({ adapter: { vendor: 'amd', architecture: 'rdna-3' }, system: 'Linux' }, false), 'amd rdna-3');
   assert.equal(labelFor({ system: 'Linux' }, true), 'Linux processor');
 });
+
+test('a graphics chip built into the processor is recognised, so the page can explain how to use a separate card', async () => {
+  const { looksBuiltIn } = await import('../public/crosscheck-engine.js');
+  for (const name of ['AMD Radeon(TM) Graphics', 'AMD Radeon Graphics', 'Intel(R) UHD Graphics 620', 'Intel(R) Iris(R) Xe Graphics', 'Intel(R) HD Graphics 530']) assert.ok(looksBuiltIn(name), name);
+  for (const name of ['AMD Radeon RX 7900 XTX', 'NVIDIA GeForce RTX 4070', 'Intel(R) Arc(TM) A770 Graphics', 'Apple M4', '']) assert.ok(!looksBuiltIn(name), name);
+});

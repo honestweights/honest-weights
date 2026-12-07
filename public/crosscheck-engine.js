@@ -96,6 +96,14 @@ export function labelFor({ renderer = null, adapter = null, system = 'unknown sy
   return `${system} processor`;
 }
 
+// Does the graphics chip the browser offered look like one built into the
+// processor? Laptops often have such a chip as well as a separate graphics
+// card, and a web page cannot choose between them: the browser or the system
+// decides, and some browsers ignore a page's request for the fast one.
+export function looksBuiltIn(name = '') {
+  return /^AMD Radeon(\(TM\))? Graphics$/i.test(name.trim()) || /Intel.*\b(UHD|Iris|HD Graphics)\b/i.test(name);
+}
+
 // What this device is, for the check before asking for anything.
 export async function describeDevice() {
   let adapter = null;
