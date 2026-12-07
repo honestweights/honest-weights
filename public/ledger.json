@@ -333,6 +333,28 @@
    "by": "LynksMD"
   },
   {
+   "id": "issue-44",
+   "test": "smollm2-135m-q4-web-1",
+   "label": "AMD Radeon Vega 8 Graphics",
+   "kind": "gpu",
+   "runtime": "browser",
+   "os": "Windows",
+   "browser": "Firefox 161",
+   "worstMargin": 0,
+   "largestScoreGap": 0.0001,
+   "sameRival": 1,
+   "identicalDrafts": 8,
+   "drafts": 8,
+   "tamperedMargin": 15.71,
+   "withinLimits": true,
+   "measuredAt": "2026-12-07",
+   "source": {
+    "type": "issue",
+    "url": "https://github.com/honestweights/honest-weights/issues/44"
+   },
+   "by": "LynksMD"
+  },
+  {
    "id": "maintainer-colab-t4",
    "test": "qwen3-4b-q4-native-1",
    "label": "NVIDIA Tesla T4 (Google Colab)",
