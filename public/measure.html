@@ -150,7 +150,7 @@
 
       <!-- Filled in by measure.js when a run finishes, or when the page is opened from a shared link. -->
       <section id="result" hidden>
-        <h2 id="result-heading">Your result</h2>
+        <h2 id="result-heading" tabindex="-1">Your result</h2>
         <p class="verdict" id="result-verdict"></p>
         <p id="result-words"></p>
         <p class="fine" id="result-note">Nothing has been sent.</p>
@@ -195,6 +195,10 @@
         </p>
         <p class="fine" id="result-copied" aria-live="polite"></p>
         <p id="result-ask" hidden></p>
+        <!-- Shown only for a result opened from someone else's link: the one next step. It goes to the top, so the costs are read before the button. -->
+        <div class="actions" id="result-yours" hidden>
+          <a class="button" href="#main">Measure yours</a>
+        </div>
       </section>
 
       <section id="covers">

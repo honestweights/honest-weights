@@ -209,8 +209,9 @@ function ranIn(result) {
 }
 
 // The finding in plain words. It is said before any number.
-function verdict(result, others, mine) {
-  const who = mine ? 'Your machine' : 'This machine';
+// A shared result is named by the label its link carries.
+function verdict(result, others, mine, name = '') {
+  const who = mine ? 'Your machine' : name || 'This machine';
   if (!result.withinLimits) return `${who} lands outside the honest cluster.`;
   return others.length ? `${who} agrees with the others.` : `${who} agrees with the reference machine.`;
 }
@@ -221,7 +222,7 @@ async function showResult(result, { label, model, how = 'run' }) {
   const within = Boolean(result.withinLimits);
   const others = await othersIn(result.test);
   $('result-heading').textContent = how === 'run' ? 'Your result' : how === 'shared' ? 'A shared result' : 'A design preview';
-  $('result-verdict').textContent = verdict(result, others, how === 'run');
+  $('result-verdict').textContent = verdict(result, others, how === 'run', how === 'shared' ? label : '');
   $('result-verdict').classList.toggle('off', !within);
   $('result-words').textContent =
     `Its least likely word sat ${fixed(result.worstMargin)} points below the model's own first choice. Up to ${LIMITS.margin} points is accepted as honest. ` +
@@ -259,6 +260,8 @@ async function showResult(result, { label, model, how = 'run' }) {
   // A shared result has nothing to send: only the machine that measured can do that.
   $('result-actions').hidden = how === 'shared';
   $('result-sending').hidden = how === 'shared';
+  // ...and the person it was sent to gets one next step instead: their own.
+  $('result-yours').hidden = how !== 'shared';
   $('result-copied').textContent = '';
   // One ask, made from what the record lacks today. None if it lacks nothing.
   const ask = how === 'shared' ? '' : askFor((await readLedger()) ?? {});
@@ -266,6 +269,13 @@ async function showResult(result, { label, model, how = 'run' }) {
   $('result-ask').hidden = !ask;
   $('result').hidden = false;
   return others;
+}
+
+// Brings the result into view and moves focus to its heading, so that a
+// screen reader announces it and the keyboard carries on from there.
+function showFirst() {
+  $('result').scrollIntoView({ block: 'start' });
+  $('result-heading').focus({ preventScroll: true });
 }
 
 // A link that shows this result to someone else. Everything is in the link
@@ -503,7 +513,7 @@ async function run() {
     // Remembered so that a later visit can say when the row has been accepted.
     $('result-send').onclick = () => memory.set(SENT, { test: result.test, label });
     offer(result, label, modelName(), others);
-    $('result').scrollIntoView({ block: 'start' });
+    showFirst();
   } catch (error) {
     // The engine's message is already written for a person to read.
     const what = String(error.message).replace(/[.\s]*$/, '.');
@@ -601,12 +611,13 @@ if (preview) {
       setStage('end');
       showResult(result, { label: 'Apple M4, processor', model: 'Qwen3 4B', how: 'preview' }).then((others) => {
         offer(result, 'Apple M4, processor', 'Qwen3 4B', others);
-        $('result').scrollIntoView({ block: 'start' });
+        showFirst();
       });
     }
   }
 } else {
   attach();
   const opened = shared && fromLink(shared);
-  if (opened) showResult(opened.result, { label: opened.label, model: opened.model, how: 'shared' });
+  // Someone sent this link to show a result, so that is what the page opens on.
+  if (opened) showResult(opened.result, { label: opened.label, model: opened.model, how: 'shared' }).then(showFirst);
 }
