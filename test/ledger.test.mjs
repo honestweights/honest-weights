@@ -54,9 +54,9 @@ test('the record written into the front page, and the social card, match the res
   // If either fails, run: node scripts/build-ledger.mjs
   assert.equal(read('public/index.html'), pageText(), 'the record inside public/index.html is out of date');
   assert.equal(read('brand/social-card.svg'), cardText(), 'brand/social-card.svg is out of date');
-  // The page's headline is the native test's, whatever else is in the record.
+  // The chart's caption describes the native test, whatever else is in the record.
   const native = buildLedger().rows.filter((row) => row.runtime === 'native');
-  assert.match(read('public/index.html'), new RegExp(`id="fig-gap">${Math.max(...native.map((row) => row.largestScoreGap)).toFixed(2)}<`));
+  assert.match(read('public/index.html'), new RegExp(`id="cap-honest">${Math.max(...native.map((row) => row.worstMargin)).toFixed(2)}<`));
 });
 
 test('the reference drafts the measuring page uses are complete', () => {

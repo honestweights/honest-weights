@@ -51,13 +51,10 @@ function downloadCell(job) {
 function draw(state) {
   const { totals } = state;
   $('summary').textContent =
-    `Language models on offer: ${state.models.map((model) => `${model.name} (${model.nodes} ${model.nodes === 1 ? 'node' : 'nodes'})`).join(', ')}. ` +
-    `One node writes each answer and ${state.config.replication} others check it against the model before it counts. ` +
-    `Embeddings go to ${state.config.replication} nodes and count only when they agree. ` +
-    `Jobs and results are public. ` +
+    `One computer writes each answer and ${state.config.replication} others check it before it counts. Jobs and results are public. ` +
     (totals.trustedOnline
-      ? `A trusted node is online and re-checking work${totals.unchecked ? `: ${totals.unchecked} tasks to go` : ''}.`
-      : 'No trusted node is online, so results are only cross-checked between volunteers.');
+      ? `The operator's checker is online and re-checking work${totals.unchecked ? `: ${totals.unchecked} tasks to go` : ''}.`
+      : "The operator's checker is not online, so results are only cross-checked between lenders.");
   $('nodes').textContent = totals.nodesOnline;
   $('speed').textContent = totals.textsPerSecond >= 10 ? totals.textsPerSecond.toFixed(0) : totals.textsPerSecond.toFixed(1);
   $('texts').textContent = totals.textsVerified.toLocaleString();

@@ -1,15 +1,36 @@
 # Fonts
 
-Three typefaces, each under the SIL Open Font License 1.1. The files are exactly as their makers publish them: nothing has been cut down, converted or renamed inside the file. Only the file names on disk were shortened.
+Three typefaces, each under the SIL Open Font License 1.1 with no reserved font name, so they may be cut down and converted. Each licence is beside its font.
 
-| File here | Typeface | Used for | Taken from | Commit | SHA-256 |
-| --- | --- | --- | --- | --- | --- |
-| `besley-bold.woff2` | Besley Bold, by Owen Earl | Headlines, the wordmark, "N.B." labels | `indestructible-type/Besley`, `fonts/webfonts/Besley-Bold.woff2` | `99d5b97` | `e09239b39992f70885b92f89ee88c14634d082f38cd0aa3ad8ea6e52a3015652` |
-| `atkinson-hyperlegible-next.woff2` | Atkinson Hyperlegible Next, variable weight | Reading and interface text | `googlefonts/atkinson-hyperlegible-next`, `fonts/webfonts/AtkinsonHyperlegibleNext[wght].woff2` | `7925f50` | `abde1ad5cf78b9ac575ef90d991f2e9101eb0b3b6668bde9a00e2e1e27d99afd` |
-| `atkinson-hyperlegible-mono.woff2` | Atkinson Hyperlegible Mono, variable weight | Figures, keys, ids, commands, stamps | `googlefonts/atkinson-hyperlegible-next-mono`, `fonts/webfonts/AtkinsonHyperlegibleMono[wght].woff2` | `154d503` | `4cf41c5cacdb2e98311929f3a482e95b2299ca34e6f389e8968a9075e355d58a` |
+| File here | Typeface | Used for | Kept |
+| --- | --- | --- | --- |
+| `newsreader.woff2` | Newsreader, by Production Type | Headlines and the one large figure on a result | Weights 400 to 500, optical sizes 16 to 72 |
+| `hanken-grotesk.woff2` | Hanken Grotesk, by Hanken Design Co. | All text, navigation, buttons and labels | Weights 400 to 700 |
+| `martian-mono.woff2` | Martian Mono, by Evil Martians | Numbers in tables, on the chart's axis, and commands | Width 87.5%, weights 400 to 500 |
 
-Together they are 137,052 bytes.
+Together they are 109,360 bytes.
 
-Each licence is beside its font: `OFL-Besley.txt`, `OFL-AtkinsonHyperlegibleNext.txt`, `OFL-AtkinsonHyperlegibleMono.txt`.
+## Where they came from
 
-No italic is shipped. A Besley italic would add about 64 KB, which is more than the page budget allows, so nothing in the pages is set in italic.
+The variable fonts in `google/fonts` at commit `4662aa0`: `ofl/newsreader/Newsreader[opsz,wght].ttf`, `ofl/hankengrotesk/HankenGrotesk[wght].ttf` and `ofl/martianmono/MartianMono[wdth,wght].ttf`.
+
+## How they were cut down
+
+With `fonttools` 4.69 (and `brotli`), which are tools for making the files and not something the project depends on:
+
+```bash
+fonttools varLib.instancer Newsreader.ttf wght=400:500 opsz=16:72 -o n.ttf
+fonttools varLib.instancer HankenGrotesk.ttf wght=400:700 -o h.ttf
+fonttools varLib.instancer MartianMono.ttf wdth=87.5 wght=400:500 -o m.ttf
+```
+
+then, for each, kept to Basic Latin, Latin-1 and a few marks of punctuation:
+
+```bash
+pyftsubset n.ttf --flavor=woff2 --no-hinting --desubroutinize \
+  --unicodes="U+0020-007E,U+00A0-00FF,U+2013,U+2014,U+2018,U+2019,U+201C,U+201D,U+2022,U+2026,U+2212,U+2192" \
+  --layout-features="kern,liga,calt,ccmp,locl,mark,mkmk,tnum,lnum,pnum,onum,zero,case" \
+  --output-file=newsreader.woff2
+```
+
+There is no italic. Nothing in the pages is set in italic.

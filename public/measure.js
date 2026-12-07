@@ -4,9 +4,14 @@
 //
 // The panel shows one group at a time, chosen by its state:
 // checking, unsupported, ready, downloading, measuring, done, failed, stopped.
+//
+// A finished result is drawn as a dot landing among the others in the record.
+// It can be copied as text, or as a link that shows the same result to
+// someone else. A shared link is only what its sender's browser said: the
+// page says so, because nobody has checked it.
 
 import { POWER_CLASSES, energyOfMeasurement, guessPowerClass } from './cost.js';
-import { fixed, percent } from './ledger-view.js';
+import { chartMarkup, fixed, inWords, percent } from './ledger-view.js';
 
 const $ = (id) => document.getElementById(id);
 const panel = $('in-tab');
@@ -17,10 +22,11 @@ const WORDS = {
   ready: 'Not started.',
   downloading: 'Downloading the model.',
   measuring: 'Measuring.',
-  done: 'Finished. Your slip is below.',
+  done: 'Finished. Your result is below.',
   failed: 'It did not finish.',
   stopped: 'Stopped. The run was discarded and nothing was sent.',
 };
+const LIMITS = { margin: 3, score: 4, rival: 0.8 };
 
 let state = panel.dataset.state;
 let engine = null;
@@ -32,6 +38,8 @@ function refresh() {
   const working = WORKING.includes(state);
   $('start').disabled = !canRun || !$('consent').checked || working || state === 'checking';
   $('start').textContent = ['done', 'failed', 'stopped'].includes(state) ? 'Measure again' : 'Start measuring';
+  // One filled button on the screen: once there is a result, it is the one that sends it.
+  $('start').classList.toggle('quiet', state === 'done');
   $('stop').disabled = !working;
   $('consent').disabled = working;
   $('use-cpu').disabled = working;
@@ -59,40 +67,95 @@ function setProgress(fraction) {
   else bar.value = Math.round(fraction * 100);
 }
 
+// ---- the result ---------------------------------------------------------------
+
 function ranIn(result) {
   if (result.runtime !== 'browser') return 'The command line';
-  return /gpu/i.test(result.device ?? '') ? 'Browser tab, graphics chip' : 'Browser tab, processor';
+  return /gpu/i.test(result.device ?? '') ? 'A browser tab, on the graphics chip' : 'A browser tab, on the processor';
 }
 
-// The slip. It takes a result from the engine, or a row as the command line
-// prints it, where the same figures have slightly different names.
-function showSlip(result, { label, model, kind, intro, heading, actions = false } = {}) {
-  const within = result.withinLimits ?? result.withinTolerance;
-  const [same, of] =
-    typeof result.identicalDrafts === 'string' ? result.identicalDrafts.split('/') : [result.identicalDrafts, result.drafts];
-  $('slip-kind').textContent = kind ?? 'Measuring slip';
-  $('slip-intro').textContent = intro ?? 'This is your machine. Nothing has been sent.';
-  $('slip-heading').textContent = heading ?? 'Your slip.';
-  $('slip-machine').textContent = label || result.machine || 'This machine';
-  $('slip-ran').textContent = ranIn(result);
-  $('slip-model').textContent = model ?? result.model ?? '';
-  $('slip-worst').textContent = fixed(result.worstMargin, 2);
-  $('slip-gap').textContent = fixed(result.largestScoreGap, 2);
-  $('slip-rival').textContent = percent(result.sameRival);
-  $('slip-swapped').textContent = fixed(result.tamperedMargin, 1);
-  $('slip-same').textContent = `${same} of ${of}`;
-  const verdict = $('slip-verdict');
-  verdict.className = `tag ${within ? 'complete' : 'outside'}`;
-  verdict.textContent = within ? 'Within the limits' : 'Outside the limits';
-  $('slip-note').textContent = within
-    ? "Within the limits means the other machines would accept this one's work, and it would accept theirs."
-    : 'Outside the limits. That is a finding, not a fault: it is exactly what the record needs.';
-  $('slip-actions').hidden = !actions;
-  $('slip-sending').hidden = !actions;
-  $('slip-copied').textContent = '';
+// The other measurements of the same test, to draw the cluster. None if the
+// record cannot be read: the result is then drawn on its own.
+async function othersIn(test) {
+  try {
+    const response = await fetch('ledger.json');
+    if (!response.ok) return [];
+    return (await response.json()).rows.filter((row) => row.test === test);
+  } catch {
+    return [];
+  }
 }
 
-// ---- with an engine -------------------------------------------------------
+// `how` says where the result came from: 'run' here, 'shared' by link, or
+// 'preview' while designing.
+async function showResult(result, { label, model, how = 'run' }) {
+  const within = Boolean(result.withinLimits);
+  const others = await othersIn(result.test);
+  $('result-heading').textContent = how === 'run' ? 'Your result' : how === 'shared' ? 'A shared result' : 'A design preview';
+  $('result-note').textContent =
+    how === 'run'
+      ? 'Nothing has been sent.'
+      : how === 'shared'
+        ? "This is what someone's browser reported. It is not in the record, and nobody has checked it."
+        : 'A preview of how a result looks. Nothing was measured on this machine.';
+  $('result-figure').textContent = fixed(result.worstMargin);
+  $('result-figure').classList.toggle('off', !within);
+  $('result-words').textContent =
+    `is how far this machine's least likely word sat below the model's first choice. ` +
+    (within
+      ? "It is within the limits: the other machines would accept this one's work, and it would accept theirs."
+      : 'It is outside the limits. That is a finding, not a fault, and exactly what the record needs.');
+  $('result-dots').innerHTML = chartMarkup(others, { worstMargin: result.worstMargin, off: !within }, '', result.tamperedMargin);
+  $('result-caption').textContent =
+    (others.length
+      ? `The open dot is this machine. The ${inWords(others.length)} filled ${others.length === 1 ? 'dot is the other measurement' : 'dots are the other measurements'} of the same test in the record. `
+      : 'The open dot is this machine. ') +
+    `The same answers with one word changed land at about ${Number(result.tamperedMargin).toFixed(1)}. Anything up to ${LIMITS.margin}, the short line, is accepted as honest.`;
+  $('result-machine').textContent = label || 'This machine';
+  $('result-ran').textContent = ranIn(result);
+  $('result-model').textContent = model ?? '';
+  $('result-worst').textContent = fixed(result.worstMargin);
+  $('result-gap').textContent = fixed(result.largestScoreGap);
+  $('result-rival').textContent = percent(result.sameRival) ?? 'not recorded';
+  $('result-swapped').textContent = fixed(result.tamperedMargin);
+  $('result-same').textContent = `${result.identicalDrafts} of ${result.drafts}`;
+  // A shared result has nothing to send: only the machine that measured can do that.
+  $('result-actions').hidden = how === 'shared';
+  $('result-sending').hidden = how === 'shared';
+  $('result-copied').textContent = '';
+  $('result').hidden = false;
+}
+
+// A link that shows this result to someone else. Everything is in the link
+// itself: nothing is stored anywhere.
+const SHARED = ['test', 'runtime', 'device', 'worstMargin', 'largestScoreGap', 'sameRival', 'identicalDrafts', 'drafts', 'tamperedMargin', 'withinLimits', 'measuredAt'];
+
+function linkFor(result, label, model) {
+  const kept = Object.fromEntries(SHARED.map((key) => [key, result[key]]));
+  const packed = btoa(unescape(encodeURIComponent(JSON.stringify({ label, model, result: kept }))));
+  return `${location.origin}${location.pathname}?r=${packed.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+}
+
+// Reads a shared link. Anything that is not the right shape is ignored.
+function fromLink(packed) {
+  try {
+    const { label, model, result } = JSON.parse(decodeURIComponent(escape(atob(packed.replace(/-/g, '+').replace(/_/g, '/')))));
+    for (const key of ['worstMargin', 'largestScoreGap', 'tamperedMargin', 'identicalDrafts', 'drafts']) {
+      if (!Number.isFinite(result[key])) return null;
+    }
+    if (result.sameRival != null && !Number.isFinite(result.sameRival)) return null;
+    return { label: String(label ?? '').slice(0, 80), model: String(model ?? '').slice(0, 80), result };
+  } catch {
+    return null;
+  }
+}
+
+async function copy(text, done) {
+  const copied = await navigator.clipboard?.writeText(text).then(() => true, () => false);
+  $('result-copied').textContent = copied ? done : 'Could not copy from this browser.';
+}
+
+// ---- with the engine ----------------------------------------------------------
 
 const labelNow = () => $('label').value.trim() || device?.suggestedLabel || 'This machine';
 
@@ -100,52 +163,6 @@ function describeTime({ low, high }) {
   if (high < 90) return `About ${Math.round(low)} to ${Math.round(high)} seconds`;
   const minutes = (seconds) => Math.max(1, Math.round(seconds / 60));
   return minutes(low) === minutes(high) ? `About ${minutes(high)} minutes` : `About ${minutes(low)} to ${minutes(high)} minutes`;
-}
-
-// Progress arrives many times a second. The sentence only changes every ten
-// per cent, so it can be read aloud without tripping over itself.
-function onProgress({ phase, percent: done }) {
-  if (phase === 'download') {
-    const tens = done == null ? null : Math.floor(done / 10) * 10;
-    setState('downloading', tens == null ? 'Downloading the model.' : `Downloading the model: ${tens}%.`);
-    setProgress(done == null ? undefined : done / 100);
-  } else if (phase === 'load') {
-    setState('measuring', 'Loading the model.');
-    setProgress();
-  } else if (phase === 'check') {
-    setState('measuring', 'Scoring the reference answers.');
-    setProgress();
-  } else if (phase === 'write') {
-    setState('measuring', 'Writing its own answers, to compare.');
-    setProgress();
-  }
-}
-
-async function run() {
-  setState('downloading', 'Starting.');
-  setProgress();
-  try {
-    const result = await engine.measure({ forceCpu: onProcessor(), onProgress });
-    const label = labelNow();
-    setState('done');
-    showSlip(result, { label, model: modelName(), actions: true });
-    $('slip-send').href = engine.submissionUrl(result, label);
-    $('slip-copy').onclick = async () => {
-      const copied = await navigator.clipboard?.writeText(engine.slipText(result, label)).then(() => true, () => false);
-      $('slip-copied').textContent = copied ? 'Copied.' : 'Could not copy from this browser. Use the button above instead.';
-    };
-    $('slip').scrollIntoView({ block: 'nearest' });
-  } catch (error) {
-    // The engine's message is already written for a person to read.
-    const what = String(error.message).replace(/[.\s]*$/, '.');
-    setState('failed', `${what} Nothing was sent. You can try again, or use the command line below.`);
-  }
-}
-
-// The engine has no way to be interrupted, so stopping means leaving: loading
-// the page afresh ends the work and frees the graphics card at once.
-function stop() {
-  location.replace(`${location.pathname}?stopped=1#in-tab`);
 }
 
 // "HuggingFaceTB/SmolLM2-135M-Instruct" is shown as "SmolLM2-135M-Instruct".
@@ -170,13 +187,58 @@ function showCost() {
     `, if this is ${kind.charAt(0).toLowerCase()}${kind.slice(1)}. A rough guide from published power figures, not a measurement of your machine. Expect the fans to spin up.`;
 }
 
+// Progress arrives many times a second. The sentence only changes every ten
+// per cent, so it can be read aloud without tripping over itself.
+function onProgress({ phase, percent: done }) {
+  if (phase === 'download') {
+    const tens = done == null ? null : Math.floor(done / 10) * 10;
+    setState('downloading', tens == null ? 'Downloading the model.' : `Downloading the model: ${tens}%.`);
+    setProgress(done == null ? undefined : done / 100);
+  } else if (phase === 'load') {
+    setState('measuring', 'Loading the model.');
+    setProgress();
+  } else if (phase === 'check') {
+    setState('measuring', 'Scoring the reference answers.');
+    setProgress();
+  } else if (phase === 'write') {
+    setState('measuring', 'Writing its own answers, to compare.');
+    setProgress();
+  }
+}
+
+async function run() {
+  setState('downloading', 'Starting.');
+  setProgress();
+  $('result').hidden = true;
+  try {
+    const result = await engine.measure({ forceCpu: onProcessor(), onProgress });
+    const label = labelNow();
+    setState('done');
+    await showResult(result, { label, model: modelName() });
+    $('result-send').href = engine.submissionUrl(result, label);
+    $('result-copy').onclick = () => copy(engine.slipText(result, label), 'Copied.');
+    $('result-link').onclick = () => copy(linkFor(result, label, modelName()), 'Link copied. It shows this result to whoever opens it.');
+    $('result').scrollIntoView({ block: 'start' });
+  } catch (error) {
+    // The engine's message is already written for a person to read.
+    const what = String(error.message).replace(/[.\s]*$/, '.');
+    setState('failed', `${what} Nothing was sent. You can try again, or use the command line below.`);
+  }
+}
+
+// The engine has no way to be interrupted, so stopping means leaving: loading
+// the page afresh ends the work and frees the graphics card at once.
+function stop() {
+  location.replace(`${location.pathname}?stopped=1`);
+}
+
 async function attach() {
   setState('checking');
   try {
     engine = await import('./crosscheck-engine.js');
     [device, reference] = await Promise.all([engine.describeDevice(), engine.loadReference()]);
   } catch (error) {
-    setState('unsupported', `The measuring part of this page could not be loaded: ${error.message}`);
+    setState('unsupported', `The measuring part of this page could not be loaded: ${String(error.message).replace(/[.\s]*$/, '.')}`);
     return;
   }
   showCost();
@@ -184,11 +246,9 @@ async function attach() {
   $('use-cpu').addEventListener('change', showCost);
   $('label').value = device.suggestedLabel ?? '';
   $('device').textContent = device.webgpu
-    ? `${device.renderer ?? device.suggestedLabel ?? 'Graphics card'}: can be used`
-    : 'No graphics card this browser can use. It will run on the processor, more slowly.';
-  $('device-note').textContent = device.mobile
-    ? 'This looks like a phone or tablet. It may run out of memory before it finishes. Nothing is harmed if it does.'
-    : '';
+    ? `${device.renderer ?? device.suggestedLabel ?? 'a graphics card'}, which this page can use`
+    : 'no graphics card this browser can use, so it will run on the processor, more slowly';
+  $('device-note').textContent = device.mobile ? 'This looks like a phone or tablet. It may run out of memory before it finishes. Nothing is harmed if it does.' : '';
   canRun = true;
   setState(params.has('stopped') ? 'stopped' : 'ready');
   $('start').addEventListener('click', run);
@@ -198,48 +258,46 @@ async function attach() {
 $('consent').addEventListener('change', refresh);
 refresh();
 
-// ---- looking at each state while designing --------------------------------
+// ---- looking at each state while designing ------------------------------------
 //
-// measure.html?preview=measuring shows that state with no engine. The slip it
+// measure.html?preview=measuring shows that state with no engine. The result it
 // shows is a real row of the record, and is marked as a preview so that it can
 // never pass for a measurement.
 
 const preview = params.get('preview');
+const shared = params.get('r');
 if (preview) {
   const recorded = {
-    machine: 'Apple M4, processor only',
-    worstMargin: 0.9,
-    largestScoreGap: 0.72,
-    sameRival: 0.969,
-    tamperedMargin: 40.6,
-    identicalDrafts: '6/8',
-    withinTolerance: true,
+    test: 'qwen3-4b-q4-native-1',
+    runtime: 'native',
+    worstMargin: 0.8966,
+    largestScoreGap: 0.7178,
+    sameRival: 0.9689,
+    tamperedMargin: 40.63,
+    identicalDrafts: 6,
+    drafts: 8,
+    withinLimits: true,
   };
   if (preview === 'unsupported') setState('unsupported');
   else {
     canRun = true;
-    $('device').textContent = 'Graphics card: can be used';
-    $('label').value = 'Apple M4, processor only';
+    $('device').textContent = 'a graphics card, which this page can use';
+    $('label').value = 'Apple M4';
     $('consent').checked = preview !== 'ready';
-    const slip = preview === 'done' || preview === 'outside';
+    const done = preview === 'done' || preview === 'outside';
     setState(
-      slip ? 'done' : preview,
-      preview === 'failed' ? 'It did not finish: the graphics card ran out of memory. Close other tabs and try again, or use the command line.' : undefined,
+      done ? 'done' : preview,
+      preview === 'failed' ? 'The measurement could not finish: the graphics card ran out of memory. Nothing was sent. You can try again, or use the command line below.' : undefined,
     );
     if (preview === 'downloading') setProgress(0.4);
     if (preview === 'measuring') setProgress();
-    if (slip) {
-      showSlip(
-        { ...recorded, withinTolerance: preview === 'done' },
-        {
-          model: 'Qwen3 4B',
-          kind: 'Design preview · not a real result',
-          intro: 'A preview of how a finished slip looks. Nothing was measured on this machine.',
-          actions: true,
-        },
-      );
+    if (done) {
+      const outside = preview === 'outside';
+      showResult({ ...recorded, withinLimits: !outside, worstMargin: outside ? 6.2 : recorded.worstMargin }, { label: 'Apple M4, processor', model: 'Qwen3 4B', how: 'preview' });
     }
   }
 } else {
   attach();
+  const opened = shared && fromLink(shared);
+  if (opened) showResult(opened.result, { label: opened.label, model: opened.model, how: 'shared' });
 }

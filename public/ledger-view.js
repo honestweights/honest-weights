@@ -1,46 +1,101 @@
-// The record, turned from data into what the front page shows.
+// The record, turned from data into what the pages show.
 //
 // This file touches no page: it takes the contents of ledger.json and returns
-// strings. Two things use it, so that they can never disagree:
+// strings. Three things use it, so that they can never disagree:
 //
-//   ledger.js      in the browser, to redraw the record when the page loads
-//   a build step   to write the same record into index.html itself, so the
-//                  page reads with scripts off: applyToPage(html, ledger)
+//   ledger.js              in the browser, to redraw the record on the front page
+//   measure.js             to draw the chart a result lands in
+//   scripts/build-ledger   to write the same record into index.html itself, so
+//                          the page reads with scripts off: applyToPage()
 //
 // Measurements made with different tests cannot be compared, so each test has
-// its own table. The headline and the chart describe one test only: the one
+// its own table. The chart and its caption describe one test only: the one
 // run with the native app, which uses the larger model.
 
 const SCALE = 45; // the chart runs from 0 to 45
-const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const SOURCES = { ci: "one of GitHub's own machines", issue: 'sent in by its owner', maintainer: "the maintainer's machine" };
 
 const escape = (text) =>
   String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-// A difference too small to show is said to be small, not rounded to nothing.
-export function fixed(value, places) {
+export const inWords = (count) => WORDS[count] ?? String(count);
+
+// A figure to a fixed number of places. A difference too small to show is
+// said to be small, not rounded to nothing.
+export function fixed(value, places = 2) {
   const number = Number(value);
-  if (number === 0) return '0';
   const least = 10 ** -places;
-  return Math.abs(number) < least / 2 ? `under ${least.toFixed(places)}` : number.toFixed(places);
+  if (number !== 0 && Math.abs(number) < least / 2) return `<${least.toFixed(places)}`;
+  return number.toFixed(places);
 }
 
 // An early run did not record this figure for two machines.
-export const percent = (share) => (share == null ? 'not recorded' : `${(100 * share).toFixed(1).replace(/\.0$/, '')}%`);
+export const percent = (share) => (share == null ? null : `${(100 * share).toFixed(1)}%`);
 
-function range(values, places) {
-  const low = fixed(Math.min(...values), places);
-  const high = fixed(Math.max(...values), places);
-  return low === high ? low : `${low} to ${high}`;
+// ---- the chart ---------------------------------------------------------------
+//
+// One dot for each measurement, placed by how far its worst word sat below the
+// model's first choice. Dots that would overlap step above and below the line.
+
+const CHART = { width: 640, height: 96, line: 48, left: 8, right: 632, radius: 6 };
+
+// Where each dot goes: across by its value, and stepped above or below the
+// line when it would otherwise sit on top of another.
+export function placeDots(values, { left, right, line, radius }) {
+  const step = radius * 2 + 1.5;
+  const placed = [];
+  for (const value of [...values].sort((a, b) => a - b)) {
+    const x = left + ((right - left) * Math.min(value, SCALE)) / SCALE;
+    for (const lane of [0, -1, 1, -2, 2, -3, 3]) {
+      const y = line + lane * step;
+      if (placed.every((dot) => Math.hypot(dot.x - x, dot.y - y) >= step - 0.5)) {
+        placed.push({ x, y });
+        break;
+      }
+    }
+  }
+  return placed;
 }
 
+const across = (value) => placeDots([value], CHART)[0].x;
+
+// The drawing itself, as the inside of an <svg viewBox="0 0 640 96">.
+//   rows    measurements of one test
+//   yours   optionally, a result to show landing among them:
+//           { worstMargin, off } where off means it is outside the limits
+//   swapped a changed-word figure to draw when there are no rows to take it from
+export function chartMarkup(rows, yours = null, pad = '', swapped = null) {
+  const lines = [
+    `<line class="line" x1="0" y1="${CHART.line}" x2="${CHART.width}" y2="${CHART.line}"/>`,
+    `<line class="limit" x1="${across(3).toFixed(1)}" y1="${CHART.line - 22}" x2="${across(3).toFixed(1)}" y2="${CHART.line + 22}"/>`,
+  ];
+  // Your dot takes its place among the others, so it is placed with them.
+  const values = rows.map((row) => row.worstMargin);
+  if (yours) values.push(yours.worstMargin);
+  const placed = placeDots(values, CHART);
+  const mine = yours ? placed.findIndex((dot) => Math.abs(dot.x - across(yours.worstMargin)) < 0.05) : -1;
+  placed.forEach((dot, index) => {
+    if (index !== mine) lines.push(`<circle class="ink" cx="${dot.x.toFixed(1)}" cy="${dot.y.toFixed(1)}" r="${CHART.radius}"/>`);
+  });
+  const changed = rows.length ? rows.reduce((sum, row) => sum + row.tamperedMargin, 0) / rows.length : swapped;
+  if (changed != null) lines.push(`<circle class="off" cx="${across(changed).toFixed(1)}" cy="${CHART.line}" r="${CHART.radius}"/>`);
+  if (mine >= 0) {
+    const dot = placed[mine];
+    lines.push(`<circle class="yours${yours.off ? ' off' : ''}" cx="${dot.x.toFixed(1)}" cy="${dot.y.toFixed(1)}" r="${CHART.radius - 1.25}"/>`);
+  }
+  return lines.map((line) => pad + line).join('\n');
+}
+
+// ---- the tables --------------------------------------------------------------
+
 const COLUMNS = [
-  ['Worst honest word', (row) => fixed(row.worstMargin, 2)],
-  ['Furthest from reference', (row) => fixed(row.largestScoreGap, 2)],
+  ['Worst word', (row) => fixed(row.worstMargin)],
+  ['From the reference', (row) => fixed(row.largestScoreGap)],
   ['Same runner-up', (row) => percent(row.sameRival)],
-  ['One word changed', (row) => fixed(row.tamperedMargin, 1)],
-  ['Wrote the same text', (row) => `${row.identicalDrafts} of ${row.drafts}`],
+  ['One word changed', (row) => fixed(row.tamperedMargin)],
+  ['Same text', (row) => `${row.identicalDrafts} of ${row.drafts}`],
+  ['Measured', (row) => row.measuredAt || null],
 ];
 
 // Text in which `backticks` mark a command.
@@ -61,7 +116,7 @@ function machineCell(row) {
 
 function table(rows, name, pad) {
   const lines = [
-    `<div class="table-wrap" tabindex="0" role="region" aria-label="Measurements: ${escape(name)}">`,
+    `<div class="table-wrap wide" tabindex="0" role="region" aria-label="Measurements: ${escape(name)}">`,
     '  <table class="ledger" role="table">',
     '    <thead>',
     '      <tr role="row">',
@@ -71,26 +126,35 @@ function table(rows, name, pad) {
     '    </thead>',
     '    <tbody>',
   ];
-  for (const row of rows) {
+  // Sorted by what matters: the furthest from the reference first.
+  for (const row of [...rows].sort((a, b) => b.largestScoreGap - a.largestScoreGap)) {
     lines.push('      <tr role="row">', `        ${machineCell(row)}`);
-    for (const [label, read] of COLUMNS) lines.push(`        <td role="cell" class="num" data-label="${label}">${escape(read(row))}</td>`);
+    for (const [label, read] of COLUMNS) {
+      const value = read(row);
+      lines.push(
+        value == null
+          ? `        <td role="cell" class="num words" data-label="${label}">not recorded</td>`
+          : `        <td role="cell" class="num" data-label="${label}">${escape(value)}</td>`,
+      );
+    }
     lines.push('      </tr>');
   }
   lines.push('    </tbody>', '  </table>', '</div>');
   return lines.map((line) => pad + line);
 }
 
-// Everything the page shows that comes from the record.
+// ---- everything the front page shows that comes from the record ---------------
+//
+//   rows    the measurements the chart and its caption describe
 //   text    what to write inside the element with each id
-//   blocks  markup for the three larger parts of the page
-//   rows    the measurements the headline and the chart describe
+//   blocks  markup for the larger parts of the page
 export function recordView({ rows = [], tests = [], wanted = [] }, pad = '            ') {
   const groups = new Map();
   for (const row of rows) groups.set(row.test, [...(groups.get(row.test) ?? []), row]);
   const about = (id) => tests.find((test) => test.id === id) ?? { id, name: `Test ${id}`, model: '' };
-  const nameOf = (id, joiner) => [about(id).name, about(id).model].filter(Boolean).join(joiner);
+  const nameOf = (id) => [about(id).name, about(id).model].filter(Boolean).join(' · ');
 
-  // The headline's test: the native one, or failing that the one with most rows.
+  // The chart's test: the native one, or failing that the one with most rows.
   const bySize = [...groups.entries()].sort((a, b) => b[1].length - a[1].length);
   const [firstId, first] = bySize.find(([, group]) => group.some((row) => row.runtime === 'native')) ?? bySize[0];
   const ordered = [[firstId, first], ...bySize.filter(([id]) => id !== firstId)];
@@ -103,38 +167,30 @@ export function recordView({ rows = [], tests = [], wanted = [] }, pad = '      
     facts += '.';
     if (test.reference) facts += ` Reference: ${escape(test.reference)}.`;
     if (test.how) facts += ` To add one: ${withCode(test.how)}`;
-    tables.push(`${pad}<h3 class="record-heading">${escape(nameOf(id, ' · '))}</h3>`, `${pad}<p class="fine">${facts}</p>`, ...table(group, nameOf(id, ' · '), pad));
+    tables.push(`${pad}<h3>${escape(nameOf(id))}</h3>`, `${pad}<p class="fine">${facts}</p>`, ...table(group, nameOf(id), pad));
   }
 
-  const gaps = first.map((row) => row.largestScoreGap);
-  const swapped = first.map((row) => row.tamperedMargin);
-  const place = (value) => `${Math.min(99.6, Math.max(0.4, (100 * value) / SCALE)).toFixed(2)}%`;
+  const swapped = first.reduce((sum, row) => sum + row.tamperedMargin, 0) / first.length;
   const kinds = new Set(rows.map((row) => row.label)).size;
+  // The status line names the two kinds of card people most expect to see.
+  const missing = ['NVIDIA', 'AMD'].filter((maker) => wanted.some((item) => String(item.label ?? item).includes(`${maker} graphics card`)));
+  const lowerFirst = (text) => (/^An? [A-Z]{2}/.test(text) || /^An? [A-Z][a-z]+ [A-Z]/.test(text) ? text.replace(/^A/, 'a') : text.charAt(0).toLowerCase() + text.slice(1));
 
   return {
     rows: first,
     text: {
-      'h1-count': WORDS[first.length] ?? String(first.length),
-      'h1-gap': String(Math.max(1, Math.ceil(Math.max(...gaps)))),
-      'h1-swapped': String(Math.floor(Math.min(...swapped))),
-      'fig-count': String(rows.length),
-      'fig-kinds': String(kinds),
-      'fig-gap': fixed(Math.max(...gaps), 2),
-      'fig-swapped': range(swapped, 1),
-      'fig-wanted': String(wanted.length),
-      'fig-test': `${nameOf(firstId, ', ')}: ${first.length} measurements`,
-      'chart-honest': range(first.map((row) => row.worstMargin), 2),
-      'chart-swapped': range(swapped, 1),
+      'cap-count': inWords(first.length),
+      'cap-honest': fixed(Math.max(...first.map((row) => row.worstMargin))),
+      'cap-swapped': swapped.toFixed(1),
+      'status-kinds': inWords(kinds),
+      'status-missing': missing.length ? `, none of them an ${missing.join(' or ')} card` : '',
+      'record-count': String(rows.length),
+      'record-kinds': inWords(kinds),
+      'wanted-line': wanted.map((item) => lowerFirst(String(item.label ?? item))).join(', '),
     },
     blocks: {
+      chart: chartMarkup(first, null, pad),
       tables: tables.join('\n'),
-      wanted: wanted
-        .map((item) => `${pad}<li><strong>${escape(typeof item === 'string' ? item : item.label)}</strong> Nobody yet. <a href="measure.html">Be the first.</a></li>`)
-        .join('\n'),
-      marks: [
-        ...first.map((row) => `${pad}<span class="gap-mark" style="left: ${place(row.worstMargin)}"></span>`),
-        `${pad}<span class="gap-mark swapped" style="left: ${place(swapped.reduce((sum, value) => sum + value, 0) / swapped.length)}"></span>`,
-      ].join('\n'),
     },
   };
 }
@@ -143,8 +199,8 @@ export function recordView({ rows = [], tests = [], wanted = [] }, pad = '      
 // The page marks each larger part with a pair of comments, and each figure
 // with an id:
 //
-//   <!-- ledger:tables --> ... <!-- /ledger:tables -->     also wanted, marks
-//   <dd id="fig-count">12</dd>
+//   <!-- ledger:chart --> ... <!-- /ledger:chart -->       also tables
+//   <span id="record-count">12</span>
 //
 // If the result equals the file already on disk, the page is up to date.
 export function applyToPage(html, ledger) {

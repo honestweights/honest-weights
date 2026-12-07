@@ -828,7 +828,7 @@ test('a dead link gets a page, an unknown API path gets JSON, and fonts are serv
   assert.equal(api.status, 404);
   assert.deepEqual(await api.json(), { error: 'not found' });
 
-  const font = await fetch(`${base}/fonts/besley-bold.woff2`);
+  const font = await fetch(`${base}/fonts/newsreader.woff2`);
   assert.equal(font.status, 200);
   assert.equal(font.headers.get('content-type'), 'font/woff2');
   assert.equal(Buffer.from(await font.arrayBuffer()).subarray(0, 4).toString('latin1'), 'wOF2');

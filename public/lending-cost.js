@@ -40,8 +40,10 @@ function draw() {
   if ($('power-cost').textContent !== words) $('power-cost').textContent = words;
 }
 
+// Short names, so the menu is never cut off. cost.js has the full descriptions.
+const NAMES = { 'built-in': 'Laptop or small computer', 'mid-card': 'Desktop, mid-range graphics card', 'big-card': 'Desktop, high-end graphics card' };
 const select = $('power-class');
-select.replaceChildren(...POWER_CLASSES.map((entry) => Object.assign(document.createElement('option'), { value: entry.id, textContent: entry.name })));
+select.replaceChildren(...POWER_CLASSES.map((entry) => Object.assign(document.createElement('option'), { value: entry.id, textContent: NAMES[entry.id] ?? entry.name })));
 const mobile = navigator.userAgentData?.mobile ?? /android|iphone|ipad|mobile/i.test(navigator.userAgent);
 select.value = guessPowerClass(rendererName(), { mobile });
 select.addEventListener('change', draw);

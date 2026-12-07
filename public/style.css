@@ -1,199 +1,120 @@
 /*
-  One stylesheet for every page. No build step.
+  One stylesheet for every page. No build step. The system is recorded in
+  brand/README.md.
 
-  The look is a lending desk: a white desk, manila slips for anything that is
-  a record, blue-black ink, and two stamp inks. Indigo means a mark was made
-  (an action, a link, a check passed). Red means refused. There is no green.
+  One idea carries the look: honest results sit close together in ink, and the
+  one that is off sits apart in vermilion. Vermilion is used for that and for
+  nothing else. Everything around it is quiet: near-white, near-black, warm
+  greys, hairline rules and space. No fills, no boxes around blocks.
 
   Contents
     1  Fonts
     2  Tokens (light, dark, and the manual switch)
-    3  Base
-    4  Page frame: skip link, header, footer
-    5  Type
-    6  Buttons and links
-    7  Form controls
-    8  Slips, leader rows, notes
-    9  State: status line, progress, stamps
-   10  Ledgers (tables)
-   11  Landing page pieces
-   12  Motion and reduced motion
+    3  Base and type
+    4  Page frame: header, sections, footer
+    5  Links and buttons
+    6  Forms
+    7  Tables
+    8  The chart
+    9  State: status line, progress, small pieces
+   10  Page-specific pieces
 */
 
 /* ---- 1. Fonts ----------------------------------------------------------- */
 
 @font-face {
-  font-family: 'Besley';
-  src: url('fonts/besley-bold.woff2') format('woff2');
-  font-weight: 700;
+  font-family: 'Newsreader';
+  src: url('fonts/newsreader.woff2') format('woff2');
+  font-weight: 400 500;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'Atkinson Hyperlegible Next';
-  src: url('fonts/atkinson-hyperlegible-next.woff2') format('woff2');
-  font-weight: 200 800;
+  font-family: 'Hanken Grotesk';
+  src: url('fonts/hanken-grotesk.woff2') format('woff2');
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'Atkinson Hyperlegible Mono';
-  src: url('fonts/atkinson-hyperlegible-mono.woff2') format('woff2');
-  font-weight: 200 800;
+  font-family: 'Martian Mono';
+  src: url('fonts/martian-mono.woff2') format('woff2');
+  font-weight: 400 500;
   font-style: normal;
   font-display: swap;
 }
 
 /*
   Stand-ins sized to match, so nothing moves when the real font arrives.
-  Measured in Chromium on macOS: a line of Besley Bold is 5% wider than the
-  same line in Georgia Bold, and Atkinson Hyperlegible Next is 1% narrower
-  than Arial.
+  Measured in Chromium on macOS: a line of Newsreader Medium is 2% narrower
+  than the same line in Georgia, and Hanken Grotesk is 1% wider than Arial.
 */
 @font-face {
-  font-family: 'Besley Fallback';
-  src: local('Georgia Bold'), local('Georgia-Bold'), local('Georgia');
-  font-weight: 700;
-  size-adjust: 105%;
+  font-family: 'Newsreader Fallback';
+  src: local('Georgia');
+  size-adjust: 98%;
 }
 
 @font-face {
-  font-family: 'Atkinson Fallback';
+  font-family: 'Hanken Fallback';
   src: local('Arial');
-  size-adjust: 99%;
+  size-adjust: 101%;
 }
 
 /* ---- 2. Tokens ---------------------------------------------------------- */
 
 :root {
-  /*
-    The display name. This is the one place it is written: the mark, the
-    footers and the browser tab's title all read it from here.
-  */
+  /* The display name. This is the one place the pages read it from. */
   --name: 'On Loan';
 
   color-scheme: light;
-  --desk: #ffffff;
-  --manila: #f3e6c0;
-  --band: #e6d49f;
-  --ink: #14162b;
-  --pencil: #55566a;
-  --rule: #6f6c58;
-  --stamp: #3b2fb5;
-  --on-stamp: #ffffff;
-  --refused: #a3231c;
-  --caution: #734600;
-  --field: #ffffff;
-  --action: #3b2fb5;
-  --on-action: #ffffff;
+  --bg: #fbfbf9;
+  --text: #18181b;
+  --muted: #5d5d63;
+  --rule: #e4e3df;
+  --border: #8a8a90; /* edges of things you can type in or tick */
+  --accent: #c2361b; /* vermilion: the one that is off, and nothing else */
 
-  --display: 'Besley', 'Besley Fallback', Georgia, 'Times New Roman', serif;
-  --text: 'Atkinson Hyperlegible Next', 'Atkinson Fallback', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --mono: 'Atkinson Hyperlegible Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --serif: 'Newsreader', 'Newsreader Fallback', Georgia, 'Times New Roman', serif;
+  --sans: 'Hanken Grotesk', 'Hanken Fallback', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'Martian Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
-  --s1: 4px;
-  --s2: 8px;
-  --s3: 12px;
-  --s4: 16px;
-  --s5: 24px;
-  --s6: 32px;
-  --s7: 48px;
-  --s8: 64px;
-  --s9: 96px;
+  /* Five sizes. */
+  --size-display: clamp(2.25rem, 4.6vw + 1.1rem, 3.5rem);
+  --size-title: 1.625rem;
+  --size-lede: 1.1875rem;
+  --size-body: 1.0625rem;
+  --size-small: 0.875rem;
 
-  --corner: 6px;
-  --tilt: -2deg;
-  --fast: 120ms;
-  --press: 160ms;
-  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --measure: 36em; /* a column of text */
+  --wide: 67.5rem; /* data: 1080px */
 }
 
-/* Dark, when the system asks for it and the person has not chosen light. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --desk: #101216;
-    --manila: #26231b;
-    --band: #33302a;
-    --ink: #f3e8c8;
-    --pencil: #b9b197;
-    --rule: #8f8870;
-    --stamp: #b9b4ff;
-    --on-stamp: #14162b;
-    --refused: #ff9289;
-    --caution: #f0b060;
-    --field: #101216;
-    --action: #e8dab0;
-    --on-action: #14162b;
+    --bg: #111113;
+    --text: #ededea;
+    --muted: #a1a1a6;
+    --rule: #2a2a2e;
+    --border: #707077;
+    --accent: #ec5c40;
   }
 }
 
-/* Dark, chosen by hand. The same values as above. */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --desk: #101216;
-  --manila: #26231b;
-  --band: #33302a;
-  --ink: #f3e8c8;
-  --pencil: #b9b197;
-  --rule: #8f8870;
-  --stamp: #b9b4ff;
-  --on-stamp: #14162b;
-  --refused: #ff9289;
-  --caution: #f0b060;
-  --field: #101216;
-  --action: #e8dab0;
-  --on-action: #14162b;
+  --bg: #111113;
+  --text: #ededea;
+  --muted: #a1a1a6;
+  --rule: #2a2a2e;
+  --border: #707077;
+  --accent: #ec5c40;
 }
 
-/*
-  In the dark theme the records stay manila: paper under a lamp, on a dark
-  desk. Manila is the one colour that says "this is a record", so it is the
-  same in both themes, a little dimmer here so it does not glare. Inside a
-  record the inks are the daytime ones, since they are written on paper.
-  The list of records is the same in both rules below.
-*/
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) :is(.card, .slip, .stats, .leaders:not(.plain), .terms > div, .gap) {
-    --desk: #fffdf6;
-    --manila: #e8dab0;
-    --band: #d5c48f;
-    --ink: #14162b;
-    --pencil: #4f5064;
-    --rule: #66634f;
-    --stamp: #3b2fb5;
-    --on-stamp: #ffffff;
-    --refused: #9c2019;
-    --caution: #6b4100;
-    --field: #fffdf6;
-    --action: #3b2fb5;
-    --on-action: #ffffff;
-    color: var(--ink);
-    color-scheme: light;
-  }
-}
-
-:root[data-theme='dark'] :is(.card, .slip, .stats, .leaders:not(.plain), .terms > div, .gap) {
-  --desk: #fffdf6;
-  --manila: #e8dab0;
-  --band: #d5c48f;
-  --ink: #14162b;
-  --pencil: #4f5064;
-  --rule: #66634f;
-  --stamp: #3b2fb5;
-  --on-stamp: #ffffff;
-  --refused: #9c2019;
-  --caution: #6b4100;
-  --field: #fffdf6;
-  --action: #3b2fb5;
-  --on-action: #ffffff;
-  color: var(--ink);
-  color-scheme: light;
-}
-
-/* ---- 3. Base ------------------------------------------------------------ */
+/* ---- 3. Base and type --------------------------------------------------- */
 
 *,
 *::before,
@@ -204,14 +125,14 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  scroll-padding-top: var(--s5);
+  scroll-padding-top: 1.5rem;
 }
 
 body {
   margin: 0;
-  background: var(--desk);
-  color: var(--ink);
-  font: 400 1.0625rem/1.55 var(--text);
+  background: var(--bg);
+  color: var(--text);
+  font: 400 var(--size-body) / 1.55 var(--sans);
 }
 
 [hidden] {
@@ -219,76 +140,86 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--stamp);
-  outline-offset: 2px;
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
   border-radius: 2px;
 }
 
-/*
-  With scripts off, what cannot work is not shown. The theme switch keeps its
-  place so the header does not move; the measuring panel gives way to a note.
-*/
-html:not(.js) .theme {
-  visibility: hidden;
+h1,
+h2 {
+  font-family: var(--serif);
+  font-weight: 500;
+  text-wrap: balance;
+  margin: 0;
 }
 
-html:not(.js) #in-tab {
-  display: none;
+h1 {
+  font-size: var(--size-display);
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  margin-bottom: 1.25rem;
 }
 
-/* ---- 4. Page frame ------------------------------------------------------ */
-
-.skip {
-  position: absolute;
-  left: var(--s4);
-  top: -100px;
-  z-index: 10;
-  background: var(--action);
-  color: var(--on-action);
-  padding: var(--s3) var(--s4);
-  border-radius: var(--corner);
-  font-weight: 700;
-  text-decoration: none;
+/* A headline of two sentences sets one to a line. */
+h1 > span {
+  display: block;
 }
 
-.skip:focus {
-  top: var(--s3);
+h2 {
+  font-size: var(--size-title);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  margin-bottom: 1rem;
 }
 
-.site,
-.page,
-.foot {
-  width: 100%;
-  max-width: 68rem;
-  margin: 0 auto;
-  padding-left: var(--s4);
-  padding-right: var(--s4);
+h3 {
+  font: 650 var(--size-body) / 1.4 var(--sans);
+  margin: 2rem 0 0.5rem;
 }
 
-.site {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  grid-template-areas: 'mark chip theme' 'nav nav nav';
-  align-items: center;
-  column-gap: var(--s3);
-  row-gap: var(--s2);
-  padding-top: var(--s4);
-  padding-bottom: var(--s2);
-  border-bottom: 1px solid var(--band);
+p,
+ul,
+ol,
+dl {
+  margin: 0 0 1rem;
 }
 
-/* The mark is a stamp: the name in a ruled box, turned two degrees. */
-.mark {
-  grid-area: mark;
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  text-decoration: none;
+ul,
+ol {
+  padding-left: 1.25em;
 }
 
-.mark span::before,
-.name::before {
-  content: var(--name);
+li {
+  margin-bottom: 0.4rem;
+}
+
+.lede {
+  font-size: var(--size-lede);
+  line-height: 1.5;
+  margin-bottom: 2rem;
+}
+
+.fine,
+figcaption,
+caption {
+  font-size: var(--size-small);
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+code,
+kbd,
+pre {
+  font-family: var(--mono);
+  font-size: 0.82em;
+}
+
+pre {
+  margin: 0.5rem 0 1rem;
+  padding: 0.75rem 0 0.75rem 1rem;
+  border-left: 1px solid var(--border);
+  overflow-x: auto;
+  line-height: 1.7;
 }
 
 /* Read aloud, not shown. */
@@ -301,43 +232,102 @@ html:not(.js) #in-tab {
   white-space: nowrap;
 }
 
-.mark span {
-  display: inline-block;
-  font: 700 1rem/1 var(--display);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--stamp);
-  border: 2px solid var(--stamp);
-  border-radius: 5px;
-  padding: 7px 10px 6px;
-  transform: rotate(var(--tilt));
-  white-space: nowrap;
+/* With scripts off, what cannot work is not shown. */
+html:not(.js) .needs-js {
+  display: none;
 }
 
-.chip {
-  grid-area: chip;
-  justify-self: start;
-  font: 700 0.75rem/1 var(--mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--caution);
-  border: 1.5px dashed var(--caution);
-  border-radius: 3px;
-  padding: 5px 7px 4px;
+/* ---- 4. Page frame ------------------------------------------------------ */
+
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: -100px;
+  z-index: 10;
+  background: var(--text);
+  color: var(--bg);
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  font-weight: 600;
+  text-decoration: none;
 }
 
-.theme {
-  grid-area: theme;
-  min-width: 7rem;
-  white-space: nowrap;
+.skip:focus {
+  top: 0.75rem;
 }
 
-.site nav {
-  grid-area: nav;
+.site,
+main,
+.foot,
+.sub,
+.notice {
+  width: 100%;
+  max-width: var(--wide);
+  margin: 0 auto;
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
+}
+
+@media (min-width: 720px) {
+  .site,
+  main,
+  .foot,
+  .sub,
+  .notice {
+    padding-left: 2.5rem;
+    padding-right: 2.5rem;
+  }
+}
+
+.site {
   display: flex;
   flex-wrap: wrap;
-  column-gap: var(--s1);
-  margin: 0 calc(-1 * var(--s2));
+  align-items: center;
+  column-gap: 1.5rem;
+  padding-top: 1.25rem;
+  padding-bottom: 0.5rem;
+}
+
+/* The mark: two dots close together and one set apart, then the name. */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  margin-right: auto;
+  color: var(--text);
+  font-weight: 650;
+  font-size: var(--size-body);
+  text-decoration: none;
+}
+
+.brand svg {
+  flex: none;
+  width: 1.75rem;
+  height: 0.75rem;
+}
+
+.brand .ink,
+.chart .ink {
+  fill: var(--text);
+}
+
+.brand .off,
+.chart .off {
+  fill: var(--accent);
+}
+
+.brand span::before,
+.name::before {
+  content: var(--name);
+}
+
+.site nav,
+.sub {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.5rem;
+  font-size: var(--size-small);
 }
 
 .site nav a,
@@ -345,256 +335,165 @@ html:not(.js) #in-tab {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 var(--s2);
-  color: var(--ink);
-  font-weight: 600;
-  font-size: 0.9375rem;
+  color: var(--muted);
   text-decoration: none;
-  border-bottom: 3px solid transparent;
 }
 
 .site nav a:hover,
 .sub a:hover {
-  border-bottom-color: var(--band);
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
 }
 
 .site nav a[aria-current='page'],
 .sub a[aria-current='page'] {
-  border-bottom-color: var(--stamp);
-  color: var(--stamp);
+  color: var(--text);
+  font-weight: 600;
 }
 
 /* The pages that belong to a running swarm have a second row of their own. */
 .sub {
-  width: 100%;
-  max-width: 68rem;
-  margin: 0 auto;
-  padding: 0 var(--s4);
-  display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  column-gap: var(--s1);
-  background: var(--manila);
-  border-bottom: 1px solid var(--band);
+  border-top: 1px solid var(--rule);
+  padding-top: 0;
+  padding-bottom: 0;
 }
 
-.sub .label {
-  margin-right: var(--s3);
-  color: var(--ink);
+.sub > span {
+  color: var(--muted);
 }
 
-@media (min-width: 720px) {
-  .site {
-    grid-template-columns: auto auto 1fr auto;
-    grid-template-areas: 'mark chip nav theme';
-    padding-top: var(--s3);
-    padding-bottom: var(--s3);
-  }
-
-  .site nav {
-    justify-content: flex-end;
-    margin: 0;
-    column-gap: var(--s3);
-  }
+main {
+  padding-top: 3.5rem;
+  padding-bottom: 5rem;
 }
 
-.page {
-  padding-top: var(--s6);
-  padding-bottom: var(--s8);
+/* Text runs in one column. Data may be wider: mark it "wide". */
+main > *,
+main section > *,
+.notice > * {
+  max-width: var(--measure);
 }
 
-/* The tools are one narrow column: a form you can finish. */
-.page.narrow {
-  max-width: 42rem;
+main .wide {
+  max-width: none;
+}
+
+/* Sections are set apart by a hairline and space, not by boxes. */
+main section {
+  border-top: 1px solid var(--rule);
+  margin-top: 3.5rem;
+  padding-top: 3rem;
+  max-width: none;
 }
 
 .foot {
-  border-top: 1px solid var(--band);
-  padding-top: var(--s5);
-  padding-bottom: var(--s7);
-  color: var(--pencil);
-  font-size: 0.9375rem;
+  border-top: 1px solid var(--rule);
+  padding-top: 1.5rem;
+  padding-bottom: 3rem;
+  color: var(--muted);
+  font-size: var(--size-small);
 }
 
 .foot p {
-  margin: 0 0 var(--s2);
-  max-width: 62ch;
+  margin: 0 0 0.4rem;
+  max-width: var(--measure);
 }
 
-/* ---- 5. Type ------------------------------------------------------------ */
-
-h1,
-h2 {
-  font-family: var(--display);
-  font-weight: 700;
-  text-wrap: balance;
-  margin: 0;
+.foot a {
+  color: var(--muted);
 }
 
-h1 {
-  font-size: clamp(2rem, 6vw + 0.5rem, 3rem);
-  line-height: 1.08;
-  letter-spacing: -0.015em;
-  margin-bottom: var(--s4);
-}
-
-h1.display {
-  font-size: clamp(2rem, 4.2vw + 1rem, 3.5rem);
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-}
-
-/* A headline of two sentences sets one to a line where there is room. */
-@media (min-width: 720px) {
-  h1.display > span {
-    display: block;
-  }
-}
-
-h2 {
-  font-size: 1.5rem;
-  line-height: 1.2;
-  margin-top: var(--s7);
-  margin-bottom: var(--s4);
-}
-
-h3 {
-  font: 700 1.125rem/1.3 var(--text);
-  margin: var(--s5) 0 var(--s2);
-}
-
-p {
-  margin: 0 0 var(--s4);
-  max-width: 65ch;
-}
-
-.lede {
-  font-size: 1.1875rem;
-  line-height: 1.5;
-  color: var(--ink);
-  margin-bottom: var(--s5);
-  max-width: 54ch;
-}
-
-.fine {
-  color: var(--pencil);
-  font-size: 0.9375rem;
-  line-height: 1.5;
-}
-
-ul.fine {
-  padding-left: 1.2em;
-  max-width: 65ch;
-}
-
-.fine li {
-  margin-bottom: var(--s2);
-}
-
-code,
-kbd {
-  font-family: var(--mono);
-  font-size: 0.94em;
-}
-
-/* A small label in spaced capitals. */
-.label {
-  font: 700 0.75rem/1.3 var(--mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--pencil);
-}
-
-/* ---- 6. Buttons and links ----------------------------------------------- */
+/* ---- 5. Links and buttons ----------------------------------------------- */
 
 a {
-  color: var(--stamp);
-  text-underline-offset: 0.18em;
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--border);
   text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
 }
 
 a:hover {
-  text-decoration-thickness: 2px;
+  text-decoration-color: var(--text);
 }
 
+/* One per screen: filled with ink. */
 button,
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 48px;
-  padding: 0 var(--s5);
-  font: 700 1rem/1.2 var(--text);
-  color: var(--on-action);
-  background: var(--action);
-  border: 2px solid var(--action);
-  border-radius: var(--corner);
+  min-height: 46px;
+  padding: 0 1.25rem;
+  font: 600 1rem/1.2 var(--sans);
+  color: var(--bg);
+  background: var(--text);
+  border: 1px solid var(--text);
+  border-radius: 6px;
   text-decoration: none;
   cursor: pointer;
-  transition: transform var(--fast) var(--ease);
-}
-
-button:active:not(:disabled),
-.button:active {
-  transform: translateY(1px);
-}
-
-/* The second kind of button: same size, drawn in outline. */
-button.quiet,
-.button.quiet {
-  background: transparent;
-  color: var(--stamp);
-  border-color: var(--stamp);
-}
-
-/* Small buttons that sit beside a field or in a row. */
-.inline > button,
-td button,
-.row button {
-  min-height: 44px;
-  padding: 0 var(--s4);
-  font-size: 0.9375rem;
-}
-
-button.theme {
-  min-height: 44px;
-  padding: 0 var(--s3);
-  font: 700 0.75rem/1 var(--mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  border-width: 1.5px;
 }
 
 button:disabled {
-  background: var(--band);
-  border-color: var(--band);
-  color: var(--pencil);
+  background: transparent;
+  border-color: var(--border);
+  color: var(--muted);
   cursor: not-allowed;
 }
 
+/* Everything else is a text link, including buttons that are not the main one. */
+button.quiet,
+.button.quiet {
+  min-height: 44px;
+  padding: 0;
+  font-weight: 400;
+  font-size: inherit;
+  color: var(--text);
+  background: none;
+  border: 0;
+  border-radius: 2px;
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+button.quiet:hover:not(:disabled),
+.button.quiet:hover {
+  text-decoration-color: var(--text);
+}
+
 button.quiet:disabled {
-  background: transparent;
-  border-style: dashed;
-  border-color: var(--rule);
-  color: var(--pencil);
+  color: var(--muted);
+  text-decoration: none;
 }
 
-/* The main button on the lending page changes its words, not its size. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  margin: 0 0 1rem;
+}
+
+/* The main button on the lending page changes its words, not its place. */
 #toggle {
-  min-width: 13rem;
+  min-width: 11rem;
 }
 
-/* ---- 7. Form controls --------------------------------------------------- */
+/* ---- 6. Forms ----------------------------------------------------------- */
 
 input,
 select,
 textarea {
-  font: 400 1rem/1.4 var(--text);
-  color: var(--ink);
-  background: var(--field);
-  border: 1.5px solid var(--rule);
-  border-radius: var(--corner);
-  padding: 10px var(--s3);
+  font: 400 1rem/1.4 var(--sans);
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.6rem 0.75rem;
   width: 100%;
   min-width: 0;
   min-height: 44px;
@@ -602,217 +501,446 @@ textarea {
 
 input::placeholder,
 textarea::placeholder {
-  color: var(--pencil);
+  color: var(--muted);
   opacity: 1;
 }
 
 textarea {
   min-height: 11rem;
-  font-family: var(--mono);
-  font-size: 0.9375rem;
   resize: vertical;
 }
 
-input[readonly] {
-  font-family: var(--mono);
-}
-
-/* Tick boxes and option dots keep their own size wherever they sit. */
 input[type='checkbox'],
 input[type='radio'] {
   flex: none;
-  width: 1.375rem;
-  height: 1.375rem;
-  min-width: 1.375rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  min-width: 1.25rem;
   min-height: 0;
   padding: 0;
-  margin: 0.15rem 0 0;
-  accent-color: var(--stamp);
+  margin: 0.2rem 0 0;
+  accent-color: var(--text);
 }
 
 input[type='file'] {
-  padding: var(--s2);
   border-style: dashed;
 }
 
 .field {
   display: block;
-  margin-bottom: var(--s4);
+  margin-bottom: 1.25rem;
 }
 
 .field > span:first-child {
   display: block;
-  font-size: 0.9375rem;
+  font-size: var(--size-small);
   font-weight: 600;
-  margin-bottom: 6px;
+  margin-bottom: 0.4rem;
 }
 
 .inline {
   display: flex;
-  gap: var(--s2);
+  gap: 1rem;
   align-items: center;
 }
 
 .check {
   display: flex;
-  gap: var(--s3);
+  gap: 0.75rem;
   align-items: flex-start;
-  margin-bottom: var(--s4);
+  margin-bottom: 1.25rem;
   min-height: 44px;
 }
 
-fieldset.choice {
+fieldset {
   border: 0;
   padding: 0;
-  margin: 0 0 var(--s2);
+  margin: 0 0 0.5rem;
   min-width: 0;
 }
 
-fieldset.choice legend {
-  font-size: 0.9375rem;
+legend {
+  font-size: var(--size-small);
   font-weight: 600;
-  margin-bottom: var(--s3);
+  margin-bottom: 0.75rem;
   padding: 0;
 }
 
 details summary {
   cursor: pointer;
-  color: var(--stamp);
-  font-weight: 600;
-  font-size: 0.9375rem;
   min-height: 44px;
   display: flex;
   align-items: center;
-  gap: var(--s2);
-}
-
-details summary::before {
-  content: '+';
-  font: 700 1.125rem/1 var(--mono);
-  width: 1ch;
-}
-
-details[open] summary::before {
-  content: '\2212';
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 0.2em;
 }
 
 details summary::-webkit-details-marker {
   display: none;
 }
 
-/* ---- 8. Slips, leader rows, notes --------------------------------------- */
-
-/* Manila means: this is a record of something. */
-.card,
-.slip {
-  background: var(--manila);
-  border: 1px solid var(--band);
-  border-radius: var(--corner);
-  padding: var(--s5) var(--s4);
+/*
+  The one bordered area a page may have: the thing you operate. On the
+  measuring page it is the measuring panel, on the lending page the lending
+  controls, on the job page the form.
+*/
+.panel {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.5rem 1.25rem;
+  margin-bottom: 1.5rem;
 }
 
 @media (min-width: 560px) {
-  .card,
-  .slip {
-    padding: var(--s5);
+  .panel {
+    padding: 1.75rem;
   }
 }
 
-.card > :last-child,
-.slip > :last-child {
+.panel > :last-child {
   margin-bottom: 0;
 }
 
-/*
-  Figures are written as leader rows, the way a slip is filled in:
-  a label, a line of dots, the figure. The markup stays figure first.
-*/
-.stats,
-.leaders {
-  background: var(--manila);
-  border: 1px solid var(--band);
-  border-radius: var(--corner);
-  padding: var(--s2) var(--s4);
-  margin: 0 0 var(--s4);
+/* ---- 7. Tables ---------------------------------------------------------- */
+
+.table-wrap {
+  overflow-x: auto;
+  margin-bottom: 1rem;
 }
 
-.stat,
-.leaders > div {
-  display: flex;
-  flex-direction: row-reverse;
-  align-items: baseline;
-  padding: var(--s2) 0;
-  min-height: 2.5rem;
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--size-small);
 }
 
-/* In a written list the label comes first in the markup, so no reversing. */
-.leaders > div {
-  flex-direction: row;
+th,
+td {
+  text-align: left;
+  padding: 0.7rem 1.5rem 0.7rem 0;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: baseline;
 }
 
-.stat + .stat,
-.leaders > div + div {
-  border-top: 1px solid var(--band);
+th:last-child,
+td:last-child {
+  padding-right: 0;
 }
 
-.stat b,
-.leaders dd {
-  flex: none;
-  margin: 0;
-  font: 700 1.125rem/1.3 var(--mono);
-  font-variant-numeric: tabular-nums;
+th {
+  font-weight: 500;
+  color: var(--muted);
+  border-bottom-color: var(--text);
+  vertical-align: bottom;
+}
+
+/* Figures: right-aligned, in the mono, and only here are they tabular. */
+td.num {
   text-align: right;
-  max-width: 60%;
+  font: 400 0.8125rem/1.5 var(--mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.stat span,
-.leaders dt {
-  flex: 1;
-  display: flex;
-  align-items: baseline;
-  column-gap: 0.35em;
-  min-width: 0;
-  font-size: 0.9375rem;
+th.num {
+  text-align: right;
 }
 
-.stat span::after,
-.leaders dt::after {
-  content: '';
-  flex: 1;
-  min-width: var(--s5);
-  margin: 0 var(--s2);
-  border-bottom: 2px dotted var(--rule);
-  transform: translateY(-0.25em);
+/* A figure that was not recorded is said in words, in the text face. */
+td.num.words {
+  font: inherit;
+  color: var(--muted);
 }
+
+/* Under a machine's name: what it is and where the row came from. */
+.whence {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.whence a {
+  color: var(--muted);
+}
+
+.empty {
+  padding: 1rem 0;
+  color: var(--muted);
+}
+
+/* The lines above each table are text, so they keep to the text column. */
+#record-tables > h3,
+#record-tables > p {
+  max-width: var(--measure);
+}
+
+#record-tables > .table-wrap {
+  margin-bottom: 2.5rem;
+}
+
+.ledger th:first-child {
+  width: 32%;
+}
+
+/* On a narrow screen each row of the record is the machine, then its figures. */
+@media (max-width: 899px) {
+  .ledger thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .ledger,
+  .ledger tbody,
+  .ledger tr,
+  .ledger td {
+    display: block;
+    width: 100%;
+  }
+
+  .ledger tr {
+    padding: 0.9rem 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .ledger td,
+  .ledger td.num {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.15rem 0;
+    border: 0;
+    white-space: normal;
+  }
+
+  .ledger td::before {
+    content: attr(data-label);
+    font: 400 var(--size-small) / 1.5 var(--sans);
+    color: var(--muted);
+  }
+
+  .ledger td:first-child {
+    display: block;
+    font-weight: 600;
+    padding-bottom: 0.35rem;
+  }
+
+  .ledger td:first-child::before {
+    content: none;
+  }
+}
+
+/* ---- 8. The chart ------------------------------------------------------- */
 
 /*
-  What you get and what it costs, side by side and drawn alike, so the cost
-  is never the small print.
+  One dot for each measurement, on a line from 0 to 45. Honest ones are ink.
+  The one that is off is vermilion. This is the mark, the hero and the card.
 */
+.chart {
+  margin: 0 0 2rem;
+  max-width: 46rem;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.chart .line {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+
+.chart .limit {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.chart .yours {
+  fill: var(--bg);
+  stroke: var(--text);
+  stroke-width: 2.5;
+}
+
+.chart .yours.off {
+  fill: var(--bg);
+  stroke: var(--accent);
+}
+
+.axis {
+  position: relative;
+  height: 1.4rem;
+  margin-top: 0.35rem;
+  font: 400 0.75rem/1.4rem var(--mono);
+  color: var(--muted);
+}
+
+.axis span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.axis span:first-child {
+  transform: none;
+}
+
+.chart figcaption {
+  margin-top: 0.75rem;
+  max-width: var(--measure);
+}
+
+/* The one motion on the site: your dot landing in the cluster. */
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(-18px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chart .yours {
+    animation: land 500ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms backwards;
+  }
+}
+
+/* ---- 9. State ----------------------------------------------------------- */
+
+/* The line that says what this tab is doing. Room for two lines is kept. */
+.status {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  min-height: 3.3rem;
+}
+
+.dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-top: 0.5rem;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+}
+
+.dot.live {
+  border-color: var(--text);
+  background: var(--text);
+}
+
+.dot.bad {
+  border-color: var(--text);
+  border-radius: 0;
+}
+
+/* A bar that is not showing still keeps its place, so nothing jumps. */
+progress {
+  display: block;
+  width: 100%;
+  height: 4px;
+  margin: 0.5rem 0 1rem;
+  accent-color: var(--text);
+}
+
+progress[hidden] {
+  display: block !important;
+  visibility: hidden;
+}
+
+/* A status in a table is a plain word. */
+.tag {
+  display: inline-block;
+  color: var(--muted);
+}
+
+.tag::first-letter {
+  text-transform: uppercase;
+}
+
+.tag.complete,
+.tag.computing,
+.tag.running {
+  color: var(--text);
+}
+
+/* The one that is off. */
+.tag.banned,
+.tag.outside {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.bar {
+  display: inline-block;
+  vertical-align: middle;
+  width: 96px;
+  height: 4px;
+  margin-right: 0.6rem;
+  background: var(--rule);
+  overflow: hidden;
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  background: var(--text);
+}
+
+/* A notice about the page as a whole: no swarm here, scripts off, a demo tab. */
+.banner,
+.notice p {
+  border-left: 2px solid var(--text);
+  padding: 0.25rem 0 0.25rem 1rem;
+  margin: 0 0 2rem;
+  font-size: var(--size-small);
+}
+
+.notice {
+  padding-top: 2rem;
+}
+
+.notice p {
+  margin-bottom: 0;
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  flex-wrap: wrap;
+}
+
+/* ---- 10. Page-specific pieces ------------------------------------------- */
+
+/* What you get and what it costs, side by side and drawn alike. */
 .terms {
   display: grid;
-  gap: var(--s3);
-  margin: 0 0 var(--s5);
+  gap: 1.5rem 3rem;
+  margin: 0 0 2rem;
+  max-width: 46rem;
 }
 
-@media (min-width: 600px) {
+@media (min-width: 640px) {
   .terms {
     grid-template-columns: 1fr 1fr;
   }
 }
 
-.terms > div {
-  background: var(--manila);
-  border: 1px solid var(--band);
-  border-top: 3px solid var(--ink);
-  border-radius: var(--corner);
-  padding: var(--s4);
-}
-
 .terms h2,
 .terms h3 {
-  margin: 0 0 var(--s2);
-  color: var(--ink);
+  font: 650 var(--size-body) / 1.4 var(--sans);
+  letter-spacing: 0;
+  margin: 0 0 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--text);
 }
 
 .terms ul {
@@ -822,64 +950,98 @@ details summary::-webkit-details-marker {
 }
 
 .terms li {
-  padding: var(--s2) 0;
-  border-top: 1px solid var(--band);
-  font-size: 0.9375rem;
+  margin: 0;
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--rule);
+  font-size: var(--size-small);
   line-height: 1.5;
 }
 
-.terms li b {
-  font-family: var(--mono);
+.terms li:first-child {
+  border-top: 0;
+  padding-top: 0;
 }
 
 .terms .field {
-  margin-bottom: var(--s2);
+  margin: 0.5rem 0;
 }
 
-.terms select,
-.terms input {
-  font-size: 0.9375rem;
+/* Figures set out as label and value, for the board and the job page. */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 1.25rem 2rem;
+  margin: 0 0 2rem;
 }
 
-/* The worked-out cost appears only once a price is typed; its line is kept. */
-#power-cost {
-  display: block;
-  min-height: 3em;
-}
-
-/* A slip handed back after a measurement. */
-.result {
-  position: relative;
-  border-top: 3px solid var(--ink);
-  margin: 0 0 var(--s5);
-}
-
-.result header {
+.stat {
   display: flex;
-  align-items: center;
+  flex-direction: column-reverse;
+  border-top: 1px solid var(--rule);
+  padding-top: 0.6rem;
+}
+
+.stat b {
+  font: 400 1.25rem/1.3 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat span {
+  font-size: var(--size-small);
+  color: var(--muted);
+}
+
+/* Terms and what they mean. */
+.defs dt {
+  font-weight: 650;
+  margin-top: 1rem;
+}
+
+.defs dd {
+  margin: 0;
+}
+
+/* Your result: one large figure, then the rest as label and value. */
+.figure {
+  font: 500 var(--size-display) / 1 var(--serif);
+  letter-spacing: -0.02em;
+  margin: 0 0 0.25rem;
+}
+
+.figure.off {
+  color: var(--accent);
+}
+
+.pairs {
+  margin: 0 0 1.5rem;
+  border-top: 1px solid var(--text);
+}
+
+.pairs > div {
+  display: flex;
   justify-content: space-between;
-  gap: var(--s3);
-  margin-bottom: var(--s3);
+  align-items: baseline;
+  gap: 1.5rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: var(--size-small);
 }
 
-.result h2 {
-  margin: 0 0 var(--s3);
-  font-size: 1.375rem;
-  overflow-wrap: anywhere;
+.pairs dt {
+  color: var(--muted);
 }
 
-.result .leaders {
-  padding: 0;
-  border: 0;
-  border-top: 1px solid var(--band);
-  border-radius: 0;
-  background: none;
+.pairs dd {
+  margin: 0;
+  text-align: right;
 }
 
-/*
-  The measuring panel shows one group at a time, chosen by its state. Each
-  group lists the states it belongs to as classes.
-*/
+.pairs dd.num {
+  font: 400 0.8125rem/1.5 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The measuring panel shows one group at a time, chosen by its state. */
 #in-tab .when {
   display: none;
 }
@@ -899,181 +1061,12 @@ details summary::-webkit-details-marker {
   margin-bottom: 0;
 }
 
-#in-tab .leaders {
-  margin-bottom: var(--s4);
-}
-
-/* A list of terms and what they mean. */
-.defs {
-  margin: 0 0 var(--s4);
-  max-width: 65ch;
-}
-
-.defs dt {
-  font-weight: 700;
-  margin-top: var(--s3);
-}
-
-.defs dd {
-  margin: 0;
-  font-size: 0.9375rem;
-  line-height: 1.5;
-}
-
-.steps pre {
-  margin-top: var(--s2);
-}
-
-/* A finding that falls outside the limits is marked, not refused. */
-.tag.outside {
-  color: var(--caution);
-  border: 1.5px dashed var(--caution);
-}
-
-/* On a wide page a long slip is written in two columns. */
-@media (min-width: 720px) {
-  .page:not(.narrow) > .stats {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    column-gap: var(--s7);
-  }
-
-  .page:not(.narrow) > .stats .stat:nth-child(2) {
-    border-top: 0;
-  }
-}
-
-/* On white, a leader list needs no box. */
-.leaders.plain {
-  background: none;
-  border: 0;
-  border-top: 2px solid var(--ink);
-  border-radius: 0;
-  padding: 0;
-}
-
-/* Every limit and untested claim is written the same way. */
-.nb {
-  position: relative;
-  margin: 0 0 var(--s4);
-  padding: var(--s1) 0 var(--s1) var(--s4);
-  border-left: 3px solid var(--stamp);
-  color: var(--ink);
-  font-size: 0.9375rem;
-  line-height: 1.5;
-  max-width: 58ch;
-}
-
-.nb::before {
-  content: 'N.B. ';
-  font: 700 0.9375rem/1.5 var(--display);
-  color: var(--stamp);
-}
-
-/* The notice shown when a page needs a swarm and there is none. */
-.notice {
-  padding-top: var(--s5);
-  padding-bottom: 0;
-}
-
-.notice .banner {
-  margin: 0;
-}
-
-/* A notice about this tab in particular: trusted, or a demo of cheating. */
-.banner {
-  border: 2px solid var(--caution);
-  border-radius: var(--corner);
-  padding: var(--s3) var(--s4);
-  margin-bottom: var(--s5);
-  font-size: 0.9375rem;
-}
-
-.row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s3);
-  flex-wrap: wrap;
-}
-
-.row h1 {
-  margin-bottom: var(--s2);
-}
-
-pre {
-  margin: 0 0 var(--s4);
-  padding: var(--s3) var(--s4);
-  background: var(--manila);
-  border: 1px solid var(--band);
-  border-left: 3px solid var(--ink);
-  border-radius: var(--corner);
-  font: 400 0.9375rem/1.5 var(--mono);
-  overflow-x: auto;
-  white-space: pre;
-}
-
-/* ---- 9. State ----------------------------------------------------------- */
-
-/* The line that says what this tab is doing. Room for two lines is kept. */
-.status {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--s3);
-  margin-top: var(--s4);
-  min-height: 3.3rem;
-  font-weight: 600;
-}
-
-/* Each state has its own shape as well as its own ink. */
-.dot {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  margin-top: 0.4rem;
-  border: 2px solid var(--rule);
-  border-radius: 50%;
-}
-
-.dot.live {
-  border-color: var(--stamp);
-  background: var(--stamp);
-  animation: pulse 1.6s ease-in-out infinite;
-}
-
-.dot.bad {
-  border-color: var(--refused);
-  background: var(--refused);
-  border-radius: 1px;
-  transform: rotate(45deg) scale(0.85);
-}
-
-@keyframes pulse {
-  50% {
-    opacity: 0.35;
-  }
-}
-
-/* A bar that is not showing still keeps its place, so nothing jumps. */
-progress {
-  display: block;
-  width: 100%;
-  height: 10px;
-  margin: var(--s2) 0 var(--s4);
-  accent-color: var(--stamp);
-}
-
-progress[hidden] {
-  display: block !important;
-  visibility: hidden;
-}
-
+/* Lines that fill in after the page loads keep their place meanwhile. */
 #llm-status {
   min-height: 1.5em;
   margin: 0;
 }
 
-/* Lines the job page fills in after it loads keep their place meanwhile. */
 #rate {
   min-height: 3em;
 }
@@ -1083,587 +1076,26 @@ progress[hidden] {
   visibility: hidden;
 }
 
+#power-cost {
+  display: block;
+  min-height: 3em;
+}
+
 @media (min-width: 600px) {
   #rate {
     min-height: 1.5em;
   }
 }
 
-/* A status is a stamp: capitals in a ruled box, turned two degrees. */
-.tag {
-  display: inline-block;
-  font: 700 0.75rem/1 var(--mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  padding: 5px 7px 4px;
-  border: 1.5px solid var(--rule);
-  border-radius: 3px;
-  color: var(--pencil);
-  transform: rotate(var(--tilt));
-  white-space: nowrap;
-}
-
-.tag.computing,
-.tag.running {
-  color: var(--stamp);
-  border-color: var(--stamp);
-  border-style: dashed;
-}
-
-.tag.complete {
-  color: var(--stamp);
-  border-color: var(--stamp);
-}
-
-.tag.offline {
-  border-style: dotted;
-}
-
-/* A refusal is ruled twice. */
-.tag.banned,
-.tag.failed {
-  color: var(--refused);
-  border: 3px double var(--refused);
-  padding: 4px 6px 3px;
-}
-
-/* ---- 10. Ledgers -------------------------------------------------------- */
-
-.table-wrap {
-  overflow-x: auto;
-  border-top: 2px solid var(--ink);
-  border-bottom: 1px solid var(--rule);
-  margin-bottom: var(--s4);
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9375rem;
-}
-
-caption {
-  text-align: left;
-  padding: var(--s2) 0;
-  color: var(--pencil);
-  font-size: 0.9375rem;
-}
-
-th,
-td {
-  text-align: left;
-  padding: var(--s3) var(--s4) var(--s3) 0;
-  border-bottom: 1px solid var(--band);
-  white-space: nowrap;
-  vertical-align: middle;
-}
-
-th:last-child,
-td:last-child {
-  padding-right: 0;
-}
-
-tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-th {
-  font: 700 0.75rem/1.3 var(--mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--pencil);
-  border-bottom-color: var(--rule);
-}
-
-td.num,
-th.num {
-  text-align: right;
-  font-family: var(--mono);
-  font-variant-numeric: tabular-nums;
-}
-
-td.wrap {
-  white-space: normal;
-  min-width: 14rem;
-}
-
-/*
-  The record. On a phone each row becomes a small slip of its own: the
-  machine's name, then each figure on a leader line with its label.
-*/
-@media (max-width: 699px) {
-  .ledger thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .ledger,
-  .ledger tbody,
-  .ledger tr,
-  .ledger td {
-    display: block;
-    width: 100%;
-  }
-
-  .ledger tr {
-    padding: var(--s3) 0;
-    border-bottom: 1px solid var(--rule);
-  }
-
-  .ledger tbody tr:last-child {
-    border-bottom: 0;
-  }
-
-  .ledger td,
-  .ledger td.num {
-    display: flex;
-    align-items: baseline;
-    padding: 3px 0;
-    border: 0;
-    white-space: normal;
-    text-align: right;
-  }
-
-  /* Label, then a line of dots, then the figure that is the cell's own text. */
-  .ledger td::before {
-    content: attr(data-label);
-    order: -2;
-    text-align: left;
-    font: 400 0.875rem/1.5 var(--text);
-    color: var(--pencil);
-  }
-
-  .ledger td[data-label]::after {
-    content: '';
-    order: -1;
-    flex: 1;
-    min-width: var(--s5);
-    margin: 0 var(--s2);
-    border-bottom: 2px dotted var(--rule);
-    transform: translateY(-0.25em);
-  }
-
-  .ledger td:first-child {
-    display: block;
-    text-align: left;
-    font-weight: 700;
-    padding-bottom: var(--s1);
-  }
-
-  .ledger td:first-child::before {
-    content: none;
-  }
-}
-
-/* The empty places: hardware nobody has measured yet. */
-.wanted {
-  list-style: none;
-  margin: 0 0 var(--s4);
-  padding: 0;
-  border-top: 2px solid var(--ink);
-  border-bottom: 1px solid var(--rule);
-}
-
-.wanted li {
-  padding: var(--s3) 0;
-  border-top: 1px solid var(--band);
-  font-size: 0.9375rem;
-  color: var(--pencil);
-}
-
-.wanted li:first-child {
-  border-top: 0;
-}
-
-.wanted strong {
-  display: inline-block;
-  min-width: 15rem;
-  color: var(--ink);
-}
-
-#record-tables .fine {
-  margin-bottom: var(--s2);
-}
-
-/* Where a row of the record came from, under the machine's name. */
-.whence {
-  display: block;
-  font: 400 0.8125rem/1.4 var(--text);
-  color: var(--pencil);
-}
-
-@media (min-width: 1000px) {
-  .section > #record-tables {
-    grid-column: 1 / -1;
-  }
-}
-
-/* A short table that should fit a phone: let its cells wrap. */
-.fit th,
-.fit td {
-  white-space: normal;
-  padding-right: var(--s3);
-}
-
-.empty {
-  padding: var(--s5) 0;
-  color: var(--pencil);
-}
-
-.bar {
-  display: inline-block;
-  vertical-align: middle;
-  width: 96px;
-  height: 10px;
-  margin-right: var(--s2);
-  border: 1.5px solid var(--rule);
-  border-radius: 2px;
-  overflow: hidden;
-}
-
-.bar i {
-  display: block;
-  height: 100%;
-  background: var(--stamp);
-}
-
-/*
-  When the board has lost contact, its figures are marked as old: a dashed
-  caution rule and a plain sentence. They are not faded, so they stay readable.
-*/
+/* When the board has lost contact, its figures are marked as old. */
 .stale #summary {
-  color: var(--caution);
-  font-weight: 700;
+  font-weight: 650;
 }
 
-.stale .stats {
-  border: 2px dashed var(--caution);
-}
-
+.stale .stats,
 .stale .table-wrap {
-  border-top: 2px dashed var(--caution);
-}
-
-/* ---- 11. Landing page pieces -------------------------------------------- */
-
-.hero {
-  padding: var(--s5) 0 var(--s5);
-}
-
-.hero .leaders {
-  max-width: 40rem;
-}
-
-.hero .terms {
-  max-width: 40rem;
-}
-
-.hero .lede {
-  max-width: 46ch;
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s3);
-  margin-bottom: var(--s4);
-}
-
-.actions .button {
-  flex: 1 1 13rem;
-  max-width: 20rem;
-}
-
-/* One line of live figures, when a swarm answers. Its place is kept. */
-.live-line {
-  min-height: 1.6em;
-  margin: 0 0 var(--s4);
-  font: 400 0.9375rem/1.6 var(--mono);
-  color: var(--pencil);
-}
-
-/*
-  Sections are numbered like a form. On a wide screen each section has a
-  margin, and the notes sit there beside the claim they qualify.
-*/
-.sections {
-  counter-reset: section;
-}
-
-.section {
-  counter-increment: section;
-  padding: var(--s5) 0 var(--s4);
-  border-top: 2px solid var(--ink);
-}
-
-.section > h2 {
-  margin-top: 0;
-}
-
-.section > h2::before {
-  content: '\00a7' counter(section);
-  display: block;
-  font: 700 0.875rem/1 var(--mono);
-  letter-spacing: 0.08em;
-  color: var(--stamp);
-  margin-bottom: var(--s3);
-}
-
-@media (min-width: 1000px) {
-  .section {
-    display: grid;
-    grid-template-columns: minmax(0, 40rem) minmax(0, 17rem);
-    column-gap: var(--s8);
-    align-items: start;
-  }
-
-  .section > * {
-    grid-column: 1;
-  }
-
-  .section > .nb {
-    grid-column: 2;
-    margin-top: var(--s1);
-  }
-
-  /* The record is wide: it takes the margin too. */
-  .section > .table-wrap {
-    grid-column: 1 / -1;
-  }
-}
-
-.ledger th {
-  white-space: normal;
-  vertical-align: bottom;
-}
-
-/* Numbered steps. */
-.steps {
-  list-style: none;
-  counter-reset: step;
-  padding: 0;
-  margin: 0 0 var(--s4);
-  max-width: 65ch;
-}
-
-.steps li {
-  counter-increment: step;
-  position: relative;
-  padding: 0 0 var(--s4) 2.75rem;
-}
-
-.steps li::before {
-  content: counter(step);
-  position: absolute;
-  left: 0;
-  top: 0.1rem;
-  width: 1.875rem;
-  height: 1.875rem;
-  display: grid;
-  place-items: center;
-  font: 700 0.9375rem/1 var(--mono);
-  color: var(--stamp);
-  border: 2px solid var(--stamp);
-  border-radius: 50%;
-}
-
-.steps strong {
-  display: block;
-}
-
-/*
-  The gap chart: where honest machines land, and where one changed word lands.
-  Positions are percentages of a scale from 0 to 45.
-*/
-.gap {
-  margin: 0 0 var(--s4);
-  padding: var(--s5) var(--s4) var(--s4);
-  background: var(--manila);
-  border: 1px solid var(--band);
-  border-radius: var(--corner);
-}
-
-.gap-ends {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--s4);
-  font: 700 0.75rem/1.3 var(--mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  margin-bottom: var(--s2);
-}
-
-.gap-ends span:last-child {
-  text-align: right;
-  color: var(--refused);
-}
-
-.gap-ends span:first-child {
-  color: var(--stamp);
-}
-
-.gap-track {
-  position: relative;
-  height: 44px;
-  border: 1.5px solid var(--ink);
-  border-radius: 2px;
-  background: var(--desk);
-  overflow: hidden;
-}
-
-.gap-zone {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-}
-
-/* The marks sit straight on the track; their wrapper takes no part in layout. */
-#chart-marks {
-  display: contents;
-}
-
-/* 0 to 3: accepted. */
-.gap-zone.accept {
-  left: 0;
-  width: 6.667%;
-  background: var(--stamp);
-  opacity: 0.22;
-}
-
-/* 3 to 10: written again, nobody blamed. Hatched, so it is not told by colour. */
-.gap-zone.again {
-  left: 6.667%;
-  width: 15.556%;
-  background: repeating-linear-gradient(135deg, var(--rule) 0 1.5px, transparent 1.5px 7px);
-  opacity: 0.6;
-}
-
-.gap-limit {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 0;
-  border-left: 1.5px solid var(--ink);
-}
-
-.gap-mark {
-  position: absolute;
-  top: 50%;
-  width: 3px;
-  height: 22px;
-  margin: -11px 0 0 -1.5px;
-  background: var(--stamp);
-}
-
-.gap-mark.swapped {
-  width: 12px;
-  height: 12px;
-  margin: -6px 0 0 -6px;
-  background: var(--refused);
-  transform: rotate(45deg);
-}
-
-.gap-scale {
-  position: relative;
-  height: 1.5rem;
-  margin-top: var(--s1);
-  font: 400 0.75rem/1.5rem var(--mono);
-  color: var(--pencil);
-}
-
-.gap-scale span {
-  position: absolute;
-  transform: translateX(-50%);
-}
-
-.gap-scale span:first-child {
-  transform: none;
-}
-
-.gap .leaders {
-  margin: var(--s3) 0 0;
-  padding: 0;
-  border: 0;
-  background: none;
-}
-
-/* Two lists side by side on a wide screen: tested, and not yet. */
-.two {
-  display: grid;
-  gap: var(--s5);
-  margin-bottom: var(--s4);
-}
-
-@media (min-width: 640px) {
-  .two {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
-.two h3 {
-  margin-top: 0;
-}
-
-.two ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.two li {
-  position: relative;
-  padding: var(--s2) 0 var(--s2) 1.75rem;
-  border-top: 1px solid var(--band);
-  font-size: 0.9375rem;
-  line-height: 1.5;
-}
-
-.two li::before {
-  position: absolute;
-  left: 0;
-  top: var(--s2);
-  font: 700 1rem/1.5 var(--mono);
-}
-
-.two .done li::before {
-  content: '\2713';
-  color: var(--stamp);
-}
-
-.two .open li::before {
-  content: '\25CB';
-  color: var(--caution);
-}
-
-/* A place in the catalogue that nobody has filled. */
-tr.vacant td {
-  color: var(--pencil);
-}
-
-tr.vacant td:first-child {
-  font-weight: 700;
-  color: var(--ink);
-}
-
-/* ---- 12. Motion --------------------------------------------------------- */
-
-/*
-  A stamp is pressed: it lands slightly large and settles. Only its size
-  moves, so a stamp caught mid-press is still fully inked and readable.
-*/
-@keyframes press {
-  from {
-    transform: rotate(var(--tilt)) scale(1.12);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .mark span {
-    animation: press var(--press) var(--ease);
-  }
+  border-left: 2px solid var(--text);
+  padding-left: 1rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1672,9 +1104,5 @@ tr.vacant td:first-child {
   *::after {
     animation: none !important;
     transition: none !important;
-  }
-
-  .dot.live {
-    box-shadow: 0 0 0 3px var(--desk), 0 0 0 5px var(--stamp);
   }
 }

@@ -6,7 +6,7 @@
     <title>Measure this machine</title>
     <meta
       name="description"
-      content="Score a fixed set of AI answers on your own computer and see how far it lands from the others. What it costs is shown before anything starts."
+      content="Score a fixed set of AI answers on your own computer and see where it lands among the others. What it costs is shown before anything starts."
     />
     <meta name="color-scheme" content="light dark" />
     <script>
@@ -18,210 +18,190 @@
       } catch (e) {}
     </script>
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
-    <link rel="preload" href="fonts/besley-bold.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="fonts/atkinson-hyperlegible-mono.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="apple-touch-icon" href="icon-180.png" />
+    <link rel="preload" href="fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to the page</a>
     <header class="site">
-      <a class="mark" href="./"><span></span><b class="sr"> front page</b></a>
-      <span class="chip">Prototype</span>
+      <a class="brand" href="./">
+        <svg viewBox="0 0 28 12" aria-hidden="true"><circle class="ink" cx="4" cy="6" r="3" /><circle class="ink" cx="11" cy="6" r="3" /><circle class="off" cx="24" cy="6" r="3" /></svg>
+        <span></span><b class="sr"> front page</b>
+      </a>
       <nav aria-label="Main">
-        <a href="measure.html" aria-current="page">Measure</a>
         <a href="./#record">Record</a>
+        <a href="measure.html" aria-current="page">Measure</a>
         <a href="./#how">How it works</a>
         <a href="./#swarm">Swarm</a>
       </nav>
-      <button class="quiet theme" id="theme" type="button">Theme: Auto</button>
     </header>
 
-    <main class="page narrow" id="main">
-      <h1>Measure this machine.</h1>
+    <main id="main">
+      <h1>Measure this machine</h1>
       <p class="lede">
         Your computer scores a fixed set of summaries that were written on a reference machine, using its own copy of
-        the same open model. The result shows how far your hardware lands from the others.
+        the same open model. The result shows where your hardware lands among the others.
       </p>
 
-      <div class="terms">
+      <div class="terms wide">
         <div>
-          <h2 class="label">You get</h2>
+          <h2>What you get</h2>
           <ul>
-            <li>A slip with your result, to keep or share.</li>
+            <li>Your result, to keep or share.</li>
             <li>A row in the public record with your machine's name on it, if you choose to send it.</li>
             <li>The knowledge of whether your hardware would be believed by the others.</li>
           </ul>
         </div>
         <div>
-          <h2 class="label">It costs you</h2>
+          <h2>What it costs you</h2>
           <ul>
             <li>
-              <b id="cost-download">182 MB</b> of download, once. Your browser keeps the model until you clear this
-              site's data.
+              <strong id="cost-download">182 MB</strong> of download, once. Your browser keeps the model until you clear
+              this site's data.
             </li>
             <li>
-              <b id="cost-time">About 5 to 60 seconds</b> of this computer working at full effort, after the download.
-              A guess from one machine, not a promise.
+              <strong id="cost-time">About 5 to 60 seconds</strong> of this computer working at full effort, after the
+              download. A guess from one machine, not a promise.
             </li>
             <li>
-              Electricity: <b id="cost-energy">at most about 1.17 watt-hours</b><span id="cost-energy-note">, if this is a laptop or small computer with built-in graphics, including Apple silicon. A rough guide from published power figures, not a measurement of your machine. Expect the fans to spin up.</span>
+              Electricity: <strong id="cost-energy">at most about 1.17 watt-hours</strong><span id="cost-energy-note">, if this is a laptop or small computer with built-in graphics, including Apple silicon. A rough guide from published power figures, not a measurement of your machine. Expect the fans to spin up.</span>
             </li>
             <li>No money, no account, no email.</li>
           </ul>
         </div>
       </div>
-      <p class="nb">
+      <p>
         Nothing is sent anywhere unless you send it. A result reaches the record only when you post it yourself, as a
         public issue on GitHub.
       </p>
 
-      <h2>In this browser tab.</h2>
-      <!--
-        measure.js runs this panel, and loads crosscheck-engine.js to do the
-        measuring.
-        data-state: checking | unsupported | ready | downloading | measuring | done | failed | stopped
-      -->
-      <noscript>
-        <p class="nb">Measuring in a tab needs scripts to run. The command line, below, does not need this page at all.</p>
-      </noscript>
-      <div class="card" id="in-tab" data-state="checking">
+      <section>
+        <h2>In this browser tab</h2>
+        <noscript>
+          <p>Measuring in a tab needs scripts to run. The command line, below, does not need this page at all.</p>
+        </noscript>
+        <!--
+          measure.js runs this panel, and loads crosscheck-engine.js to do the measuring.
+          data-state: checking | unsupported | ready | downloading | measuring | done | failed | stopped
+        -->
+        <div class="panel needs-js" id="in-tab" data-state="checking">
+          <div class="when unsupported">
+            <p><strong>This cannot run here.</strong> <span id="unsupported-why">The measuring part of this page could not be loaded.</span></p>
+            <p>Nothing is wrong with your computer. Reload the page to try again, or use the command line below.</p>
+          </div>
 
-        <div class="when unsupported">
-          <p><span class="tag failed">Cannot run here</span></p>
-          <p id="unsupported-why">The measuring part of this page could not be loaded.</p>
-          <p>Nothing is wrong with your computer. Reload the page to try again, or use the command line below.</p>
-        </div>
-
-        <div class="when checking ready downloading measuring done failed stopped">
-          <dl class="leaders plain">
-            <div>
-              <dt>This computer</dt>
-              <dd id="device">Checking</dd>
+          <div class="when checking ready downloading measuring done failed stopped">
+            <p>This computer: <span id="device">checking</span>. <span id="device-note"></span></p>
+            <label class="field">
+              <span>What to call this machine in the record</span>
+              <input id="label" maxlength="80" autocomplete="off" />
+            </label>
+            <label class="check" id="use-cpu-row" hidden>
+              <input id="use-cpu" type="checkbox" />
+              <span>Measure the processor instead of the graphics card. It is slower, and it is a separate row in the record.</span>
+            </label>
+            <label class="check">
+              <input id="consent" type="checkbox" />
+              <span>I have read what this costs. Download the model and use this computer until it finishes or I stop it.</span>
+            </label>
+            <div class="actions">
+              <button id="start" type="button" disabled>Start measuring</button>
+              <button id="stop" class="quiet" type="button" disabled>Stop</button>
             </div>
-          </dl>
-          <p class="fine" id="device-note"></p>
-          <label class="field">
-            <span>What to call this machine in the record</span>
-            <input id="label" maxlength="80" autocomplete="off" />
-          </label>
-          <label class="check" id="use-cpu-row" hidden>
-            <input id="use-cpu" type="checkbox" />
-            <span>Measure the processor instead of the graphics card. It is slower, and it is a separate row in the record.</span>
-          </label>
-          <label class="check">
-            <input id="consent" type="checkbox" />
-            <span>I have read what this costs. Download the model and use this computer's graphics card until it finishes or I stop it.</span>
-          </label>
-          <div class="actions">
-            <button id="start" type="button" disabled>Start measuring</button>
-            <button id="stop" class="quiet" type="button" disabled>Stop</button>
+            <p class="fine">You can stop at any time. Stopping discards the run: nothing is kept and nothing is sent.</p>
+            <div class="status" aria-live="polite">
+              <span class="dot" id="measure-dot"></span>
+              <span id="measure-status">Not started.</span>
+            </div>
+            <progress id="measure-progress" max="100" value="0" hidden aria-label="Progress of the measurement"></progress>
           </div>
-          <p class="fine">You can stop at any time. Stopping discards the run: nothing is kept and nothing is sent.</p>
-          <div class="status" aria-live="polite">
-            <span class="dot" id="measure-dot"></span>
-            <span id="measure-status">Not started.</span>
-          </div>
-          <progress id="measure-progress" max="100" value="0" hidden aria-label="Progress of the measurement"></progress>
         </div>
-      </div>
+      </section>
 
-      <h2>From the command line.</h2>
-      <p>
-        A separate, heavier test with a larger model, Qwen3 4B. It costs a 2.5 GB download and needs Node 20 or newer
-        and git. Its results go in their own table, because the two tests cannot be compared.
-      </p>
-      <ol class="steps">
-        <li>
-          <strong>Get the code.</strong>
-          <pre tabindex="0"><code>git clone https://github.com/patrickballard/gpu-swarm
+      <!-- Filled in by measure.js when a run finishes, or when the page is opened from a shared link. -->
+      <section id="result" hidden>
+        <h2 id="result-heading">Your result</h2>
+        <p class="fine" id="result-note">Nothing has been sent.</p>
+        <p class="figure" id="result-figure"></p>
+        <p id="result-words"></p>
+        <figure class="chart wide">
+          <svg viewBox="0 0 640 96" role="img" aria-labelledby="result-caption">
+            <g id="result-dots"></g>
+          </svg>
+          <div class="axis" aria-hidden="true">
+            <span style="left: 1.25%">0</span>
+            <span style="left: 7.75%">3</span>
+            <span style="left: 22.92%">10</span>
+            <span style="left: 44.58%">20</span>
+            <span style="left: 66.25%">30</span>
+            <span style="left: 87.92%">40</span>
+          </div>
+          <figcaption id="result-caption"></figcaption>
+        </figure>
+        <dl class="pairs">
+          <div><dt>Machine</dt><dd id="result-machine"></dd></div>
+          <div><dt>Ran in</dt><dd id="result-ran"></dd></div>
+          <div><dt>Model</dt><dd id="result-model"></dd></div>
+          <div><dt>Worst word (limit 3)</dt><dd class="num" id="result-worst"></dd></div>
+          <div><dt>From the reference (limit 4)</dt><dd class="num" id="result-gap"></dd></div>
+          <div><dt>Same runner-up (at least 80%)</dt><dd class="num" id="result-rival"></dd></div>
+          <div><dt>One word changed</dt><dd class="num" id="result-swapped"></dd></div>
+          <div><dt>Same text</dt><dd class="num" id="result-same"></dd></div>
+        </dl>
+        <div class="actions" id="result-actions">
+          <a class="button" id="result-send" href="https://github.com/patrickballard/gpu-swarm/issues/new">Add it to the record</a>
+          <button class="quiet" id="result-link" type="button">Copy a link to this result</button>
+          <button class="quiet" id="result-copy" type="button">Copy it as text</button>
+        </div>
+        <p class="fine" id="result-sending">
+          The button opens a filled-in issue on GitHub. Nothing is sent until you press submit there yourself, and the
+          issue is public. A result outside the limits is a finding, not a fault, so please send it too.
+        </p>
+        <p class="fine" id="result-copied" aria-live="polite"></p>
+      </section>
+
+      <section>
+        <h2>From the command line</h2>
+        <p>
+          A separate, heavier test with a larger model, Qwen3 4B. It costs a 2.5 GB download and needs Node 20 or newer
+          and git. Its results go in their own table, because the two tests cannot be compared.
+        </p>
+        <ol>
+          <li>
+            Get the code.
+            <pre tabindex="0"><code>git clone https://github.com/patrickballard/gpu-swarm
 cd gpu-swarm/native
 npm install</code></pre>
-        </li>
-        <li>
-          <strong>Run the measurement.</strong>
-          <pre tabindex="0"><code>node crosscheck.mjs</code></pre>
-          It downloads the model into <code>~/.gpu-swarm/models</code>, checks the file against a published checksum,
-          scores the reference summaries, and prints what it found. Add <code>--cpu</code> to measure the processor
-          without the graphics card.
-        </li>
-        <li>
-          <strong>Send the result, if you want it in the record.</strong>
-          The last line it prints starts with <code>RESULT</code>.
-          <a href="https://github.com/patrickballard/gpu-swarm/issues/new" id="send-issue">Open an issue on GitHub</a>
-          and paste that line.
-        </li>
-      </ol>
-      <p class="nb">
-        No NVIDIA card has been measured. A free notebook with a graphics card, such as Google Colab, is one way to
-        try one if you do not own one.
-      </p>
-
-      <h2 id="slip-heading">What you get back.</h2>
-      <p id="slip-intro">A slip like this one. This example is a row of the record, not your machine.</p>
-      <article class="slip result" id="slip" aria-labelledby="slip-machine">
-        <header>
-          <p class="label" id="slip-kind">Measuring slip · example</p>
-          <span class="tag complete" id="slip-verdict">Within the limits</span>
-        </header>
-        <h2 id="slip-machine">Apple M4, processor only</h2>
-        <dl class="leaders">
-          <div>
-            <dt>Ran in</dt>
-            <dd id="slip-ran">The command line</dd>
-          </div>
-          <div>
-            <dt>Model</dt>
-            <dd id="slip-model">Qwen3 4B</dd>
-          </div>
-          <div>
-            <dt>Worst honest word <span class="fine">(limit 3)</span></dt>
-            <dd id="slip-worst">0.90</dd>
-          </div>
-          <div>
-            <dt>Furthest from the reference <span class="fine">(limit 4)</span></dt>
-            <dd id="slip-gap">0.72</dd>
-          </div>
-          <div>
-            <dt>Same runner-up <span class="fine">(at least 80%)</span></dt>
-            <dd id="slip-rival">96.9%</dd>
-          </div>
-          <div>
-            <dt>One word changed</dt>
-            <dd id="slip-swapped">40.6</dd>
-          </div>
-          <div>
-            <dt>Wrote the same text</dt>
-            <dd id="slip-same">6 of 8</dd>
-          </div>
-        </dl>
-        <p class="fine" id="slip-note">
-          Within the limits means the other machines would accept this one's work, and it would accept theirs.
+          </li>
+          <li>
+            Run the measurement.
+            <pre tabindex="0"><code>node crosscheck.mjs</code></pre>
+            It downloads the model into <code>~/.gpu-swarm/models</code>, checks the file against a published
+            checksum, scores the reference summaries, and prints what it found. Add <code>--cpu</code> to measure the
+            processor without the graphics card.
+          </li>
+          <li>
+            Send the result, if you want it in the record. The last line it prints starts with <code>RESULT</code>.
+            <a href="https://github.com/patrickballard/gpu-swarm/issues/new?template=measurement.yml">Open an issue on GitHub</a>
+            and paste that line.
+          </li>
+        </ol>
+        <p>
+          No NVIDIA card has been measured. A free notebook with a graphics card, such as Google Colab, is one way to
+          try one if you do not own one.
         </p>
-        <div class="actions" id="slip-actions" hidden>
-          <a class="button" id="slip-send" href="https://github.com/patrickballard/gpu-swarm/issues/new">Add it to the record</a>
-          <button class="quiet" id="slip-copy" type="button">Copy the slip as text</button>
-        </div>
-        <p class="fine" id="slip-sending" hidden>
-          The button opens a filled-in issue on GitHub. Nothing is sent until you press submit there yourself, and the
-          issue is public.
-        </p>
-        <p class="fine" id="slip-copied" aria-live="polite"></p>
-      </article>
-      <p class="nb">
-        A result outside the limits is a finding, not a fault. It is exactly what the record needs, so please send it.
-      </p>
+      </section>
     </main>
 
     <footer class="foot">
-      <p><span class="name"></span> is the display name of the open-source project gpu-swarm. A prototype.</p>
-      <p>No token, no coin. Nothing here is bought, sold or cashed out.</p>
       <p>
-        <a href="source">Source</a> · free software under the GNU Affero General Public License, version 3 ·
-        <a href="./#tested">What has been tested</a>
+        <span class="name"></span> is the display name of the open-source project gpu-swarm.
+        <a href="source">Source</a>, free software under the GNU Affero General Public License, version 3. <a href="./#tested">What has been tested</a>.
       </p>
+      <p class="needs-js"><button class="quiet" id="theme" type="button">Theme: Auto</button></p>
     </footer>
-
     <script type="module" src="site.js"></script>
     <script type="module" src="measure.js"></script>
   </body>

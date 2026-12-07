@@ -125,7 +125,7 @@ async function compute(task) {
     return { body: JSON.stringify(await state.engine.write(task)), type: 'application/json' };
   }
   if (task.kind === 'score') {
-    setStatus(`Checking ${task.texts.length} outputs another node wrote.`, 'live');
+    setStatus(`Checking ${task.texts.length} outputs another computer wrote.`, 'live');
     return { body: JSON.stringify(await state.engine.score(task)), type: 'application/json' };
   }
   setStatus(`Embedding ${task.texts.length} texts.`, 'live');
@@ -186,7 +186,7 @@ async function join(info) {
 function removed() {
   state.running = false;
   $('toggle').disabled = true;
-  setStatus('This node was removed from the swarm after repeated results that did not match other nodes.', 'bad');
+  setStatus('This computer was removed from the swarm after repeated results that did not match the others.', 'bad');
 }
 
 async function workLoop() {
@@ -227,7 +227,7 @@ async function workLoop() {
     } catch (error) {
       clearTimeout(idle);
       if (!state.running) return; // paused on purpose
-      setStatus(`Lost contact with the coordinator. Retrying in ${backoff / 1000} s.`, 'bad');
+      setStatus(`Lost contact with this swarm. Retrying in ${backoff / 1000} s.`, 'bad');
       await sleep(backoff);
       backoff = Math.min(backoff * 2, 30_000);
     }
