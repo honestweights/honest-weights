@@ -267,6 +267,27 @@
    }
   },
   {
+   "id": "issue-18",
+   "test": "smollm2-135m-q4-web-1",
+   "label": "AMD Ryzen 5 3550H",
+   "kind": "cpu",
+   "runtime": "browser",
+   "os": "Windows",
+   "browser": "Brave 158",
+   "worstMargin": 0,
+   "largestScoreGap": 0.0001,
+   "sameRival": 1,
+   "identicalDrafts": 8,
+   "drafts": 8,
+   "tamperedMargin": 15.71,
+   "withinLimits": true,
+   "measuredAt": "2026-12-07",
+   "source": {
+    "type": "issue",
+    "url": "https://github.com/patrickballard/gpu-swarm/issues/18"
+   }
+  },
+  {
    "id": "maintainer-colab-t4",
    "test": "qwen3-4b-q4-native-1",
    "label": "NVIDIA Tesla T4 (Google Colab)",

@@ -6,14 +6,16 @@
 //
 // It reads the issue with the GitHub command-line tool, checks the result
 // against the schema, writes results/issue-<number>.json and rebuilds
-// public/ledger.json. Commit both files afterwards.
+// everything generated from the record (the ledger, the pages, the CSV files,
+// the README and the card). Commit the changes afterwards. A hardware name
+// that is not hardware (a person's name, say) is replaced with --label.
 
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { problemsWith, rowFromBrowserResult } from './result-schema.mjs';
-import { ledgerText } from './build-ledger.mjs';
+import { writeRecord } from './build-ledger.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const REPOSITORY = 'patrickballard/gpu-swarm';
@@ -73,7 +75,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     process.exit(1);
   }
   writeFileSync(path.join(root, 'results', `${row.id}.json`), `${JSON.stringify(row, null, 2)}\n`);
-  writeFileSync(path.join(root, 'public', 'ledger.json'), ledgerText());
-  console.log(`Added "${row.label}" (${row.kind}, ${row.runtime}, ${row.os}) as results/${row.id}.json and rebuilt the ledger.`);
+  const changed = writeRecord();
+  console.log(`Added "${row.label}" (${row.kind}, ${row.runtime}, ${row.os}) as results/${row.id}.json.`);
+  console.log(`Rebuilt: ${changed.join(', ') || 'nothing else changed'}.`);
   console.log(row.withinLimits ? 'It agrees with the reference.' : 'Note: it does NOT agree with the reference at the current limits. That is a finding worth looking at.');
 }
