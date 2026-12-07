@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-labelledby="t d">
+  <title id="t">Honest Weights: honest computers disagree a little, a lie disagrees a lot</title>
+  <desc id="d">A line from 0 to 45. The eleven honest measurements sit together between 0 and 1.75. One dot, for an answer with one word changed, sits alone at about 40.6.</desc>
+  <!--
+    The social card, 1280 by 640. Do not edit it by hand: brand/social-card.mjs
+    draws it from public/ledger.json, and scripts/build-ledger.mjs writes it.
+    The fonts are read from public/fonts, so open this file from the repository.
+  -->
+  <style>
+    @font-face { font-family: 'Newsreader'; src: url('../public/fonts/newsreader.woff2') format('woff2'); font-weight: 400 500; }
+    @font-face { font-family: 'Hanken Grotesk'; src: url('../public/fonts/hanken-grotesk.woff2') format('woff2'); font-weight: 400 700; }
+    @font-face { font-family: 'Martian Mono'; src: url('../public/fonts/martian-mono.woff2') format('woff2'); font-weight: 400 500; }
+    .name { font: 650 30px 'Hanken Grotesk', system-ui, sans-serif; fill: #18181b; }
+    .head { font: 500 72px 'Newsreader', Georgia, serif; fill: #18181b; letter-spacing: -1.1px; }
+    .axis { font: 400 17px 'Martian Mono', ui-monospace, monospace; fill: #5d5d63; }
+    .note { font: 400 23px 'Hanken Grotesk', system-ui, sans-serif; fill: #5d5d63; }
+  </style>
+
+  <rect width="1280" height="640" fill="#fbfbf9"/>
+
+  <!-- The mark: two dots close together and one set apart, then the name. -->
+  <circle cx="90" cy="88" r="9" fill="#18181b"/>
+  <circle cx="113" cy="88" r="9" fill="#18181b"/>
+  <circle cx="156" cy="88" r="9" fill="#c2361b"/>
+  <text class="name" x="182" y="98">Honest Weights</text>
+
+  <text class="head" x="78" y="228">Honest computers disagree a little.</text>
+  <text class="head" x="78" y="310">A lie disagrees a lot.</text>
+
+  <!-- The record: one dot for each honest measurement, and one for an answer with a word changed. -->
+  <line x1="80" y1="440" x2="1200" y2="440" stroke="#e4e3df" stroke-width="2"/>
+  <circle cx="92.0" cy="440.0" r="11" fill="#18181b"/>
+  <circle cx="97.9" cy="416.5" r="11" fill="#18181b"/>
+  <circle cx="102.3" cy="463.5" r="11" fill="#18181b"/>
+  <circle cx="103.1" cy="393.0" r="11" fill="#18181b"/>
+  <circle cx="105.9" cy="487.0" r="11" fill="#18181b"/>
+  <circle cx="110.2" cy="369.5" r="11" fill="#18181b"/>
+  <circle cx="113.8" cy="510.5" r="11" fill="#18181b"/>
+  <circle cx="124.1" cy="440.0" r="11" fill="#18181b"/>
+  <circle cx="127.6" cy="416.5" r="11" fill="#18181b"/>
+  <circle cx="134.7" cy="463.5" r="11" fill="#18181b"/>
+  <circle cx="134.7" cy="393.0" r="11" fill="#18181b"/>
+  <circle cx="1079.8" cy="440" r="11" fill="#c2361b"/>
+  <text class="axis" x="92.0" y="528" text-anchor="middle">0</text>
+  <text class="axis" x="335.6" y="528" text-anchor="middle">10</text>
+  <text class="axis" x="579.1" y="528" text-anchor="middle">20</text>
+  <text class="axis" x="822.7" y="528" text-anchor="middle">30</text>
+  <text class="axis" x="1066.2" y="528" text-anchor="middle">40</text>
+
+  <text class="note" x="80" y="590">The eleven honest measurements landed between 0 and 1.75. One changed word landed at about 40.6.</text>
+</svg>

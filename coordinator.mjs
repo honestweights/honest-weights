@@ -28,8 +28,17 @@ const CONTENT_TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.json': 'application/json',
+  '.woff2': 'font/woff2',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.txt': 'text/plain; charset=utf-8',
+  '.csv': 'text/csv; charset=utf-8',
+  '.md': 'text/plain; charset=utf-8',
 };
-const PAGES = { '/': '/index.html', '/dashboard': '/dashboard.html', '/submit': '/submit.html' };
+const PAGES = { '/': '/index.html', '/donate': '/donate.html', '/dashboard': '/dashboard.html', '/submit': '/submit.html' };
+// The lending page used to live at "/". Links that carry its switches, such
+// as /?trusted=1, are sent on to where it lives now.
+const DONATE_FLAGS = ['trusted', 'cheat', 'collude', 'cpu', 'llm', 'autostart'];
 
 export function createCoordinator(options = {}) {
   const cfg = {
@@ -299,18 +308,31 @@ export function createCoordinator(options = {}) {
     res.end();
   }
 
+  // A person who follows a dead link gets a page, not a line of JSON.
+  async function notFoundPage(res) {
+    const content = await readFile(path.join(PUBLIC_DIR, '404.html')).catch(() => null);
+    if (!content) throw new SwarmError(404, 'not found');
+    res.writeHead(404, { 'content-type': CONTENT_TYPES['.html'], 'cache-control': 'no-cache' });
+    res.end(content);
+  }
+
   async function serveStatic(res, pathname) {
     const relative = PAGES[pathname] ?? pathname;
     const file = path.normalize(path.join(PUBLIC_DIR, relative));
-    if (!file.startsWith(PUBLIC_DIR + path.sep)) throw new SwarmError(404, 'not found');
+    if (!file.startsWith(PUBLIC_DIR + path.sep)) return notFoundPage(res);
+    // An address with no extension also finds the page of that name, as it
+    // does on a static host: /measure serves measure.html.
+    const candidates = path.extname(file) ? [file] : [file, `${file}.html`];
     let content;
-    try {
-      content = await readFile(file);
-    } catch {
-      throw new SwarmError(404, 'not found');
+    let served;
+    for (const candidate of candidates) {
+      content = await readFile(candidate).catch(() => null);
+      served = candidate;
+      if (content) break;
     }
+    if (!content) return notFoundPage(res);
     res.writeHead(200, {
-      'content-type': CONTENT_TYPES[path.extname(file)] ?? 'application/octet-stream',
+      'content-type': CONTENT_TYPES[path.extname(served)] ?? 'application/octet-stream',
       'cache-control': 'no-cache',
     });
     res.end(content);
@@ -536,6 +558,10 @@ export function createCoordinator(options = {}) {
 
     if (pathname.startsWith('/api/')) throw new SwarmError(404, 'not found');
     if (method !== 'GET' && method !== 'HEAD') throw new SwarmError(405, 'method not allowed');
+    if (pathname === '/' && DONATE_FLAGS.some((flag) => url.searchParams.has(flag))) {
+      res.writeHead(302, { location: `/donate${url.search}`, 'cache-control': 'no-store' });
+      return res.end();
+    }
     return serveStatic(res, pathname);
   }
 

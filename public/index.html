@@ -3,117 +3,543 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>gpu-swarm: lend your GPU</title>
-    <link rel="stylesheet" href="/style.css" />
+    <title>The public record of how far honest computers disagree</title>
+    <meta
+      name="description"
+      content="Honest computers disagree a little. A lie disagrees a lot. Run the same AI model on different machines and the numbers never quite match: this is the public record of by how much. Add yours from a browser tab."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <!-- What a link preview shows. The picture is the social card, served from the repository so it never depends on where this site is hosted. Only preview robots fetch it; this page does not. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Honest computers disagree a little. A lie disagrees a lot." />
+    <meta property="og:description" content="Run the same AI model on different computers and the numbers never quite match. This is the public record of by how much. Measure yours from a browser tab." />
+    <meta property="og:image" content="https://raw.githubusercontent.com/patrickballard/gpu-swarm/main/brand/social-card.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="The headline &quot;Honest computers disagree a little. A lie disagrees a lot.&quot; above a line of dots: honest measurements in a tight cluster near zero, and one answer with a single word changed far off on its own." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      // Parts of the page that only work with scripts are hidden until this has run.
+      document.documentElement.classList.add('js');
+      try {
+        var t = localStorage.getItem('gpu-swarm-theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-180.png" />
+    <link rel="preload" href="fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="preload" href="fonts/martian-mono.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
-    <main class="narrow">
-      <header class="top">
-        <a class="brand" href="/">gpu-swarm</a>
-        <nav><a href="/dashboard">Job board</a> <a href="/submit">Queue a job</a></nav>
-      </header>
+    <a class="skip" href="#main">Skip to the page</a>
+    <header class="site">
+      <a class="brand" href="./">
+        <svg viewBox="0 0 28 12" aria-hidden="true"><circle class="ink" cx="4" cy="6" r="3" /><circle class="ink" cx="11" cy="6" r="3" /><circle class="off" cx="24" cy="6" r="3" /></svg>
+        <span></span><b class="sr"> front page</b>
+      </a>
+      <nav aria-label="Main">
+        <a href="./#record">Record</a>
+        <a href="measure.html">Measure</a>
+        <a href="./#how">How it works</a>
+        <a href="./#swarm">Swarm</a>
+      </nav>
+    </header>
 
-      <div class="banner" id="trusted-banner" hidden>
-        Trusted node: this tab's answers are taken as correct and used to check every other node. Only run it on a
-        machine you control.
-        <label class="field" style="margin: 10px 0 0">
-          <span>Operator key, only if the coordinator was started with one</span>
-          <input id="operator-key" type="password" autocomplete="off" />
-        </label>
-      </div>
-
-      <div class="banner" id="cheat-banner" hidden>
-        Cheat demo: this tab will send random vectors so you can watch the swarm catch it.
-      </div>
-
-      <h1>Lend your GPU to open AI work</h1>
+    <main id="main">
+      <h1><span>Honest computers disagree a little.</span> <span>A lie disagrees a lot.</span></h1>
       <p class="lede">
-        While this tab is open, your graphics card does AI work for other people. You earn credits for it, and spend
-        them to put an open language model to work on your own texts. Nothing to install.
+        Run the same AI model on two computers and the numbers never quite match. We measure the gap in public, so a
+        computer that lies stands out. That is what lets strangers' computers check each other's AI work. Add yours
+        from a browser tab.
       </p>
 
-      <button id="toggle">Start donating</button>
+      <!--
+        The chart, the figures in its caption, the status line and the tables are written into
+        this page from ledger.json by "node scripts/build-ledger.mjs". Do not edit between the
+        "ledger:" comments, or inside the elements with ids, by hand.
+      -->
+      <figure class="chart wide">
+        <!-- The same chart twice, so the dots are the same size on a wide screen and on a phone. -->
+        <svg class="for-wide" viewBox="0 0 640 72" role="img" aria-labelledby="chart-caption">
+          <g id="chart-dots">
+            <!-- ledger:chart -->
+            <line class="line" x1="0" y1="36" x2="640" y2="36"/>
+            <circle class="ink" cx="8.0" cy="36.0" r="3.6"/>
+            <circle class="ink" cx="11.3" cy="27.3" r="3.6"/>
+            <circle class="ink" cx="13.9" cy="44.7" r="3.6"/>
+            <circle class="ink" cx="14.3" cy="18.6" r="3.6"/>
+            <circle class="ink" cx="15.9" cy="53.4" r="3.6"/>
+            <circle class="ink" cx="18.3" cy="36.0" r="3.6"/>
+            <circle class="ink" cx="20.4" cy="27.3" r="3.6"/>
+            <circle class="ink" cx="26.3" cy="44.7" r="3.6"/>
+            <circle class="ink" cx="28.3" cy="36.0" r="3.6"/>
+            <circle class="ink" cx="32.3" cy="27.3" r="3.6"/>
+            <circle class="ink" cx="32.3" cy="18.6" r="3.6"/>
+            <circle class="off" cx="570.4" cy="36" r="3.6"/>
+            <!-- /ledger:chart -->
+          </g>
+        </svg>
+        <svg class="for-narrow" viewBox="0 0 320 72" role="img" aria-labelledby="chart-caption">
+          <g id="chart-dots-narrow">
+            <!-- ledger:chart-narrow -->
+            <line class="line" x1="0" y1="36" x2="320" y2="36"/>
+            <circle class="ink" cx="4.0" cy="36.0" r="3.6"/>
+            <circle class="ink" cx="5.7" cy="27.3" r="3.6"/>
+            <circle class="ink" cx="6.9" cy="44.7" r="3.6"/>
+            <circle class="ink" cx="7.1" cy="18.6" r="3.6"/>
+            <circle class="ink" cx="7.9" cy="53.4" r="3.6"/>
+            <circle class="ink" cx="9.2" cy="9.9" r="3.6"/>
+            <circle class="ink" cx="10.2" cy="62.1" r="3.6"/>
+            <circle class="ink" cx="13.1" cy="36.0" r="3.6"/>
+            <circle class="ink" cx="14.1" cy="27.3" r="3.6"/>
+            <circle class="ink" cx="16.2" cy="44.7" r="3.6"/>
+            <circle class="ink" cx="16.2" cy="18.6" r="3.6"/>
+            <circle class="off" cx="285.2" cy="36" r="3.6"/>
+            <!-- /ledger:chart-narrow -->
+          </g>
+        </svg>
+        <div class="axis" aria-hidden="true">
+          <span style="left: 1.25%">0</span>
+          <span style="left: 22.92%">10</span>
+          <span style="left: 44.58%">20</span>
+          <span style="left: 66.25%">30</span>
+          <span style="left: 87.92%">40</span>
+        </div>
+        <figcaption id="chart-caption">
+          Each dot is one measurement. Honest ones land together near zero. The same answers with one word changed
+          land far away.
+        </figcaption>
+      </figure>
 
-      <div class="status" aria-live="polite">
-        <span class="dot" id="dot"></span>
-        <span id="status">Not running.</span>
+      <!-- The chart leaves one question, where would mine land, so the way to find out comes straight after it. -->
+      <div class="actions">
+        <a class="button" href="measure.html">Measure this machine</a>
       </div>
-      <progress id="progress" max="100" value="0" hidden></progress>
 
-      <label class="check" style="margin-top: 20px">
-        <input id="llm" type="checkbox" />
-        <span>
-          Also run the language model <span id="llm-name">-</span>. It is a one-time download of
-          <span id="llm-size">several GB</span> and needs a capable GPU, and it earns far more:
-          <span id="llm-earn">more credits per text</span>. With a strong GPU, the
-          <a href="https://github.com/patrickballard/gpu-swarm#the-native-donor-app">native donor app</a> runs larger
-          models and earns more again.
-        </span>
-      </label>
-      <p class="fine" id="llm-status" aria-live="polite"></p>
-      <progress id="llm-progress" max="100" value="0" hidden></progress>
-
-      <h2>This tab</h2>
-      <div class="stats">
-        <div class="stat"><b id="texts">0</b><span>texts embedded</span></div>
-        <div class="stat"><b id="credits">0</b><span>credits to spend</span></div>
-        <div class="stat"><b id="speed">0</b><span>texts per second</span></div>
-        <div class="stat"><b id="device">-</b><span>running on</span></div>
+      <div class="chart-notes">
+        <p class="fine">
+          What the distance means: how far the least likely word in an answer sat below the model's own first choice,
+          in points of the model's own score. The <span id="cap-count">eleven</span> honest results landed between 0 and
+          <span id="cap-honest">1.75</span>. One changed word landed at about <span id="cap-swapped">40.6</span>. Up to
+          3 is accepted as honest. <a href="#how">How it's measured.</a>
+        </p>
+        <div id="chart-source">
+          <!-- ledger:chart-source -->
+          <p class="fine">Source: test qwen3-4b-q4-native-1, Qwen3 4B, 4-bit; 11 measurements, the latest on 2026-12-07. Licence: AGPL version 3. <a href="records/qwen3-4b-q4-native-1.csv">CSV</a> · <a href="#how">Method</a></p>
+          <!-- /ledger:chart-source -->
+        </div>
       </div>
 
-      <h2>Your account</h2>
-      <div class="card">
-        <p class="fine" id="account-note">An account is created when you start. It lives in this browser, with no email or password.</p>
-        <div id="account" hidden>
-          <label class="field">
-            <span>Name on the donor board (optional)</span>
-            <span class="inline">
-              <input id="name" maxlength="32" autocomplete="off" />
-              <button class="quiet" id="save-name">Save</button>
-            </span>
-          </label>
-          <label class="field">
-            <span>Account key. Keep it private: whoever has it can spend your credits.</span>
-            <span class="inline">
-              <input id="key" type="password" readonly />
-              <button class="quiet" id="copy-key">Copy</button>
-            </span>
-          </label>
-          <p class="fine">Account id, safe to share and needed to buy credits: <code id="account-id">-</code></p>
-          <p class="fine">
-            <span id="lifetime"></span>
-            <a href="/submit">Spend credits on a job</a>
+      <p>
+        Early days: <span id="status-count">eleven</span> results so far<span id="status-missing">, none of them on an AMD card</span>.
+      </p>
+
+      <div class="terms wide">
+        <div>
+          <h2>What you get</h2>
+          <ul>
+            <li>A row in the record with your machine's name on it, if you choose to send it. Measuring needs no account. Adding a row needs a GitHub account.</li>
+            <li>Your result, to keep or share.</li>
+          </ul>
+        </div>
+        <div>
+          <h2>What it costs you</h2>
+          <ul>
+            <li>A model download. The size is shown before anything starts.</li>
+            <li>Electricity. This computer works at full effort for a short while, so expect the fans.</li>
+            <li>No money. There is no token and no coin, and nothing here is bought, sold or cashed out.</li>
+          </ul>
+        </div>
+      </div>
+
+      <section id="record">
+        <h2>The record</h2>
+        <p>
+          One computer wrote eight short summaries with an open AI model. Every other computer then scored those same
+          summaries, one piece of a word at a time, with its own copy of the model. A second test does the same in a
+          browser tab, with a much smaller model.
+        </p>
+        <p>Each test has its own table, because their figures cannot be compared. The chart above shows the first.</p>
+
+        <div id="record-tables" class="wide">
+          <!-- ledger:tables -->
+            <h3>With the native app · Qwen3 4B, 4-bit</h3>
+            <p class="fine">11 measurements on eight kinds of hardware, of the same 8 passages (225 word pieces). A machine measured two ways counts twice. Reference: Apple M4 graphics chip. To add one: Run <code>node native/crosscheck.mjs</code> and submit the RESULT line.</p>
+            <div class="table-wrap wide" tabindex="0" role="region" aria-label="Measurements: With the native app · Qwen3 4B, 4-bit">
+              <table class="ledger" role="table">
+                <thead>
+                  <tr role="row">
+                    <th scope="col" role="columnheader">Machine</th>
+                    <th scope="col" role="columnheader" class="num">Worst word</th>
+                    <th scope="col" role="columnheader" class="num">From the reference</th>
+                    <th scope="col" role="columnheader" class="num">Same runner-up</th>
+                    <th scope="col" role="columnheader" class="num">One word changed</th>
+                    <th scope="col" role="columnheader" class="num">Same text</th>
+                    <th scope="col" role="columnheader" class="num">Measured</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr role="row">
+                    <td role="cell">AMD EPYC 9V45<span class="whence">processor, Linux · <a href="https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841">one of GitHub's own machines</a></span></td>
+                    <td role="cell" class="num" data-label="Worst word">1.75</td>
+                    <td role="cell" class="num" data-label="From the reference">1.84</td>
+                    <td role="cell" class="num" data-label="Same runner-up">94.7%</td>
+                    <td role="cell" class="num" data-label="One word changed">40.72</td>
+                    <td role="cell" class="num" data-label="Same text">5 of 8</td>
+                    <td role="cell" class="num" data-label="Measured">2026-12-06</td>
+                  </tr>
+                  <tr role="row">
+                    <td role="cell">AMD EPYC 9V74<span class="whence">processor, Linux · <a href="https://github.com/patrickballard/gpu-swarm/actions/runs/47714945258">one of GitHub's own machines</a></span></td>
+                    <td role="cell" class="num" data-label="Worst word">1.75</td>
+                    <td role="cell" class="num" data-label="From the reference">1.84</td>
+                    <td role="cell" class="num" data-label="Same runner-up">94.7%</td>
+                    <td role="cell" class="num" data-label="One word changed">40.72</td>
+                    <td role="cell" class="num" data-label="Same text">5 of 8</td>
+                    <td role="cell" class="num" data-label="Measured">2026-12-06</td>
+                  </tr>
+                  <tr role="row">
+                    <td role="cell">Apple M2 Pro (virtual)<span class="whence">graphics chip, macOS · <a href="https://github.com/patrickballard/gpu-swarm/actions/runs/47714945258">one of GitHub's own machines</a></span></td>
+                    <td role="cell" class="num" data-label="Worst word">1.46</td>
+                    <td role="cell" class="num" data-label="From the reference">1.54</td>
+                    <td role="cell" class="num" data-label="Same runner-up">94.7%</td>
+                    <td role="cell" class="num" data-label="One word changed">40.51</td>
+                    <td role="cell" class="num" data-label="Same text">6 of 8</td>
+                    <td role="cell" class="num" data-label="Measured">2026-12-06</td>
+                  </tr>
+                  <tr role="row">
+                    <td role="cell">ARM processor (GitHub hosted)<span class="whence">processor, Linux · <a href="https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841">one of GitHub's own machines</a></span></td>
+                    <td role="cell" class="num" data-label="Worst word">1.32</td>
+                    <td role="cell" class="num" data-label="From the reference">1.42</td>
+                    <td role="cell" class="num" data-label="Same runner-up">94.7%</td>
+                    <td role="cell" class="num" data-label="One word changed">40.77</td>
+                    <td role="cell" class="num" data-label="Same text">4 of 8</td>
+                    <td role="cell" class="num" data-label="Measured">2026-12-06</td>
+                  </tr>
+                  <tr role="row">
+                    <td role="cell">AMD EPYC 7763<span class="whence">processor, Windows · <a href="https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841">one of GitHub's own machines</a></span></td>
+                    <td role="cell" class="num" data-label="Worst word">0.75</td>
+                    <td role="cell" class="num" data-label="From the reference">0.94</td>
+                    <td role="cell" class="num" data-label="Same runner-up">95.1%</td>
+                    <td role="cell" class="num" data-label="One word changed">40.47</td>
+                    <td role="cell" class="num" data-label="Same text">4 of 8</td>
+                    <td role="cell" class="num" data-label="Measured">2026-12-06</td>
+                  </tr>
+                  <tr role="row">
+                    <td role="cell">AMD EPYC 7763<span class="whence">processor, Linux · <a href="https://github.com/patrickballard/gpu-swarm/actions/runs/47712950781">one of GitHub's own machines</a></span></td>
+                    <td role="cell" class="num" data-label="Worst word">0.57</td>
+                    <td role="cell" class="num" data-label="From the reference">0.86</td>
+                    <td role="cell" class="num words" data-label="Same runner-up">not recorded</td>
+                    <td role="cell" class="num" data-label="One word changed">40.47</td>
+                    <td role="cell" class="num" data-label="Same text">5 of 8</td>
+                    <td role="cell" class="num" data-label="Measured">2026-12-06</td>
+                  </tr>
+                  <tr role="row">
+                    <td role="cell">AMD EPYC 9V74<span class="whence">processor, Windows · <a href="https://github.com/patrickballard/gpu-swarm/actions/runs/47712950781">one of GitHub's own machines</a></span></td>
+                    <td role="cell" class="num" data-label="Worst word">0.45</td>
+                    <td role="cell" class="num" data-label="From the reference">0.82</td>
+                    <td role="cell" class="num words" data-label="Same runner-up">not recorded</td>
+                    <td role="cell" class="num" data-label="One word changed">40.65</td>
+                    <td role="cell" class="num" data-label="Same text">4 of 8</td>
+                    <td role="cell" class="num" data-label="Measured">2026-12-06</td>
+                  </tr>
+                  <tr role="row">
+                    <td role="cell">Apple M4<span class="whence">processor, macOS · the maintainer's machine</span></td>
+                    <td role="cell" class="num" data-label="Worst word">0.90</td>
+                    <td role="cell" class="num" data-label="From the reference">0.72</td>
+                    <td role="cell" class="num" data-label="Same runner-up">96.9%</td>
+                    <td role="cell" class="num" data-label="One word changed">40.63</td>
+                    <td role="cell" class="num" data-label="Same text">6 of 8</td>
+                    <td role="cell" class="num" data-label="Measured">2026-12-06</td>
+                  </tr>
+                  <tr role="row">
+                    <td role="cell">NVIDIA Tesla T4 (Google Colab)<span class="whence">graphics chip, Linux · the maintainer's machine</span><span class="whence first">The first NVIDIA graphics card on the record.</span></td>
+                    <td role="cell" class="num" data-label="Worst word">0.24</td>
+                    <td role="cell" class="num" data-label="From the reference">0.62</td>
+                    <td role="cell" class="num" data-label="Same runner-up">97.3%</td>
+                    <td role="cell" class="num" data-label="One word changed">40.30</td>
+                    <td role="cell" class="num" data-label="Same text">7 of 8</td>
+                    <td role="cell" class="num" data-label="Measured">2026-12-07</td>
+                  </tr>
+                  <tr role="row">
+                    <td role="cell">Apple M1 (virtual)<span class="whence">graphics chip, macOS · <a href="https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841">one of GitHub's own machines</a></span></td>
+                    <td role="cell" class="num" data-label="Worst word">0.42</td>
+                    <td role="cell" class="num" data-label="From the reference">0.45</td>
+                    <td role="cell" class="num" data-label="Same runner-up">95.1%</td>
+                    <td role="cell" class="num" data-label="One word changed">40.56</td>
+                    <td role="cell" class="num" data-label="Same text">6 of 8</td>
+                    <td role="cell" class="num" data-label="Measured">2026-12-06</td>
+                  </tr>
+                  <tr role="row">
+                    <td role="cell">Apple M4<span class="whence">graphics chip, macOS · the maintainer's machine</span></td>
+                    <td role="cell" class="num" data-label="Worst word">0.00</td>
+                    <td role="cell" class="num" data-label="From the reference">0.00</td>
+                    <td role="cell" class="num" data-label="Same runner-up">100.0%</td>
+                    <td role="cell" class="num" data-label="One word changed">40.35</td>
+                    <td role="cell" class="num" data-label="Same text">8 of 8</td>
+                    <td role="cell" class="num" data-label="Measured">2026-12-06</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="fine">Source: test qwen3-4b-q4-native-1, Qwen3 4B, 4-bit; 11 measurements, the latest on 2026-12-07. Licence: AGPL version 3. <a href="records/qwen3-4b-q4-native-1.csv">CSV</a> · <a href="#how">Method</a></p>
+            <h3>In a browser tab · SmolLM2 135M, 4-bit</h3>
+            <p class="fine">2 measurements on one kind of hardware, of the same 8 passages (214 word pieces). A machine measured two ways counts twice. Reference: Apple M4 graphics chip, in a browser. To add one: Open the measuring page and press the button.</p>
+            <div class="table-wrap wide" tabindex="0" role="region" aria-label="Measurements: In a browser tab · SmolLM2 135M, 4-bit">
+              <table class="ledger" role="table">
+                <thead>
+                  <tr role="row">
+                    <th scope="col" role="columnheader">Machine</th>
+                    <th scope="col" role="columnheader" class="num">Worst word</th>
+                    <th scope="col" role="columnheader" class="num">From the reference</th>
+                    <th scope="col" role="columnheader" class="num">Same runner-up</th>
+                    <th scope="col" role="columnheader" class="num">One word changed</th>
+                    <th scope="col" role="columnheader" class="num">Same text</th>
+                    <th scope="col" role="columnheader" class="num">Measured</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr role="row">
+                    <td role="cell">Apple M4<span class="whence">processor, macOS, Chromium 156 · the maintainer's machine</span></td>
+                    <td role="cell" class="num" data-label="Worst word">0.00</td>
+                    <td role="cell" class="num" data-label="From the reference">&lt;0.01</td>
+                    <td role="cell" class="num" data-label="Same runner-up">100.0%</td>
+                    <td role="cell" class="num" data-label="One word changed">15.71</td>
+                    <td role="cell" class="num" data-label="Same text">8 of 8</td>
+                    <td role="cell" class="num" data-label="Measured">2026-12-07</td>
+                  </tr>
+                  <tr role="row">
+                    <td role="cell">Apple M4<span class="whence">graphics chip, macOS, Chromium 156 · the maintainer's machine</span></td>
+                    <td role="cell" class="num" data-label="Worst word">0.00</td>
+                    <td role="cell" class="num" data-label="From the reference">0.00</td>
+                    <td role="cell" class="num" data-label="Same runner-up">100.0%</td>
+                    <td role="cell" class="num" data-label="One word changed">15.71</td>
+                    <td role="cell" class="num" data-label="Same text">8 of 8</td>
+                    <td role="cell" class="num" data-label="Measured">2026-12-07</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="fine">Source: test smollm2-135m-q4-web-1, SmolLM2 135M, 4-bit; 2 measurements, the latest on 2026-12-07. Licence: AGPL version 3. <a href="records/smollm2-135m-q4-web-1.csv">CSV</a> · <a href="#how">Method</a></p>
+          <!-- /ledger:tables -->
+        </div>
+
+        <h3 id="covers">What the record covers</h3>
+        <div id="coverage">
+          <!-- ledger:coverage -->
+          <p><strong>On the record:</strong> AMD EPYC 7763, AMD EPYC 9V45, AMD EPYC 9V74, Apple M1 (virtual), Apple M2 Pro (virtual), Apple M4, ARM processor (GitHub hosted), NVIDIA Tesla T4 (Google Colab).</p>
+          <p><strong>Not on the record yet:</strong> an AMD graphics card, an Intel graphics chip, an Intel processor, a Qualcomm Snapdragon chip, a phone. The first of each to be accepted keeps a note saying so.</p>
+          <!-- /ledger:coverage -->
+        </div>
+        <p><a href="measure.html">Measure yours.</a></p>
+
+        <h3>What each column means</h3>
+        <dl class="defs">
+          <dt>Worst word</dt>
+          <dd>
+            For every piece of every word in the honest summaries, how far it sat below this machine's own first
+            choice. This is the largest. Zero means the machine would have written exactly the same thing.
+          </dd>
+          <dt>From the reference</dt>
+          <dd>The largest difference between this machine's score for a word piece and the reference machine's.</dd>
+          <dt>Same runner-up</dt>
+          <dd>
+            How often this machine named the same second choice as the reference. It is hard to name without running
+            the model, which makes lazy checking harder. How often a much smaller model guesses it has not been
+            measured yet.
+          </dd>
+          <dt>One word changed</dt>
+          <dd>
+            The worst-word score for a summary in which one word piece was swapped for another. A smaller model is
+            less sure of itself, so this figure is lower in the browser test.
+          </dd>
+          <dt>Same text</dt>
+          <dd>
+            How many of the eight summaries this machine wrote word for word like the reference. Honest machines
+            worded about a third of them differently, which is why the text itself is never compared.
+          </dd>
+        </dl>
+        <p>The limits were set from this record, which is small. They will move as it grows.</p>
+        <p>This record is the first step toward a much larger goal. <a href="vision.html">Where this is going</a>.</p>
+      </section>
+
+      <section id="how">
+        <h2>How it's measured, and why</h2>
+        <p>
+          The record is what lets strangers' computers check each other's AI work. If you know how far honest machines
+          drift apart, you can set a limit, and anything beyond it was not written by the model.
+        </p>
+        <p>
+          The scale is the model's own score for a word, before the score is turned into a probability. If a word sits
+          one point below the model's first choice, the model found its first choice about 2.7 times as likely. At 40
+          points below, the model found the word all but impossible.
+        </p>
+        <ol>
+          <li>
+            <strong>One computer writes.</strong> It follows the instruction, always taking the model's most likely
+            next word.
+          </li>
+          <li>
+            <strong>Two others score what it wrote.</strong> For every piece of every word, they report how likely the
+            model found it and what its second choice was.
+          </li>
+          <li>
+            <strong>The two must agree with each other.</strong> Their scores have to be close, and they have to name
+            the same second choice at least four times in five.
+          </li>
+          <li>
+            <strong>Then the answer counts.</strong> If the scores say the model really wrote it, it is accepted. If
+            not, someone else writes it. Nobody marks their own work.
+          </li>
+        </ol>
+        <p>
+          The scoring itself is a known technique. When the model always takes its most likely next word, this
+          margin is the score used by Token-DiFR (<a href="https://arxiv.org/abs/2511.20621">Karvonen and others,
+          ICML 2026</a>), and Prime Intellect's <a href="https://arxiv.org/abs/2501.16007">TOPLOC</a> checks the
+          model's inner workings in a similar single pass. What this project adds is checkers that are themselves
+          untrusted and must agree with each other, and a public record of how far everyday machines disagree.
+        </p>
+        <h3>Limits to know</h3>
+        <ul>
+          <li>
+            Within the limit of 3, a dishonest writer can pick, at any word, one the model rated at least about 5% as
+            likely as its first choice, and nothing yet limits how many words it does this at. That can change wording,
+            and at a decision point such as yes or no it can change the meaning. Honest machines differ only at
+            near-ties, so a cap on how many words may differ from the first choice is planned. Until then, this is a
+            known gap.
+          </li>
+          <li>A cheaper copy of the model, such as a more heavily compressed one, would usually pass. Catching it needs an average over many words, which is not built.</li>
+          <li>A draft between 3 and 10 is written again at no cost to its writer, so a lazy writer loses nothing by trying.</li>
+          <li>Checkers' results are not sealed from each other, so one checker could copy the other.</li>
+          <li>Machines that agree with each other on a lie are only caught while a checker run by the operator is online.</li>
+          <li>Browser tabs and the native app never check each other, because they run different copies of the model. The browser model has been measured on one machine only, so its limits are a guess.</li>
+        </ul>
+      </section>
+
+      <section id="tested">
+        <h2>What has been tested, and what has not</h2>
+        <p>Every run on hardware we control was on one Apple M4 Mac with 16 GB of memory.</p>
+        <div class="terms wide">
+          <div>
+            <h3>Tested</h3>
+            <ul>
+              <li>
+                The scores were re-measured on Linux, Windows and macOS machines run by GitHub. All agreed within the
+                limits.
+              </li>
+              <li>
+                Measuring in a browser tab, on one Apple M4: its graphics chip matched the reference exactly, and its
+                processor to within 0.0001.
+              </li>
+              <li>Automated tests of the checking: cheats, colluding pairs, a lazy checker, a restart.</li>
+              <li>Three copies of the app on Qwen3 4B finished a 16-passage job in 25 seconds, with accurate summaries.</li>
+              <li>Three browser tabs on a small model finished an eight-passage job in 4 seconds, with no disputes.</li>
+              <li>A cheating tab was banned.</li>
+              <li>
+                Two colluding tabs were believed, then caught by the operator's checker: banned, credits taken back,
+                results replaced.
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h3>Not yet tested</h3>
+            <ul>
+              <li>Any NVIDIA or AMD graphics card, or any Intel processor.</li>
+              <li>Two real computers writing and checking the 4B model together.</li>
+              <li>A swarm spread across different machines, other browsers, or the public internet.</li>
+              <li>Measuring in a browser tab on any machine but that one.</li>
+              <li>
+                The electricity figures on a machine with a separate graphics card. The pages guess what kind of
+                computer they are on, and that guess has only been seen on an Apple M4.
+              </li>
+            </ul>
+          </div>
+        </div>
+        <p class="fine">
+          The small model's summaries contained mistakes that the 4B model did not make. The full account is in the
+          <a href="https://github.com/patrickballard/gpu-swarm#what-has-been-tested">project's README</a>.
+        </p>
+      </section>
+
+      <section id="made">
+        <h2>Who made this</h2>
+        <p>
+          Built by one person, with heavy help from Claude, an AI model. Claude wrote much of the code and much of the
+          text on these pages. The measurements are real runs on real machines, and each row says where it came from.
+        </p>
+        <h3>Related work</h3>
+        <p>
+          <a href="https://github.com/abhijitramesh/webgpu-bench">webgpu-bench</a>, by abhijitramesh, benchmarks
+          llama.cpp's WebGPU backend in browsers. It has a consistency mode, which compares a machine's graphics chip
+          with its own processor. <a href="https://localscore.ai">LocalScore</a>, a Mozilla Builders project, measures
+          how fast language models run on your hardware and keeps a public database of results.
+        </p>
+        <p>
+          <!-- name -->Honest Weights<!-- /name --> asks a different question: not how fast, and not one machine against itself, but
+          how far different machines' numbers sit from each other. It is a public record across chip makers, and every
+          row is sent in and checked in public.
+        </p>
+      </section>
+
+      <section id="swarm">
+        <h2>What comes next: a swarm that does real work</h2>
+        <p>
+          The same checking, applied to work people want done. Computers are lent while their owners are away, write
+          and check answers for each other, and the results are published for anyone to read.
+        </p>
+        <p>
+          The code for this already runs on one network: you lend from a browser tab, you get credits for work another
+          machine has confirmed, and you spend them on a job of your own. Credits are a record of work done. They are
+          not money, and they cannot be bought or cashed out.
+        </p>
+        <p>
+          The computers that do the work can read the texts they are given. It suits public text, and nothing you
+          would not publish.
+        </p>
+
+        <div id="swarm-here" hidden>
+          <h3>This page is being served by a swarm</h3>
+          <p>
+            <span id="live" aria-live="polite"></span>
+            <a href="donate">Lend this computer</a>, <a href="submit">run a job</a>, or
+            <a href="dashboard">see its board</a>.
           </p>
         </div>
-        <details>
-          <summary>Use a key from another device</summary>
-          <span class="inline">
-            <input id="other-key" autocomplete="off" placeholder="Paste an account key" />
-            <button class="quiet" id="use-key">Use it</button>
-          </span>
-          <p class="fine" id="key-note"></p>
-        </details>
-      </div>
 
-      <h2>What you are agreeing to</h2>
-      <ul class="fine">
-        <li>Your browser downloads the model <code id="model">-</code> once (about 90 MB) and keeps it cached.</li>
-        <li>
-          The coordinator sends short pieces of text. Your GPU turns each into a list of numbers, or with the language
-          model writes a response to it or checks one that another node wrote, and sends that back.
-        </li>
-        <li>Every result is checked against a second volunteer, so no single node is trusted, including yours.</li>
-        <li>
-          You earn 1 credit for each text your device embeds and another node confirms. Queuing a job costs
-          <span id="price">2</span> credits per text, because that many nodes compute each one.
-        </li>
-        <li>
-          Jobs are public by default: anyone can read their texts and download their results. Whatever a job's
-          setting, the texts in a task are visible to the node that runs it.
-        </li>
-        <li>Expect your fans to spin up and your battery to drain faster while this runs.</li>
-      </ul>
+        <h3>Run one yourself</h3>
+        <p>It needs Node 20 or newer and a browser with WebGPU. There is nothing to install.</p>
+        <pre tabindex="0"><code>node coordinator.mjs</code></pre>
+        <p>
+          <a href="https://github.com/patrickballard/gpu-swarm">The source, and how to use it, is on GitHub.</a>
+        </p>
+      </section>
     </main>
-    <script type="module" src="/app.js"></script>
+
+    <footer class="foot">
+      <p>
+        <span class="name"></span> is the display name of the open-source project gpu-swarm.
+        <a href="source">Source</a>, free software under the GNU Affero General Public License, version 3. <a href="https://github.com/patrickballard/gpu-swarm#limits-you-should-know-about">Known limits</a>. <a href="fonts/README.md">Typefaces</a>. <a href="vision.html">Where this is going</a>.
+      </p>
+      <p class="needs-js"><button class="quiet" id="theme" type="button">Theme: Auto</button></p>
+    </footer>
+    <script type="module" src="site.js"></script>
+    <script type="module" src="ledger.js"></script>
+    <script type="module">
+      // If a swarm is serving this page, say so and offer its pages. Opened as
+      // a plain file, or hosted with nothing behind it, that part stays hidden.
+      try {
+        const response = await fetch('api/state');
+        if (response.ok) {
+          const online = (await response.json()).totals.nodesOnline;
+          document.getElementById('live').textContent =
+            `Lent to it right now: ${online} ${online === 1 ? 'computer' : 'computers'}. `;
+          document.getElementById('swarm-here').hidden = false;
+        }
+      } catch {
+        // No swarm here.
+      }
+    </script>
   </body>
 </html>

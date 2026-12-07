@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Source</title>
+    <meta name="robots" content="noindex" />
+    <!--
+      On a static host this file is what the footer's "Source" link reaches.
+      A coordinator answers that address itself, with the source of the version
+      it is running, so this file is not used there.
+    -->
+    <meta http-equiv="refresh" content="0; url=https://github.com/patrickballard/gpu-swarm" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Parts of the page that only work with scripts are hidden until this has run.
+      document.documentElement.classList.add('js');
+      try {
+        var t = localStorage.getItem('gpu-swarm-theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-180.png" />
+    <link rel="preload" href="fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the page</a>
+    <header class="site">
+      <a class="brand" href="./">
+        <svg viewBox="0 0 28 12" aria-hidden="true"><circle class="ink" cx="4" cy="6" r="3" /><circle class="ink" cx="11" cy="6" r="3" /><circle class="off" cx="24" cy="6" r="3" /></svg>
+        <span></span><b class="sr"> front page</b>
+      </a>
+      <nav aria-label="Main">
+        <a href="./#record">Record</a>
+        <a href="measure.html">Measure</a>
+        <a href="./#how">How it works</a>
+        <a href="./#swarm">Swarm</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <h1>The source</h1>
+      <p class="lede">
+        The source of this site is at
+        <a href="https://github.com/patrickballard/gpu-swarm">github.com/patrickballard/gpu-swarm</a>.
+      </p>
+    </main>
+
+    <footer class="foot">
+      <p>
+        <span class="name"></span> is the display name of the open-source project gpu-swarm.
+        <a href="source">Source</a>, free software under the GNU Affero General Public License, version 3. <a href="vision.html">Where this is going</a>.
+      </p>
+      <p class="needs-js"><button class="quiet" id="theme" type="button">Theme: Auto</button></p>
+    </footer>
+    <script type="module" src="site.js"></script>
+  </body>
+</html>

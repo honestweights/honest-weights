@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- The mark: two dots close together and one set apart. It follows the light or dark setting. -->
+  <style>
+    .ink { fill: #18181b; }
+    .off { fill: #c2361b; }
+    @media (prefers-color-scheme: dark) {
+      .ink { fill: #ededea; }
+      .off { fill: #ec5c40; }
+    }
+  </style>
+  <circle class="ink" cx="5" cy="16" r="4"/>
+  <circle class="ink" cx="14.5" cy="16" r="4"/>
+  <circle class="off" cx="27" cy="16" r="4"/>
+</svg>

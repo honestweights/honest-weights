@@ -1,7 +1,7 @@
 // The donate page: loads the model in a web worker, joins the swarm, then
 // loops: ask for a task, embed it, send the result back.
 
-import { currentAccount, ensureAccount, fetchAccount, renameAccount, saveKey } from '/account.js';
+import { currentAccount, ensureAccount, fetchAccount, renameAccount, saveKey } from './account.js';
 
 const params = new URLSearchParams(location.search);
 const collude = params.has('collude'); // demo only: return the same wrong vectors as every other colluding tab
@@ -29,7 +29,7 @@ function render() {
 
 // Wraps the web worker in promises.
 function createEngine(config) {
-  const worker = new Worker('/embed-worker.js', { type: 'module' });
+  const worker = new Worker(new URL('./embed-worker.js', import.meta.url), { type: 'module' });
   const pending = new Map();
   let nextId = 1;
   let onReady;
@@ -125,7 +125,7 @@ async function compute(task) {
     return { body: JSON.stringify(await state.engine.write(task)), type: 'application/json' };
   }
   if (task.kind === 'score') {
-    setStatus(`Checking ${task.texts.length} outputs another node wrote.`, 'live');
+    setStatus(`Checking ${task.texts.length} outputs another computer wrote.`, 'live');
     return { body: JSON.stringify(await state.engine.score(task)), type: 'application/json' };
   }
   setStatus(`Embedding ${task.texts.length} texts.`, 'live');
@@ -157,7 +157,7 @@ async function join(info) {
   const device = info.device === 'webgpu' ? `WebGPU ${info.adapter}`.trim() : info.device === 'wasm' ? 'CPU (WASM)' : 'none';
   const operatorKey = $('operator-key').value;
   const register = () =>
-    fetch('/api/nodes', {
+    fetch('api/nodes', {
       method: 'POST',
       headers: trusted && operatorKey ? { authorization: `Bearer ${operatorKey}` } : {},
       body: JSON.stringify({
@@ -186,7 +186,7 @@ async function join(info) {
 function removed() {
   state.running = false;
   $('toggle').disabled = true;
-  setStatus('This node was removed from the swarm after repeated results that did not match other nodes.', 'bad');
+  setStatus('This computer was removed from the swarm after repeated results that did not match the others.', 'bad');
 }
 
 async function workLoop() {
@@ -196,7 +196,7 @@ async function workLoop() {
     const idle = setTimeout(() => state.running && setStatus('Connected. Waiting for work.', 'live'), 1500);
     try {
       state.abort = new AbortController();
-      const poll = await fetch('/api/nodes/poll', {
+      const poll = await fetch('api/nodes/poll', {
         method: 'POST',
         headers: { ...state.node.headers, 'x-node-kinds': state.kinds.join(',') },
         signal: state.abort.signal,
@@ -214,7 +214,7 @@ async function workLoop() {
       const started = performance.now();
       const { body, type } = await compute(task);
       const ms = Math.round(performance.now() - started);
-      const sent = await fetch(`/api/tasks/${task.taskId}/result`, {
+      const sent = await fetch(`api/tasks/${task.taskId}/result`, {
         method: 'POST',
         headers: { ...state.node.headers, 'content-type': type, 'x-compute-ms': String(ms) },
         body,
@@ -227,7 +227,7 @@ async function workLoop() {
     } catch (error) {
       clearTimeout(idle);
       if (!state.running) return; // paused on purpose
-      setStatus(`Lost contact with the coordinator. Retrying in ${backoff / 1000} s.`, 'bad');
+      setStatus(`Lost contact with this swarm. Retrying in ${backoff / 1000} s.`, 'bad');
       await sleep(backoff);
       backoff = Math.min(backoff * 2, 30_000);
     }
@@ -237,7 +237,7 @@ async function workLoop() {
 async function start() {
   $('toggle').disabled = true;
   try {
-    const config = await fetch('/api/config').then((r) => r.json());
+    const config = await fetch('api/config').then((r) => r.json());
     $('model').textContent = config.model;
     if (!state.engine) {
       setStatus(cheat ? 'Joining.' : 'Loading the model. The first time takes a minute.', 'live');
@@ -270,7 +270,7 @@ async function start() {
 function pause() {
   state.running = false;
   state.abort?.abort();
-  $('toggle').textContent = 'Resume donating';
+  $('toggle').textContent = 'Resume lending';
   $('toggle').classList.remove('quiet');
   setStatus('Paused.');
 }
@@ -287,9 +287,7 @@ function showAccount(account) {
   if (document.activeElement !== $('name')) $('name').value = account.name;
   $('account-id').textContent = account.id;
   $('lifetime').textContent =
-    `Earned ${account.earned.toLocaleString()} credits so far` +
-    (account.purchased ? `, bought ${account.purchased.toLocaleString()}` : '') +
-    `, spent ${account.spent.toLocaleString()}.`;
+    `Credited ${account.earned.toLocaleString()} so far, spent ${account.spent.toLocaleString()}.`;
 }
 
 async function refreshAccount() {
@@ -322,7 +320,7 @@ $('use-key').addEventListener('click', async () => {
 $('toggle').addEventListener('click', () => (state.running ? pause() : start()));
 if (params.has('llm')) $('llm').checked = params.get('llm') !== '0';
 $('llm').addEventListener('change', async () => {
-  if (state.running) loadLanguageModel(await fetch('/api/config').then((r) => r.json()));
+  if (state.running) loadLanguageModel(await fetch('api/config').then((r) => r.json()));
 });
 $('cheat-banner').hidden = !cheat;
 if (collude) {
@@ -330,12 +328,12 @@ if (collude) {
     'Collusion demo: this tab sends the same wrong vectors as every other colluding tab, so two of them agree with each other.';
 }
 $('trusted-banner').hidden = !trusted || cheat;
-fetch('/api/config')
+fetch('api/config')
   .then((r) => r.json())
   .then((config) => ($('model').textContent = config.model))
   .catch(() => {});
 currentAccount().then(showAccount).catch(() => {});
-fetch('/api/config')
+fetch('api/config')
   .then((r) => r.json())
   .then((config) => {
     $('price').textContent = config.price.embed;

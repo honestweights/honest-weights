@@ -10,7 +10,7 @@ body:
 
         The measuring page fills this form in for you. If you used the native command (`node native/crosscheck.mjs`), paste the `RESULT` line it printed.
 
-        A maintainer reads each submission before it appears in the ledger. Nothing here is personal: it is the name you give your hardware and a set of numbers.
+        A person reviews each row before it appears in the ledger, and we aim to do that within 48 hours. Nothing here is personal: it is the name you give your hardware and a set of numbers.
   - type: input
     id: hardware
     attributes:
@@ -27,6 +27,13 @@ body:
       render: json
     validations:
       required: true
+  - type: input
+    id: credit
+    attributes:
+      label: Name to thank
+      description: Optional. A name or handle to show beside your row, for example "sent in by Ada". Leave it empty and the row carries the hardware name only.
+    validations:
+      required: false
   - type: checkboxes
     id: consent
     attributes:

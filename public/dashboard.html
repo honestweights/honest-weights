@@ -3,92 +3,150 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>gpu-swarm: dashboard</title>
-    <link rel="stylesheet" href="/style.css" />
+    <title>The board</title>
+    <meta name="description" content="Jobs, computers on loan and results on this swarm, live." />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Parts of the page that only work with scripts are hidden until this has run.
+      document.documentElement.classList.add('js');
+      try {
+        var t = localStorage.getItem('gpu-swarm-theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-180.png" />
+    <link rel="preload" href="fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="preload" href="fonts/martian-mono.woff2" as="font" type="font/woff2" crossorigin />
   </head>
-  <body>
-    <main>
-      <header class="top">
-        <a class="brand" href="/">gpu-swarm</a>
-        <nav><a href="/">Donate</a> <a href="/submit">Queue a job</a></nav>
-      </header>
+  <body data-needs="swarm">
+    <a class="skip" href="#main">Skip to the page</a>
+    <header class="site">
+      <a class="brand" href="./">
+        <svg viewBox="0 0 28 12" aria-hidden="true"><circle class="ink" cx="4" cy="6" r="3" /><circle class="ink" cx="11" cy="6" r="3" /><circle class="off" cx="24" cy="6" r="3" /></svg>
+        <span></span><b class="sr"> front page</b>
+      </a>
+      <nav aria-label="Main">
+        <a href="./#record">Record</a>
+        <a href="measure.html">Measure</a>
+        <a href="./#how">How it works</a>
+        <a href="./#swarm" aria-current="page">Swarm</a>
+      </nav>
+    </header>
+    <nav class="sub" aria-label="This swarm">
+      <span>This swarm</span>
+      <a href="donate">Lend</a>
+      <a href="submit">Run a job</a>
+      <a href="dashboard" aria-current="page">Board</a>
+    </nav>
 
-      <div class="row">
-        <h1>The swarm, live</h1>
-        <span class="inline">
-          <button class="quiet" id="demo-llm">Seed a language job</button>
-          <button class="quiet" id="demo">Seed an embedding job</button>
-        </span>
+    <noscript>
+      <div class="notice">
+        <p>
+          This page only works with scripts on, because it reads the board from the swarm as it changes. The <a href="./#record">record</a> and <a href="./#how">how it's measured</a> read without them.
+        </p>
       </div>
+    </noscript>
+    <div class="notice" id="no-swarm" hidden>
+      <p>
+        This page needs a running swarm, and there is none behind this copy of the site. Here you can
+        <a href="./#record">read the record</a> and <a href="measure.html">measure a machine</a>. To lend a computer or
+        run a job, <a href="./#swarm">run a swarm yourself</a>.
+      </p>
+    </div>
+
+    <main id="main">
+      <h1>The board</h1>
       <p class="lede" id="summary">Connecting.</p>
 
-      <div class="stats">
-        <div class="stat"><b id="nodes">0</b><span>nodes online</span></div>
-        <div class="stat"><b id="speed">0</b><span>verified texts per second</span></div>
-        <div class="stat"><b id="texts">0</b><span>texts verified</span></div>
-        <div class="stat"><b id="open">0</b><span>tasks waiting</span></div>
-        <div class="stat"><b id="checks">0</b><span>known-answer checks passed</span></div>
-        <div class="stat"><b id="strikes">0</b><span>bad results caught</span></div>
-        <div class="stat"><b id="fees">0</b><span>credits kept as operator fees</span></div>
-        <div class="stat"><b id="sold">0</b><span>credits sold</span></div>
+      <div class="stats wide">
+        <div class="stat"><b id="nodes">0</b><span>Computers online</span></div>
+        <div class="stat"><b id="speed">0</b><span>Texts checked a second</span></div>
+        <div class="stat"><b id="texts">0</b><span>Texts checked</span></div>
+        <div class="stat"><b id="open">0</b><span>Tasks waiting</span></div>
+        <div class="stat"><b id="checks">0</b><span>Passed the operator's checks</span></div>
+        <div class="stat"><b id="strikes">0</b><span>Bad results caught</span></div>
       </div>
 
-      <h2>Jobs</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Job</th>
-              <th>Type</th>
-              <th>Queued by</th>
-              <th>Status</th>
-              <th>Progress</th>
-              <th>Checked by a trusted node</th>
-              <th class="num">Texts</th>
-              <th class="num">Took</th>
-              <th>Results</th>
-            </tr>
-          </thead>
-          <tbody id="jobs"></tbody>
-        </table>
-        <div class="empty" id="no-jobs">No jobs yet.</div>
-      </div>
-      <p class="fine" id="demo-note"></p>
+      <section>
+        <div class="row wide">
+          <h2>Jobs</h2>
+          <span class="actions">
+            <button class="quiet" id="demo-llm">Seed a language job</button>
+            <button class="quiet" id="demo">Seed an embedding job</button>
+          </span>
+        </div>
+        <div class="table-wrap wide" tabindex="0" role="region" aria-label="Jobs">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Job</th>
+                <th scope="col">Type</th>
+                <th scope="col">Queued by</th>
+                <th scope="col">Status</th>
+                <th scope="col">Progress</th>
+                <th scope="col">Re-checked by the operator</th>
+                <th scope="col" class="num">Texts</th>
+                <th scope="col" class="num">Took</th>
+                <th scope="col">Results</th>
+              </tr>
+            </thead>
+            <tbody id="jobs"></tbody>
+          </table>
+          <div class="empty" id="no-jobs">No jobs yet.</div>
+        </div>
+        <p class="fine" id="demo-note"></p>
+      </section>
 
-      <h2>Top donors</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Donor</th>
-              <th class="num">Credits earned</th>
-            </tr>
-          </thead>
-          <tbody id="donors"></tbody>
-        </table>
-        <div class="empty" id="no-donors">Nobody has earned credits yet.</div>
-      </div>
+      <section>
+        <h2>Most lent</h2>
+        <div class="table-wrap wide" tabindex="0" role="region" aria-label="Who has lent most">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Lender</th>
+                <th scope="col" class="num">Credits</th>
+              </tr>
+            </thead>
+            <tbody id="donors"></tbody>
+          </table>
+          <div class="empty" id="no-donors">Nobody has been credited yet.</div>
+        </div>
+      </section>
 
-      <h2>Nodes</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Node</th>
-              <th>Hardware</th>
-              <th>Runs</th>
-              <th>State</th>
-              <th class="num">Returned</th>
-              <th class="num">Agreed</th>
-              <th class="num">Checks passed</th>
-              <th class="num">Strikes</th>
-            </tr>
-          </thead>
-          <tbody id="workers"></tbody>
-        </table>
-        <div class="empty" id="no-workers">No nodes yet. Open the donate page in a tab to add one.</div>
-      </div>
+      <section>
+        <h2>Computers</h2>
+        <div class="table-wrap wide" tabindex="0" role="region" aria-label="Computers">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Computer</th>
+                <th scope="col">Hardware</th>
+                <th scope="col">Runs</th>
+                <th scope="col">State</th>
+                <th scope="col" class="num">Returned</th>
+                <th scope="col" class="num">Agreed</th>
+                <th scope="col" class="num">Checks passed</th>
+                <th scope="col" class="num">Strikes</th>
+              </tr>
+            </thead>
+            <tbody id="workers"></tbody>
+          </table>
+          <div class="empty" id="no-workers">No computers yet. Open the <a href="donate">lending page</a> in a tab to add one.</div>
+        </div>
+      </section>
     </main>
-    <script type="module" src="/dashboard.js"></script>
+
+    <footer class="foot">
+      <p>
+        <span class="name"></span> is the display name of the open-source project gpu-swarm.
+        <a href="source">Source</a>, free software under the GNU Affero General Public License, version 3. <a href="./#tested">What has been tested</a>. <a href="vision.html">Where this is going</a>.
+      </p>
+      <p class="needs-js"><button class="quiet" id="theme" type="button">Theme: Auto</button></p>
+    </footer>
+    <script type="module" src="site.js"></script>
+    <script type="module" src="dashboard.js"></script>
   </body>
 </html>
