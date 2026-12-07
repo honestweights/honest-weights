@@ -11,7 +11,8 @@
 //                          that it reads with scripts off
 //   public/records/*.csv      each test's rows, for a spreadsheet
 //   public/measure.html    the panel saying what the record covers and lacks
-//   README.md              the part between its "ledger:record" comments
+//   public/vision.html     where rung 1 of the ladder stands
+//   README.md              the parts between its "ledger:record" and "ledger:ladder" comments
 //   brand/social-card.svg  the card, which quotes the record's headline figures
 //
 // It also writes the display name, from brand/name.mjs, into public/style.css
@@ -23,7 +24,7 @@ import path from 'node:path';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { problemsWith } from './result-schema.mjs';
-import { applyToPage, applyToReadme, csvFor, csvName, recordView } from '../public/ledger-view.js';
+import { GRAPHICS, applyToPage, applyToReadme, csvFor, csvName, recordView } from '../public/ledger-view.js';
 import { cardSvg } from '../brand/social-card.mjs';
 import { NAME } from '../brand/name.mjs';
 
@@ -55,9 +56,10 @@ const TESTS = [
 // Hardware worth asking for, and how to tell from a row's label that someone
 // has measured it. The ledger shows the ones nobody has covered as empty seats.
 const WANTED = [
-  ['An NVIDIA graphics card', /nvidia|geforce|rtx|gtx|quadro/i, 'gpu'],
-  ['An AMD graphics card', /radeon|\brx ?\d{3,4}/i, 'gpu'],
-  ['An Intel graphics chip', /intel.*(arc|iris|uhd|graphics)|\barc a\d/i, 'gpu'],
+  // The vision page's first rung reads graphics by the same patterns.
+  ['An NVIDIA graphics card', GRAPHICS.NVIDIA, 'gpu'],
+  ['An AMD graphics card', GRAPHICS.AMD, 'gpu'],
+  ['An Intel graphics chip', GRAPHICS.Intel, 'gpu'],
   ['An Intel processor', /intel|core i\d|xeon/i, 'cpu'],
   ['A Qualcomm Snapdragon chip', /snapdragon|adreno|qualcomm/i, null],
   ['A phone', /pixel|galaxy|iphone|android|ios/i, null],
@@ -99,8 +101,19 @@ export function buildLedger() {
 
 export const ledgerText = () => `${JSON.stringify(buildLedger(), null, 1)}\n`;
 
-// The front page with the current record written into it.
-export const pageText = () => withName(applyToPage(readFileSync(path.join(root, 'public', 'index.html'), 'utf8'), buildLedger()));
+// Parts written into one page only: the vision page's first rung.
+const VISION_PARTS = ['rung-one'];
+
+// The front page with the current record written into it: every part but the vision page's.
+export const pageText = () => {
+  const ledger = buildLedger();
+  const { text, blocks } = recordView(ledger);
+  const parts = [...Object.keys(text), ...Object.keys(blocks)].filter((part) => !VISION_PARTS.includes(part));
+  return withName(applyToPage(readFileSync(path.join(root, 'public', 'index.html'), 'utf8'), ledger, parts));
+};
+
+// The vision page, with rung 1's status worked out from the record.
+export const visionPageText = () => withName(applyToPage(readFileSync(path.join(root, 'public', 'vision.html'), 'utf8'), buildLedger(), VISION_PARTS));
 
 // The social card drawn from the current record.
 export const cardText = () => cardSvg(buildLedger());
@@ -127,6 +140,7 @@ export const recordFiles = () => ({
   'public/ledger.json': ledgerText(),
   'public/index.html': pageText(),
   'public/measure.html': measurePageText(),
+  'public/vision.html': visionPageText(),
   'public/style.css': styleText(),
   ...csvTexts(),
   'README.md': readmeText(),

@@ -1195,6 +1195,78 @@ progress[hidden] {
   font-variant-numeric: tabular-nums;
 }
 
+/*
+  The vision page. The goal is said in the serif, a size under the headline.
+  The ladder is a line of five rungs in the measuring steps' dot language:
+  a heavy ring is under way, a filled dot is done, a light ring has not
+  started. No vermilion: nothing here is the one that is off.
+*/
+.goal {
+  font: 400 var(--size-title) / 1.3 var(--serif);
+  letter-spacing: -0.01em;
+  margin: 0 0 1.25rem;
+  max-width: 30em;
+  text-wrap: pretty;
+}
+
+.ladder {
+  list-style: none;
+  margin: 2rem 0 0;
+  padding: 0;
+}
+
+.ladder > li {
+  position: relative;
+  margin: 0 0 0 5px;
+  padding: 0 0 2.5rem 1.75rem;
+  border-left: 1px solid var(--rule);
+}
+
+.ladder > li:last-child {
+  padding-bottom: 0;
+  border-left-color: transparent;
+}
+
+.ladder > li::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: 0.45rem;
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+  background: var(--bg);
+}
+
+.ladder > li:has(.state.now)::before {
+  border: 3px solid var(--text);
+}
+
+.ladder > li:has(.state.done)::before {
+  border-color: var(--text);
+  background: var(--text);
+}
+
+.ladder h3 {
+  font: 500 1.375rem / 1.25 var(--serif);
+  letter-spacing: -0.01em;
+  margin: 0 0 0.5rem;
+}
+
+.ladder p {
+  margin-bottom: 0.6rem;
+}
+
+.ladder .state {
+  font-weight: 650;
+}
+
+.ladder .state:not(.now, .done) {
+  font-weight: 500;
+  color: var(--muted);
+}
+
 /* The measuring panel shows one group at a time, chosen by its state. */
 #in-tab .when {
   display: none;

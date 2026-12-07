@@ -8,7 +8,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { problemsWith } from '../scripts/result-schema.mjs';
 import { buildLedger, ledgerText, noteFirsts, recordFiles, stillWanted, withName } from '../scripts/build-ledger.mjs';
-import { applyToPage, askFor, coverage, recordView, shareText } from '../public/ledger-view.js';
+import { applyToPage, askFor, coverage, recordView, rungOneWords, shareText } from '../public/ledger-view.js';
 import { NAME } from '../brand/name.mjs';
 import { readIssueBody, rowFromIssue } from '../scripts/accept-result.mjs';
 
@@ -310,3 +310,21 @@ test('the pages and the README say who made this, and what adding a row needs', 
     assert.ok(/aim to do that\s+within 48 hours/.test(read(file)), file);
   }
 });
+
+test('the vision page says where rung 1 stands from the record, never by hand', () => {
+  // Today: graphics from Apple only, and nothing sent in by anyone outside the project.
+  const now = rungOneWords(buildLedger());
+  assert.match(now, /^In progress\. On the record: graphics from one of the four makers \(Apple\)\. Not yet: NVIDIA, AMD and Intel\. Rows sent in by people outside the project: none yet\.$/);
+  assert.ok(read('public/vision.html').includes(now.replace(/^In progress\./, '<strong class="state now">In progress.</strong>')));
+  assert.ok(read('README.md').includes(`<!-- ledger:ladder -->${now}<!-- /ledger:ladder -->`));
+
+  const gpu = (label, type) => ({ label, kind: 'gpu', os: 'Windows', source: { type } });
+  // A server processor from AMD is not AMD graphics.
+  assert.match(rungOneWords({ rows: [{ label: 'AMD EPYC 9V74', kind: 'cpu', os: 'Linux', source: { type: 'issue' } }] }), /Not yet: NVIDIA, AMD, Intel and Apple\./);
+  // All four on the record, but not all from outside the project: still in progress.
+  const four = [gpu('NVIDIA GeForce RTX 4090', 'issue'), gpu('AMD Radeon RX 7900 XTX', 'issue'), gpu('Intel Arc A770', 'issue'), gpu('Apple M3', 'maintainer')];
+  assert.match(rungOneWords({ rows: four }), /^In progress\. On the record: graphics from all four makers\. Rows sent in by people outside the project: three, with graphics from NVIDIA, AMD and Intel\.$/);
+  // Done only when each maker's graphics came from outside the project.
+  assert.match(rungOneWords({ rows: [...four, gpu('Apple M2', 'issue')] }), /^Done\./);
+});
+

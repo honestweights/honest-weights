@@ -8,6 +8,20 @@ Early days: no NVIDIA or AMD card has been measured yet. There is no token and n
 
 Built by one person, with heavy help from Claude, an AI model. See "Who made this" for that and for related work.
 
+## Where this is going
+
+**The goal: every idle graphics card in the world, lent in a minute, running the best open AI models for anyone, with every answer checked in public by machines that didn't write it.**
+
+That is a long way from here. What stands in the way isn't the hardware but trust: you can't hand work to a stranger's machine if you can't tell whether it did the work honestly. The record below is the first step, because once you know how far honest machines disagree, a lie stands out. Five rungs, each a goal until it is reached:
+
+1. **The record.** <!-- ledger:ladder -->In progress. On the record: graphics from one of the four makers (Apple). Not yet: NVIDIA, AMD and Intel. Rows sent in by people outside the project: none yet.<!-- /ledger:ladder -->
+2. **The swarm.** Not started. Lend a graphics card from a browser tab or a small app, and machines that didn't write each answer check it. The software runs on one Mac today. It opens to the public on evidence, not on a date, starting with NVIDIA, AMD and Intel graphics on the record.
+3. **Pools that pay for it.** Not started. Labs and studios pool their own machines and pay for team features, which keeps the public swarm free. No token, no ads, no selling of data.
+4. **Models bigger than any one machine.** Not started. An open research problem.
+5. **The world's open AI computer.** Not started. An open research problem, resting on every rung below it.
+
+The evidence for each rung is on the site's [Where this is going](public/vision.html) page.
+
 ## The record so far
 
 <!-- ledger:record -->

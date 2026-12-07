@@ -260,6 +260,8 @@ export function recordView({ rows = [], tests = [], wanted = [] }, pad = '      
       'chart-source': sourceLine(about(firstId), first, pad.slice(2)),
       tables: tables.join('\n'),
       coverage: coverage({ rows, wanted }, pad.slice(2)),
+      // Only the vision page has this part.
+      'rung-one': rungOneMarkup({ rows }, pad),
     },
     // For the README and the data files.
     groups: ordered.map(([id, group]) => ({ test: about(id), rows: group })),
@@ -287,11 +289,69 @@ export function readmeBlock(ledger) {
   ].join('\n');
 }
 
-// Writes that part into the README's text, between its two marker comments.
+// Writes the record into the README's text, between its two marker comments,
+// and rung 1's status into the line between its "ledger:ladder" comments.
 export function applyToReadme(readme, ledger) {
   const region = /(<!-- ledger:record -->)[\s\S]*?(<!-- \/ledger:record -->)/;
   if (!region.test(readme)) throw new Error('README.md has no "ledger:record" part to fill');
-  return readme.replace(region, (_, open, close) => `${open}\n${readmeBlock(ledger)}\n${close}`);
+  const ladder = /(<!-- ledger:ladder -->)[^\n]*?(<!-- \/ledger:ladder -->)/;
+  if (!ladder.test(readme)) throw new Error('README.md has no "ledger:ladder" part to fill');
+  return readme
+    .replace(region, (_, open, close) => `${open}\n${readmeBlock(ledger)}\n${close}`)
+    .replace(ladder, (_, open, close) => `${open}${rungOneWords(ledger)}${close}`);
+}
+
+// ---- the first rung of the ladder (vision.html and the README) ----------------
+//
+// Rung 1 is reached when graphics from all four makers are on the record,
+// measured by people outside the project. It is worked out from the rows
+// alone, so the page can never say more than the record does. "Outside the
+// project" means a row that came in through an issue: not the maintainer's
+// machine, and not one of GitHub's.
+
+// How to tell from a row that it measured each maker's graphics. The build
+// script asks for the first three by the same patterns.
+export const GRAPHICS = {
+  NVIDIA: /nvidia|geforce|rtx|gtx|quadro/i,
+  AMD: /radeon|\brx ?\d{3,4}/i,
+  Intel: /intel.*(arc|iris|uhd|graphics)|\barc a\d/i,
+  Apple: /\bapple\b/i,
+};
+
+const listed = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
+
+export function rungOne({ rows = [] }) {
+  const makers = Object.entries(GRAPHICS).map(([maker, pattern]) => {
+    const measured = rows.filter((row) => row.kind === 'gpu' && pattern.test(`${row.label} ${row.os ?? ''}`));
+    return { maker, on: measured.length > 0, outside: measured.some((row) => row.source?.type === 'issue') };
+  });
+  const on = makers.filter((m) => m.on).map((m) => m.maker);
+  const missing = makers.filter((m) => !m.on).map((m) => m.maker);
+  const outside = makers.filter((m) => m.outside).map((m) => m.maker);
+  const sent = rows.filter((row) => row.source?.type === 'issue').length;
+  return { done: outside.length === makers.length, of: makers.length, on, missing, outside, sent };
+}
+
+// Where rung 1 stands: its status, then the gap, in words.
+export function rungOneStatus(ledger) {
+  const { done, of, on, missing, outside, sent } = rungOne(ledger);
+  const share = on.length === of ? `all ${inWords(of)}` : on.length ? `${inWords(on.length)} of the ${inWords(of)}` : `none of the ${inWords(of)}`;
+  const gap = [
+    `On the record: graphics from ${share} makers${on.length && missing.length ? ` (${listed(on)})` : ''}.`,
+    missing.length ? `Not yet: ${listed(missing)}.` : '',
+    `Rows sent in by people outside the project: ${sent ? inWords(sent) : 'none yet'}${sent && !done ? `, with graphics from ${outside.length ? listed(outside) : 'none of the four makers'}` : ''}.`,
+  ];
+  return { done, state: done ? 'Done' : 'In progress', gap: gap.filter(Boolean).join(' ') };
+}
+
+export const rungOneWords = (ledger) => {
+  const { state, gap } = rungOneStatus(ledger);
+  return `${state}. ${gap}`;
+};
+
+function rungOneMarkup(ledger, pad) {
+  const { done, state, gap } = rungOneStatus(ledger);
+  return `${pad}<p class="stands"><strong class="state ${done ? 'done' : 'now'}">${state}.</strong> ${escape(gap)}</p>`;
 }
 
 // What the record covers and what it lacks, in two sentences. Both come from
