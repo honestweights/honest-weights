@@ -7,7 +7,8 @@
 //
 // Two honest nodes take an embedding job; with --language a third joins and
 // they also write and check a language job. The job is queued with the
-// operator key in SWARM_API_KEY. Exits non-zero if anything is wrong.
+// operator key in SWARM_API_KEY. Against a coordinator with strict pairing
+// (the deployed Worker), add --trusted. Exits non-zero if anything is wrong.
 
 import { cosine } from '../lib/swarm.mjs';
 import { DIM, fakeEmbed, fakeOutput, socketNode } from './simulated-node.mjs';
@@ -51,7 +52,13 @@ async function queue(body) {
 const config = await fetch(`${base}/api/config`).then((r) => r.json());
 check(typeof config.socket === 'string', `the coordinator offers a WebSocket at ${config.socket}`);
 const kinds = language ? ['embed', config.llm.id] : ['embed'];
-const nodes = Array.from({ length: language ? 3 : 2 }, (_, i) => socketNode(base, 'honest', { kinds, label: `smoke node ${i + 1}` }));
+// With strict pairing on, nodes from one address never check each other, so
+// --trusted makes every node but the last a trusted one (it needs the key).
+const trusted = args.includes('--trusted');
+const count = language ? 3 : 2;
+const nodes = Array.from({ length: count }, (_, i) =>
+  socketNode(base, 'honest', { kinds, label: `smoke node ${i + 1}`, operatorKey: trusted && i < count - 1 ? key : undefined }),
+);
 await new Promise((resolve) => setTimeout(resolve, 500));
 const state = await fetch(`${base}/api/state`).then((r) => r.json());
 check(state.totals.nodesOnline >= nodes.length, `${state.totals.nodesOnline} nodes online over WebSockets`);

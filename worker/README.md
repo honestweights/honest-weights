@@ -32,9 +32,26 @@ A lending page served by the Node coordinator can point at the Worker for testin
 npx wrangler@4.165.0 dev --port 8811 --var "ALLOWED_ORIGINS:https://honestweights.github.io,http://localhost:8812"
 ```
 
+## The deployed coordinator
+
+It runs at `https://honest-weights.widgetworks.workers.dev`. To check it from this machine, with the operator key:
+
+```bash
+SWARM_API_KEY=... node scripts/worker-smoke.mjs --url https://honest-weights.widgetworks.workers.dev --language --trusted
+SWARM_API_KEY=... node scripts/hibernation-check.mjs --url https://honest-weights.widgetworks.workers.dev
+```
+
+`--trusted` is needed because strict pairing is on there, and every simulated node comes from one address. `hibernation-check.mjs` leaves the swarm idle long enough for the Durable Object to sleep, then checks that a job still reaches the connected nodes.
+
 ## How nodes talk to it
 
 A node joins over HTTP (`POST /api/nodes`), then opens `api/nodes/socket` (named in `/api/config` as `socket`) and says hello with its node id and token. Tasks are sent to it one at a time as work appears; results go back on the same socket. The messages are listed in `lib/protocol.mjs`. On the free plan, messages over an open WebSocket do not count as requests; opening it does (measured on 7 December 2026: 1,450 messages, 55 requests).
+
+Nodes send `{"type":"ping"}` every 30 seconds. Cloudflare answers it with `{"type":"pong"}` itself, without waking the object or counting a request. A node that hears nothing for two minutes treats the line as dead and reconnects.
+
+## Limits
+
+To keep one script from using up the free plan, one address may create 10 accounts and 60 nodes an hour. The swarm holds at most 2,000 nodes and 2,500 sockets. They are set in `lib/protocol.mjs` (`limits`) and `swarm-object.mjs` (`MAX_SOCKETS`).
 
 If the socket cannot be opened, the lending page and the native app fall back to long-polling `/api/nodes/poll`, which the Worker also answers.
 

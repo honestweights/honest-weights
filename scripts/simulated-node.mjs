@@ -93,7 +93,8 @@ export function simulatedWork(task, kind) {
 // WebSocket, as the lending page and the native app do when the coordinator
 // offers one. Returns { done, tasks, closed, stop() }; `done` settles when the
 // socket closes, with the close code.
-export function socketNode(base, kind, { accountKey, kinds = ['embed'], label, onTask } = {}) {
+// With `operatorKey` it joins as a trusted node.
+export function socketNode(base, kind, { accountKey, kinds = ['embed'], label, onTask, operatorKey } = {}) {
   const node = { kind, tasks: 0, id: null, session: null, stopped: false };
   node.stop = () => {
     node.stopped = true;
@@ -103,7 +104,8 @@ export function socketNode(base, kind, { accountKey, kinds = ['embed'], label, o
     const config = await fetch(`${base}/api/config`).then((r) => r.json());
     const joined = await fetch(`${base}/api/nodes`, {
       method: 'POST',
-      body: JSON.stringify({ label: label ?? `sim ${kind}`, device: 'simulated', account: accountKey, kinds }),
+      headers: operatorKey ? { authorization: `Bearer ${operatorKey}` } : {},
+      body: JSON.stringify({ label: label ?? `sim ${kind}`, device: 'simulated', account: accountKey, kinds, trusted: Boolean(operatorKey) }),
     }).then((r) => r.json());
     node.id = joined.nodeId;
     const url = new URL(config.socket, `${base}/`);
