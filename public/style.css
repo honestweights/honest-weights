@@ -179,6 +179,18 @@ body {
   border-radius: 2px;
 }
 
+/*
+  With scripts off, what cannot work is not shown. The theme switch keeps its
+  place so the header does not move; the measuring panel gives way to a note.
+*/
+html:not(.js) .theme {
+  visibility: hidden;
+}
+
+html:not(.js) #in-tab {
+  display: none;
+}
+
 /* ---- 4. Page frame ------------------------------------------------------ */
 
 .skip {

@@ -7,6 +7,8 @@
     <meta name="description" content="Jobs, computers on loan and results on this swarm, live." />
     <meta name="color-scheme" content="light dark" />
     <script>
+      // Parts of the page that only work with scripts are hidden until this has run.
+      document.documentElement.classList.add('js');
       try {
         var t = localStorage.getItem('gpu-swarm-theme');
         if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
@@ -38,6 +40,13 @@
       <a href="dashboard" aria-current="page">Board</a>
     </nav>
 
+    <noscript>
+      <div class="page narrow notice">
+        <div class="banner">
+          This page only works with scripts on, because it reads the board from the swarm as it changes. The <a href="./#record">record</a> and <a href="./#how">how the checking works</a> read without them.
+        </div>
+      </div>
+    </noscript>
     <div class="page narrow notice" id="no-swarm" hidden>
       <div class="banner">
         This page needs a running swarm, and there is none behind this copy of the site. Here you can
