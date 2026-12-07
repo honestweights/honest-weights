@@ -1,15 +1,24 @@
 #!/usr/bin/env node
-// Builds public/ledger.json, the file the public ledger page reads, from the
-// accepted measurements in results/. Run it after adding or changing a result:
+// Builds everything that shows the record, from the accepted measurements in
+// results/. Run it after adding or changing a result:
 //
 //   node scripts/build-ledger.mjs
 //
-// The output is committed, so the ledger works on plain static hosting.
+// It writes three files, and a test fails if any of them is out of date:
+//
+//   public/ledger.json     the record as data, which the front page reads
+//   public/index.html      the same record written into the page itself, so
+//                          that it reads with scripts off
+//   brand/social-card.svg  the card, which quotes the record's headline figures
+//
+// The output is committed, so the site works on plain static hosting.
 
 import path from 'node:path';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { problemsWith } from './result-schema.mjs';
+import { applyToPage } from '../public/ledger-view.js';
+import { cardSvg } from '../brand/social-card.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -66,8 +75,29 @@ export function buildLedger() {
 
 export const ledgerText = () => `${JSON.stringify(buildLedger(), null, 1)}\n`;
 
+// The front page with the current record written into it.
+export const pageText = () => applyToPage(readFileSync(path.join(root, 'public', 'index.html'), 'utf8'), buildLedger());
+
+// The social card drawn from the current record.
+export const cardText = () => cardSvg(buildLedger());
+
+// Writes all three files. Returns the names of those that changed.
+export function writeRecord() {
+  const files = { 'public/ledger.json': ledgerText(), 'public/index.html': pageText(), 'brand/social-card.svg': cardText() };
+  const changed = [];
+  for (const [name, text] of Object.entries(files)) {
+    const file = path.join(root, name);
+    if (readFileSync(file, 'utf8') === text) continue;
+    writeFileSync(file, text);
+    changed.push(name);
+  }
+  return changed;
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  writeFileSync(path.join(root, 'public', 'ledger.json'), ledgerText());
+  const changed = writeRecord();
   const ledger = buildLedger();
-  console.log(`ledger.json: ${ledger.rows.length} rows; still wanted: ${ledger.wanted.join(', ') || 'nothing'}`);
+  console.log(`${ledger.rows.length} rows; still wanted: ${ledger.wanted.join(', ') || 'nothing'}`);
+  console.log(changed.length ? `Rewrote: ${changed.join(', ')}` : 'Everything was already up to date.');
+  if (changed.includes('brand/social-card.svg')) console.log('The card changed: make brand/social-card.png again (see "Notes for maintainers" in the README).');
 }

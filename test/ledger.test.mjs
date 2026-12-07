@@ -7,7 +7,7 @@ import path from 'node:path';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { problemsWith } from '../scripts/result-schema.mjs';
-import { buildLedger, ledgerText } from '../scripts/build-ledger.mjs';
+import { buildLedger, cardText, ledgerText, pageText } from '../scripts/build-ledger.mjs';
 import { readIssueBody, rowFromIssue } from '../scripts/accept-result.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -48,6 +48,15 @@ test('the committed ledger matches what the results build to', () => {
   const ledger = buildLedger();
   assert.ok(ledger.wanted.includes('An NVIDIA graphics card'), 'nobody has measured an NVIDIA card yet, and the ledger should say so');
   for (const row of ledger.rows) assert.ok(ledger.tests.some((t) => t.id === row.test), `${row.id} belongs to a known test`);
+});
+
+test('the record written into the front page, and the social card, match the results', () => {
+  // If either fails, run: node scripts/build-ledger.mjs
+  assert.equal(read('public/index.html'), pageText(), 'the record inside public/index.html is out of date');
+  assert.equal(read('brand/social-card.svg'), cardText(), 'brand/social-card.svg is out of date');
+  // The page's headline is the native test's, whatever else is in the record.
+  const native = buildLedger().rows.filter((row) => row.runtime === 'native');
+  assert.match(read('public/index.html'), new RegExp(`id="fig-gap">${Math.max(...native.map((row) => row.largestScoreGap)).toFixed(2)}<`));
 });
 
 test('the reference drafts the measuring page uses are complete', () => {

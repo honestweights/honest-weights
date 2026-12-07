@@ -83,6 +83,7 @@ function table(rows, name, pad) {
 // Everything the page shows that comes from the record.
 //   text    what to write inside the element with each id
 //   blocks  markup for the three larger parts of the page
+//   rows    the measurements the headline and the chart describe
 export function recordView({ rows = [], tests = [], wanted = [] }, pad = '            ') {
   const groups = new Map();
   for (const row of rows) groups.set(row.test, [...(groups.get(row.test) ?? []), row]);
@@ -111,6 +112,7 @@ export function recordView({ rows = [], tests = [], wanted = [] }, pad = '      
   const kinds = new Set(rows.map((row) => row.label)).size;
 
   return {
+    rows: first,
     text: {
       'h1-count': WORDS[first.length] ?? String(first.length),
       'h1-gap': String(Math.max(1, Math.ceil(Math.max(...gaps)))),

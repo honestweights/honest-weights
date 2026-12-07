@@ -2,8 +2,8 @@
   <title id="t">On Loan: a public record of how far honest computers disagree</title>
   <desc id="d">Ten honest measurements agreed to within 2. One changed word was off by 40. A scale from 0 to 45 shows the honest measurements clustered near 0 and the changed word near 40.</desc>
   <!--
-    The social card, 1280 by 640. The figures are those of the native test in
-    public/ledger.json when this was drawn: redraw it if they change.
+    The social card, 1280 by 640. Do not edit it by hand: brand/social-card.mjs
+    draws it from public/ledger.json, and scripts/build-ledger.mjs writes it.
     The fonts are read from public/fonts, so open this file from the repository.
   -->
   <style>
