@@ -6,7 +6,7 @@
     <title>A public record of how far honest computers disagree</title>
     <meta
       name="description"
-      content="Seven honest computers scored the same AI answers to within 2 of each other. One changed word was off by 40. A public record, and yours can be the next row. A working prototype: no token, no coin, nothing to buy."
+      content="Honest computers scored the same AI answers to within 2 of each other. One changed word was off by 40. A public record, and yours can be the next row. A working prototype: no token, no coin, nothing to buy."
     />
     <meta name="color-scheme" content="light dark" />
     <script>
@@ -37,7 +37,10 @@
 
     <main class="page" id="main">
       <div class="hero">
-        <h1 class="display"><span>Seven honest computers agreed to within 2.</span> <span>One changed word was off by 40.</span></h1>
+        <h1 class="display">
+          <span><span id="h1-count">Ten</span> honest measurements agreed to within <span id="h1-gap">2</span>.</span>
+          <span>One changed word was off by <span id="h1-swapped">40</span>.</span>
+        </h1>
         <p class="lede">
           Run the same AI model on different computers and the numbers never quite match. This is a public record of
           how far apart honest machines land, so that a dishonest one stands out. Yours can be the next row.
@@ -45,11 +48,11 @@
 
         <dl class="leaders" aria-label="The record so far">
           <div>
-            <dt>Machines measured</dt>
-            <dd id="fig-count">7</dd>
+            <dt>Measurements in the record</dt>
+            <dd id="fig-count">12</dd>
           </div>
           <div>
-            <dt>Furthest an honest machine was from the reference</dt>
+            <dt>Furthest an honest one was from the reference</dt>
             <dd id="fig-gap">1.84</dd>
           </div>
           <div>
@@ -58,9 +61,13 @@
           </div>
           <div>
             <dt>Kinds of hardware nobody has measured yet</dt>
-            <dd id="fig-wanted">3 kinds</dd>
+            <dd id="fig-wanted">6 kinds</dd>
           </div>
         </dl>
+        <p class="fine">
+          A machine measured two ways counts twice. The two middle figures are from the test with the most
+          measurements. <span id="fig-test">With the native app, Qwen3 4B, 4-bit: 10 measurements</span>.
+        </p>
 
         <div class="terms">
           <div>
@@ -93,12 +100,12 @@
           <p>
             Eight short passages were summarised by an open language model, Qwen3 4B, on one reference machine. Every
             other machine then scored those same summaries, one piece of a word at a time, with its own copy of the
-            model.
+            model. A second test does the same with a much smaller model, in a browser tab.
           </p>
 
           <figure class="gap">
             <div class="gap-ends" aria-hidden="true">
-              <span>Honest machines</span>
+              <span>Honest measurements</span>
               <span>One word changed</span>
             </div>
             <div
@@ -111,14 +118,17 @@
               <span class="gap-zone again"></span>
               <span class="gap-limit" style="left: 6.667%"></span>
               <span class="gap-limit" style="left: 22.222%"></span>
-              <span class="gap-mark" style="left: 0.4%"></span>
-              <span class="gap-mark" style="left: 0.93%"></span>
-              <span class="gap-mark" style="left: 1.67%"></span>
-              <span class="gap-mark" style="left: 2%"></span>
+              <span class="gap-mark" style="left: 1.99%"></span>
+              <span class="gap-mark" style="left: 0.40%"></span>
               <span class="gap-mark" style="left: 2.93%"></span>
-              <span class="gap-mark" style="left: 3.24%"></span>
-              <span class="gap-mark" style="left: 3.89%"></span>
-              <span class="gap-mark swapped" style="left: 90.2%"></span>
+              <span class="gap-mark" style="left: 1.27%"></span>
+              <span class="gap-mark" style="left: 3.90%"></span>
+              <span class="gap-mark" style="left: 3.90%"></span>
+              <span class="gap-mark" style="left: 0.94%"></span>
+              <span class="gap-mark" style="left: 3.25%"></span>
+              <span class="gap-mark" style="left: 1.66%"></span>
+              <span class="gap-mark" style="left: 1.01%"></span>
+              <span class="gap-mark swapped" style="left: 90.19%"></span>
             </div>
             <div class="gap-scale" aria-hidden="true">
               <span style="left: 0">0</span>
@@ -128,7 +138,7 @@
             </div>
             <dl class="leaders">
               <div>
-                <dt>Worst word, honest machines</dt>
+                <dt>Worst word, honest measurements</dt>
                 <dd id="chart-honest">0 to 1.75</dd>
               </div>
               <div>
@@ -150,99 +160,158 @@
             </dl>
           </figure>
           <p class="nb">
-            Seven machines, 225 word pieces, one model. No NVIDIA or AMD graphics card and no Intel processor is among
-            them. The limits were set from this record and will move as it grows.
+            A small record: one model, 225 word pieces, and no NVIDIA or AMD graphics card or Intel processor yet. The
+            limits were set from it and will move as it grows.
           </p>
 
           <!--
-            These rows are the record as it stood when the page was written. ledger.js redraws
-            them from ledger.json when that file is there.
+            The record as it stood when this page was last edited, so that it reads with scripts
+            off. ledger.js redraws everything inside "record-tables" and "wanted" from ledger.json.
           -->
-          <h3 class="record-heading" id="record-heading">Measured from the command line · Qwen3 4B</h3>
-          <div class="table-wrap" id="record-table" tabindex="0" role="region" aria-label="Machines measured so far">
-            <table class="ledger" role="table">
-              <thead>
-                <tr role="row">
-                  <th scope="col" role="columnheader">Machine</th>
-                  <th scope="col" role="columnheader" class="num">Worst honest word</th>
-                  <th scope="col" role="columnheader" class="num">Furthest from reference</th>
-                  <th scope="col" role="columnheader" class="num">Same runner-up</th>
-                  <th scope="col" role="columnheader" class="num">One word changed</th>
-                  <th scope="col" role="columnheader" class="num">Wrote the same text</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr role="row">
-                  <td role="cell">Apple M4 GPU (the reference)</td>
-                  <td role="cell" class="num" data-label="Worst honest word">0</td>
-                  <td role="cell" class="num" data-label="Furthest from reference">0</td>
-                  <td role="cell" class="num" data-label="Same runner-up">100%</td>
-                  <td role="cell" class="num" data-label="One word changed">40.4</td>
-                  <td role="cell" class="num" data-label="Wrote the same text">8 of 8</td>
-                </tr>
-                <tr role="row">
-                  <td role="cell">Apple M4, processor only</td>
-                  <td role="cell" class="num" data-label="Worst honest word">0.90</td>
-                  <td role="cell" class="num" data-label="Furthest from reference">0.72</td>
-                  <td role="cell" class="num" data-label="Same runner-up">96.9%</td>
-                  <td role="cell" class="num" data-label="One word changed">40.6</td>
-                  <td role="cell" class="num" data-label="Wrote the same text">6 of 8</td>
-                </tr>
-                <tr role="row">
-                  <td role="cell">macOS, Apple M1 GPU (virtual)</td>
-                  <td role="cell" class="num" data-label="Worst honest word">0.42</td>
-                  <td role="cell" class="num" data-label="Furthest from reference">0.45</td>
-                  <td role="cell" class="num" data-label="Same runner-up">95.1%</td>
-                  <td role="cell" class="num" data-label="One word changed">40.6</td>
-                  <td role="cell" class="num" data-label="Wrote the same text">6 of 8</td>
-                </tr>
-                <tr role="row">
-                  <td role="cell">macOS, Apple M2 Pro GPU (virtual)</td>
-                  <td role="cell" class="num" data-label="Worst honest word">1.46</td>
-                  <td role="cell" class="num" data-label="Furthest from reference">1.54</td>
-                  <td role="cell" class="num" data-label="Same runner-up">94.7%</td>
-                  <td role="cell" class="num" data-label="One word changed">40.5</td>
-                  <td role="cell" class="num" data-label="Wrote the same text">6 of 8</td>
-                </tr>
-                <tr role="row">
-                  <td role="cell">Windows, AMD EPYC 7763</td>
-                  <td role="cell" class="num" data-label="Worst honest word">0.75</td>
-                  <td role="cell" class="num" data-label="Furthest from reference">0.94</td>
-                  <td role="cell" class="num" data-label="Same runner-up">95.1%</td>
-                  <td role="cell" class="num" data-label="One word changed">40.5</td>
-                  <td role="cell" class="num" data-label="Wrote the same text">4 of 8</td>
-                </tr>
-                <tr role="row">
-                  <td role="cell">Linux, ARM</td>
-                  <td role="cell" class="num" data-label="Worst honest word">1.32</td>
-                  <td role="cell" class="num" data-label="Furthest from reference">1.42</td>
-                  <td role="cell" class="num" data-label="Same runner-up">94.7%</td>
-                  <td role="cell" class="num" data-label="One word changed">40.8</td>
-                  <td role="cell" class="num" data-label="Wrote the same text">4 of 8</td>
-                </tr>
-                <tr role="row">
-                  <td role="cell">Linux, AMD EPYC 9V45</td>
-                  <td role="cell" class="num" data-label="Worst honest word">1.75</td>
-                  <td role="cell" class="num" data-label="Furthest from reference">1.84</td>
-                  <td role="cell" class="num" data-label="Same runner-up">94.7%</td>
-                  <td role="cell" class="num" data-label="One word changed">40.7</td>
-                  <td role="cell" class="num" data-label="Wrote the same text">5 of 8</td>
-                </tr>
-                <tr role="row" class="vacant">
-                  <td role="cell">An NVIDIA graphics card</td>
-                  <td role="cell" colspan="5">Nobody yet. <a href="measure.html">Be the first.</a></td>
-                </tr>
-                <tr role="row" class="vacant">
-                  <td role="cell">An AMD graphics card</td>
-                  <td role="cell" colspan="5">Nobody yet. <a href="measure.html">Be the first.</a></td>
-                </tr>
-                <tr role="row" class="vacant">
-                  <td role="cell">An Intel processor</td>
-                  <td role="cell" colspan="5">Nobody yet. <a href="measure.html">Be the first.</a></td>
-                </tr>
-              </tbody>
-            </table>
+          <div id="record-tables">
+            <h3 class="record-heading">With the native app · Qwen3 4B, 4-bit</h3>
+            <p class="fine">10 measurements of the same 8 passages, 225 word pieces. Reference: Apple M4 graphics chip. To add one: Run <code>node native/crosscheck.mjs</code> and submit the RESULT line.</p>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Measurements: With the native app · Qwen3 4B, 4-bit">
+              <table class="ledger" role="table">
+                <thead>
+                  <tr role="row">
+                    <th scope="col" role="columnheader">Machine</th>
+                    <th scope="col" role="columnheader" class="num">Worst honest word</th>
+                    <th scope="col" role="columnheader" class="num">Furthest from reference</th>
+                    <th scope="col" role="columnheader" class="num">Same runner-up</th>
+                    <th scope="col" role="columnheader" class="num">One word changed</th>
+                    <th scope="col" role="columnheader" class="num">Wrote the same text</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr role="row">
+                    <td role="cell">Apple M4<span class="whence">processor, macOS · the maintainer's machine</span></td>
+                    <td role="cell" class="num" data-label="Worst honest word">0.90</td>
+                    <td role="cell" class="num" data-label="Furthest from reference">0.72</td>
+                    <td role="cell" class="num" data-label="Same runner-up">96.9%</td>
+                    <td role="cell" class="num" data-label="One word changed">40.6</td>
+                    <td role="cell" class="num" data-label="Wrote the same text">6 of 8</td>
+                  </tr>
+                  <tr role="row">
+                    <td role="cell">Apple M4<span class="whence">graphics chip, macOS · the maintainer's machine</span></td>
+                    <td role="cell" class="num" data-label="Worst honest word">0</td>
+                    <td role="cell" class="num" data-label="Furthest from reference">0</td>
+                    <td role="cell" class="num" data-label="Same runner-up">100%</td>
+                    <td role="cell" class="num" data-label="One word changed">40.4</td>
+                    <td role="cell" class="num" data-label="Wrote the same text">8 of 8</td>
+                  </tr>
+                  <tr role="row">
+                    <td role="cell">ARM processor (GitHub hosted)<span class="whence">processor, Linux · <a href="https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841">one of GitHub's own machines</a></span></td>
+                    <td role="cell" class="num" data-label="Worst honest word">1.32</td>
+                    <td role="cell" class="num" data-label="Furthest from reference">1.42</td>
+                    <td role="cell" class="num" data-label="Same runner-up">94.7%</td>
+                    <td role="cell" class="num" data-label="One word changed">40.8</td>
+                    <td role="cell" class="num" data-label="Wrote the same text">4 of 8</td>
+                  </tr>
+                  <tr role="row">
+                    <td role="cell">AMD EPYC 7763<span class="whence">processor, Linux · <a href="https://github.com/patrickballard/gpu-swarm/actions/runs/47712950781">one of GitHub's own machines</a></span></td>
+                    <td role="cell" class="num" data-label="Worst honest word">0.57</td>
+                    <td role="cell" class="num" data-label="Furthest from reference">0.86</td>
+                    <td role="cell" class="num" data-label="Same runner-up">not recorded</td>
+                    <td role="cell" class="num" data-label="One word changed">40.5</td>
+                    <td role="cell" class="num" data-label="Wrote the same text">5 of 8</td>
+                  </tr>
+                  <tr role="row">
+                    <td role="cell">AMD EPYC 9V45<span class="whence">processor, Linux · <a href="https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841">one of GitHub's own machines</a></span></td>
+                    <td role="cell" class="num" data-label="Worst honest word">1.75</td>
+                    <td role="cell" class="num" data-label="Furthest from reference">1.84</td>
+                    <td role="cell" class="num" data-label="Same runner-up">94.7%</td>
+                    <td role="cell" class="num" data-label="One word changed">40.7</td>
+                    <td role="cell" class="num" data-label="Wrote the same text">5 of 8</td>
+                  </tr>
+                  <tr role="row">
+                    <td role="cell">AMD EPYC 9V74<span class="whence">processor, Linux · <a href="https://github.com/patrickballard/gpu-swarm/actions/runs/47714945258">one of GitHub's own machines</a></span></td>
+                    <td role="cell" class="num" data-label="Worst honest word">1.75</td>
+                    <td role="cell" class="num" data-label="Furthest from reference">1.84</td>
+                    <td role="cell" class="num" data-label="Same runner-up">94.7%</td>
+                    <td role="cell" class="num" data-label="One word changed">40.7</td>
+                    <td role="cell" class="num" data-label="Wrote the same text">5 of 8</td>
+                  </tr>
+                  <tr role="row">
+                    <td role="cell">Apple M1 (virtual)<span class="whence">graphics chip, macOS · <a href="https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841">one of GitHub's own machines</a></span></td>
+                    <td role="cell" class="num" data-label="Worst honest word">0.42</td>
+                    <td role="cell" class="num" data-label="Furthest from reference">0.45</td>
+                    <td role="cell" class="num" data-label="Same runner-up">95.1%</td>
+                    <td role="cell" class="num" data-label="One word changed">40.6</td>
+                    <td role="cell" class="num" data-label="Wrote the same text">6 of 8</td>
+                  </tr>
+                  <tr role="row">
+                    <td role="cell">Apple M2 Pro (virtual)<span class="whence">graphics chip, macOS · <a href="https://github.com/patrickballard/gpu-swarm/actions/runs/47714945258">one of GitHub's own machines</a></span></td>
+                    <td role="cell" class="num" data-label="Worst honest word">1.46</td>
+                    <td role="cell" class="num" data-label="Furthest from reference">1.54</td>
+                    <td role="cell" class="num" data-label="Same runner-up">94.7%</td>
+                    <td role="cell" class="num" data-label="One word changed">40.5</td>
+                    <td role="cell" class="num" data-label="Wrote the same text">6 of 8</td>
+                  </tr>
+                  <tr role="row">
+                    <td role="cell">AMD EPYC 7763<span class="whence">processor, Windows · <a href="https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841">one of GitHub's own machines</a></span></td>
+                    <td role="cell" class="num" data-label="Worst honest word">0.75</td>
+                    <td role="cell" class="num" data-label="Furthest from reference">0.94</td>
+                    <td role="cell" class="num" data-label="Same runner-up">95.1%</td>
+                    <td role="cell" class="num" data-label="One word changed">40.5</td>
+                    <td role="cell" class="num" data-label="Wrote the same text">4 of 8</td>
+                  </tr>
+                  <tr role="row">
+                    <td role="cell">AMD EPYC 9V74<span class="whence">processor, Windows · <a href="https://github.com/patrickballard/gpu-swarm/actions/runs/47712950781">one of GitHub's own machines</a></span></td>
+                    <td role="cell" class="num" data-label="Worst honest word">0.45</td>
+                    <td role="cell" class="num" data-label="Furthest from reference">0.82</td>
+                    <td role="cell" class="num" data-label="Same runner-up">not recorded</td>
+                    <td role="cell" class="num" data-label="One word changed">40.6</td>
+                    <td role="cell" class="num" data-label="Wrote the same text">4 of 8</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <h3 class="record-heading">In a browser tab · SmolLM2 135M, 4-bit</h3>
+            <p class="fine">2 measurements of the same 8 passages, 214 word pieces. Reference: Apple M4 graphics chip, in a browser. To add one: Open the measuring page and press the button.</p>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Measurements: In a browser tab · SmolLM2 135M, 4-bit">
+              <table class="ledger" role="table">
+                <thead>
+                  <tr role="row">
+                    <th scope="col" role="columnheader">Machine</th>
+                    <th scope="col" role="columnheader" class="num">Worst honest word</th>
+                    <th scope="col" role="columnheader" class="num">Furthest from reference</th>
+                    <th scope="col" role="columnheader" class="num">Same runner-up</th>
+                    <th scope="col" role="columnheader" class="num">One word changed</th>
+                    <th scope="col" role="columnheader" class="num">Wrote the same text</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr role="row">
+                    <td role="cell">Apple M4<span class="whence">processor, macOS, Chromium 156 · the maintainer's machine</span></td>
+                    <td role="cell" class="num" data-label="Worst honest word">0</td>
+                    <td role="cell" class="num" data-label="Furthest from reference">under 0.01</td>
+                    <td role="cell" class="num" data-label="Same runner-up">100%</td>
+                    <td role="cell" class="num" data-label="One word changed">15.7</td>
+                    <td role="cell" class="num" data-label="Wrote the same text">8 of 8</td>
+                  </tr>
+                  <tr role="row">
+                    <td role="cell">Apple M4<span class="whence">graphics chip, macOS, Chromium 156 · the maintainer's machine</span></td>
+                    <td role="cell" class="num" data-label="Worst honest word">0</td>
+                    <td role="cell" class="num" data-label="Furthest from reference">0</td>
+                    <td role="cell" class="num" data-label="Same runner-up">100%</td>
+                    <td role="cell" class="num" data-label="One word changed">15.7</td>
+                    <td role="cell" class="num" data-label="Wrote the same text">8 of 8</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
+
+          <h3>Nobody has measured these yet</h3>
+          <ul class="wanted" id="wanted">
+            <li><strong>An NVIDIA graphics card</strong> Nobody yet. <a href="measure.html">Be the first.</a></li>
+            <li><strong>An AMD graphics card</strong> Nobody yet. <a href="measure.html">Be the first.</a></li>
+            <li><strong>An Intel graphics chip</strong> Nobody yet. <a href="measure.html">Be the first.</a></li>
+            <li><strong>An Intel processor</strong> Nobody yet. <a href="measure.html">Be the first.</a></li>
+            <li><strong>A Qualcomm Snapdragon chip</strong> Nobody yet. <a href="measure.html">Be the first.</a></li>
+            <li><strong>A phone</strong> Nobody yet. <a href="measure.html">Be the first.</a></li>
+          </ul>
 
           <h3>What each column means</h3>
           <dl class="defs">
@@ -259,7 +328,8 @@
               the model cannot guess it out of 150,000 possibilities.
             </dd>
             <dt>One word changed</dt>
-            <dd>The same score for a summary in which one word piece was swapped for another.</dd>
+            <dd>The same score for a summary in which one word piece was swapped for another. A smaller model is less sure of
+              itself, so this figure is lower in the browser test.</dd>
             <dt>Wrote the same text</dt>
             <dd>
               How many of the eight summaries this machine wrote word for word like the reference. Honest machines
@@ -313,7 +383,11 @@
                   The scores were re-measured on Linux, Windows and macOS machines run by GitHub. All agreed within the
                   limits.
                 </li>
-                <li>30 automated tests of the checking: cheats, colluding pairs, a lazy checker, a restart.</li>
+                <li>
+                  Measuring in a browser tab, on one Apple M4: its graphics chip matched the reference exactly, and its
+                  processor to within 0.0001.
+                </li>
+                <li>41 automated tests, most of them of the checking: cheats, colluding pairs, a lazy checker, a restart.</li>
                 <li>
                   Three copies of the app on Qwen3 4B finished a 16-passage job in 25 seconds, with accurate
                   summaries.
@@ -332,7 +406,7 @@
                 <li>Any NVIDIA or AMD graphics card, or any Intel processor.</li>
                 <li>Two real computers writing and checking the 4B model together.</li>
                 <li>A swarm spread across different machines, other browsers, or the public internet.</li>
-                <li>Measuring from a browser tab. Today the measurement runs from the command line.</li>
+                <li>Measuring in a browser tab on any machine but that one.</li>
               </ul>
             </div>
           </div>

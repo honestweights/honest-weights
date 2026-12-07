@@ -54,12 +54,17 @@
         <div>
           <h2 class="label">It costs you</h2>
           <ul>
-            <li><b id="cost-download">2.5 GB</b> of download, once. The model stays on your disk until you delete it.</li>
             <li>
-              <b id="cost-time">Time</b><span id="cost-time-note"> for that download, then a short run. We have not yet timed the run on other
-              machines.</span>
+              <b id="cost-download">182 MB</b> of download, once. Your browser keeps the model until you clear this
+              site's data.
             </li>
-            <li>Electricity. It works your graphics card hard while it runs: expect fans and a warm machine. On a laptop, plug it in first.</li>
+            <li>
+              <b id="cost-time">About 5 to 60 seconds</b> of this computer working at full effort, after the download.
+              A guess from one machine, not a promise.
+            </li>
+            <li>
+              Electricity: <b id="cost-energy">at most about 1.17 watt-hours</b><span id="cost-energy-note">, if this is a laptop or small computer with built-in graphics, including Apple silicon. A rough guide from published power figures, not a measurement of your machine. Expect the fans to spin up.</span>
+            </li>
             <li>No money, no account, no email.</li>
           </ul>
         </div>
@@ -72,25 +77,18 @@
       <h2>In this browser tab.</h2>
       <!--
         measure.js runs this panel, and loads crosscheck-engine.js to do the
-        measuring. If that file is not there, the panel says plainly that this
-        way is not built yet.
-        data-state: soon | checking | unsupported | ready | downloading | measuring | done | failed | stopped
+        measuring.
+        data-state: checking | unsupported | ready | downloading | measuring | done | failed | stopped
       -->
-      <div class="card" id="in-tab" data-state="soon">
-        <div class="when soon">
-          <p><span class="tag outside">Not built yet</span></p>
-          <p>
-            Measuring from a tab, with a smaller model and nothing to install, is being made now. Today the measurement
-            runs from the command line, below.
-          </p>
-        </div>
+      <noscript>
+        <p class="nb">Measuring in a tab needs scripts to run. The command line, below, does not need this page at all.</p>
+      </noscript>
+      <div class="card" id="in-tab" data-state="checking">
 
         <div class="when unsupported">
           <p><span class="tag failed">Cannot run here</span></p>
-          <p id="unsupported-why">
-            This browser cannot give a page the use of the graphics card, so the measurement cannot run in this tab.
-          </p>
-          <p>Nothing is wrong with your computer. Try a current desktop Chrome or Edge, or use the command line below.</p>
+          <p id="unsupported-why">The measuring part of this page could not be loaded.</p>
+          <p>Nothing is wrong with your computer. Reload the page to try again, or use the command line below.</p>
         </div>
 
         <div class="when checking ready downloading measuring done failed stopped">
@@ -122,7 +120,10 @@
       </div>
 
       <h2>From the command line.</h2>
-      <p>This works today. It needs Node 20 or newer and git.</p>
+      <p>
+        A separate, heavier test with a larger model, Qwen3 4B. It costs a 2.5 GB download and needs Node 20 or newer
+        and git. Its results go in their own table, because the two tests cannot be compared.
+      </p>
       <ol class="steps">
         <li>
           <strong>Get the code.</strong>
@@ -133,7 +134,7 @@ npm install</code></pre>
         <li>
           <strong>Run the measurement.</strong>
           <pre tabindex="0"><code>node crosscheck.mjs</code></pre>
-          It downloads the 2.5 GB model into <code>~/.gpu-swarm/models</code>, checks the file against a published checksum,
+          It downloads the model into <code>~/.gpu-swarm/models</code>, checks the file against a published checksum,
           scores the reference summaries, and prints what it found. Add <code>--cpu</code> to measure the processor
           without the graphics card.
         </li>
@@ -150,7 +151,7 @@ npm install</code></pre>
       </p>
 
       <h2 id="slip-heading">What you get back.</h2>
-      <p id="slip-intro">A slip like this one. This example is the second row of the record, not your machine.</p>
+      <p id="slip-intro">A slip like this one. This example is a row of the record, not your machine.</p>
       <article class="slip result" id="slip" aria-labelledby="slip-machine">
         <header>
           <p class="label" id="slip-kind">Measuring slip · example</p>

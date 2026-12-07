@@ -1,10 +1,11 @@
 // The "Measure this machine" page. It shows what a person sees and leaves the
-// measuring to crosscheck-engine.js, which it loads if that file is there.
-// Without the engine the page says that measuring in a tab is not built yet,
-// and the command-line steps below it still work.
+// measuring to crosscheck-engine.js. If that cannot be loaded the page says
+// so, and the command-line steps below it still work.
 //
 // The panel shows one group at a time, chosen by its state:
-// soon, checking, unsupported, ready, downloading, measuring, done, failed, stopped.
+// checking, unsupported, ready, downloading, measuring, done, failed, stopped.
+
+import { POWER_CLASSES, energyOfMeasurement, guessPowerClass } from './cost.js';
 
 const $ = (id) => document.getElementById(id);
 const panel = $('in-tab');
@@ -61,7 +62,7 @@ const percent = (share) => `${(100 * share).toFixed(1).replace(/\.0$/, '')}%`;
 
 function ranIn(result) {
   if (result.runtime !== 'browser') return 'The command line';
-  return /gpu/i.test(result.device ?? '') ? 'A browser tab, on the graphics card' : 'A browser tab, on the processor';
+  return /gpu/i.test(result.device ?? '') ? 'Browser tab, graphics chip' : 'Browser tab, processor';
 }
 
 // The slip. It takes a result from the engine, or a row as the command line
@@ -128,7 +129,7 @@ async function run() {
     const result = await engine.measure({ forceCpu: !device.webgpu, onProgress });
     const label = labelNow();
     setState('done');
-    showSlip(result, { label, model: reference.model.repo, actions: true });
+    showSlip(result, { label, model: modelName(), actions: true });
     $('slip-send').href = engine.submissionUrl(result, label);
     $('slip-copy').onclick = async () => {
       const copied = await navigator.clipboard?.writeText(engine.slipText(result, label)).then(() => true, () => false);
@@ -146,26 +147,29 @@ function stop() {
   location.replace(`${location.pathname}?stopped=1#in-tab`);
 }
 
+// "HuggingFaceTB/SmolLM2-135M-Instruct" is shown as "SmolLM2-135M-Instruct".
+const modelName = () => reference.model.repo.split('/').pop();
+
 async function attach() {
-  try {
-    engine = await import('./crosscheck-engine.js');
-  } catch {
-    return; // no engine in this copy of the site: the panel stays at "soon"
-  }
   setState('checking');
   try {
+    engine = await import('./crosscheck-engine.js');
     [device, reference] = await Promise.all([engine.describeDevice(), engine.loadReference()]);
   } catch (error) {
-    setState('unsupported', `The measurement could not be set up in this browser: ${error.message}`);
+    setState('unsupported', `The measuring part of this page could not be loaded: ${error.message}`);
     return;
   }
+  // What it will cost, before anything is asked for.
   const megabytes = reference.model.downloadMb;
   $('cost-download').textContent = megabytes >= 1000 ? `${(megabytes / 1000).toFixed(1)} GB` : `${megabytes} MB`;
-  const estimate = engine.estimateSeconds?.(device.webgpu ? 'webgpu' : 'wasm');
-  if (estimate) {
-    $('cost-time').textContent = describeTime(estimate);
-    $('cost-time-note').textContent = ' of this computer working at full effort, after the download. An estimate, not a promise.';
-  }
+  const estimate = engine.estimateSeconds(device.webgpu ? 'webgpu' : 'wasm');
+  $('cost-time').textContent = describeTime(estimate);
+  const powerClass = guessPowerClass(device.renderer, { mobile: device.mobile });
+  const { wattHours } = energyOfMeasurement({ powerClass, seconds: estimate.high });
+  const kind = POWER_CLASSES.find((entry) => entry.id === powerClass).name;
+  $('cost-energy').textContent = `at most about ${wattHours.high} watt-hours`;
+  $('cost-energy-note').textContent =
+    `, if this is ${kind.charAt(0).toLowerCase()}${kind.slice(1)}. A rough guide from published power figures, not a measurement of your machine. Expect the fans to spin up.`;
   $('label').value = device.suggestedLabel ?? '';
   $('device').textContent = device.webgpu
     ? `${device.renderer ?? device.suggestedLabel ?? 'Graphics card'}: can be used`
