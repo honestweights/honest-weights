@@ -42,8 +42,8 @@
     <main id="main">
       <h1><span>Honest computers disagree a little.</span> <span>A lie disagrees a lot.</span></h1>
       <p class="lede">
-        Run the same AI model on different machines and the numbers never quite match. We measure by how much, in
-        public, so a dishonest machine stands out. Add yours from a browser tab.
+        Run the same AI model on two computers and the numbers never quite match. We measure the gap in public, so a
+        computer that lies stands out. Add yours from a browser tab.
       </p>
 
       <!--
@@ -52,49 +52,69 @@
         "ledger:" comments, or inside the elements with ids, by hand.
       -->
       <figure class="chart wide">
-        <svg viewBox="0 0 640 96" role="img" aria-labelledby="chart-caption">
+        <!-- The same chart twice, so the dots are the same size on a wide screen and on a phone. -->
+        <svg class="for-wide" viewBox="0 0 640 72" role="img" aria-labelledby="chart-caption">
           <g id="chart-dots">
             <!-- ledger:chart -->
-            <line class="line" x1="0" y1="48" x2="640" y2="48"/>
-            <line class="limit" x1="49.6" y1="26" x2="49.6" y2="70"/>
-            <circle class="ink" cx="8.0" cy="48.0" r="6"/>
-            <circle class="ink" cx="13.9" cy="34.5" r="6"/>
-            <circle class="ink" cx="14.3" cy="61.5" r="6"/>
-            <circle class="ink" cx="15.9" cy="21.0" r="6"/>
-            <circle class="ink" cx="18.3" cy="75.0" r="6"/>
-            <circle class="ink" cx="20.4" cy="7.5" r="6"/>
-            <circle class="ink" cx="26.3" cy="48.0" r="6"/>
-            <circle class="ink" cx="28.3" cy="34.5" r="6"/>
-            <circle class="ink" cx="32.3" cy="61.5" r="6"/>
-            <circle class="ink" cx="32.3" cy="21.0" r="6"/>
-            <circle class="off" cx="570.8" cy="48" r="6"/>
+            <line class="line" x1="0" y1="36" x2="640" y2="36"/>
+            <circle class="ink" cx="8.0" cy="36.0" r="3.6"/>
+            <circle class="ink" cx="13.9" cy="27.3" r="3.6"/>
+            <circle class="ink" cx="14.3" cy="44.7" r="3.6"/>
+            <circle class="ink" cx="15.9" cy="18.6" r="3.6"/>
+            <circle class="ink" cx="18.3" cy="36.0" r="3.6"/>
+            <circle class="ink" cx="20.4" cy="53.4" r="3.6"/>
+            <circle class="ink" cx="26.3" cy="27.3" r="3.6"/>
+            <circle class="ink" cx="28.3" cy="36.0" r="3.6"/>
+            <circle class="ink" cx="32.3" cy="44.7" r="3.6"/>
+            <circle class="ink" cx="32.3" cy="18.6" r="3.6"/>
+            <circle class="off" cx="570.8" cy="36" r="3.6"/>
             <!-- /ledger:chart -->
+          </g>
+        </svg>
+        <svg class="for-narrow" viewBox="0 0 320 72" role="img" aria-labelledby="chart-caption">
+          <g id="chart-dots-narrow">
+            <!-- ledger:chart-narrow -->
+            <line class="line" x1="0" y1="36" x2="320" y2="36"/>
+            <circle class="ink" cx="4.0" cy="36.0" r="3.6"/>
+            <circle class="ink" cx="6.9" cy="27.3" r="3.6"/>
+            <circle class="ink" cx="7.1" cy="44.7" r="3.6"/>
+            <circle class="ink" cx="7.9" cy="18.6" r="3.6"/>
+            <circle class="ink" cx="9.2" cy="53.4" r="3.6"/>
+            <circle class="ink" cx="10.2" cy="9.9" r="3.6"/>
+            <circle class="ink" cx="13.1" cy="36.0" r="3.6"/>
+            <circle class="ink" cx="14.1" cy="62.1" r="3.6"/>
+            <circle class="ink" cx="16.2" cy="27.3" r="3.6"/>
+            <circle class="ink" cx="16.2" cy="44.7" r="3.6"/>
+            <circle class="off" cx="285.4" cy="36" r="3.6"/>
+            <!-- /ledger:chart-narrow -->
           </g>
         </svg>
         <div class="axis" aria-hidden="true">
           <span style="left: 1.25%">0</span>
-          <span style="left: 7.75%">3</span>
           <span style="left: 22.92%">10</span>
           <span style="left: 44.58%">20</span>
           <span style="left: 66.25%">30</span>
           <span style="left: 87.92%">40</span>
         </div>
         <figcaption id="chart-caption">
-          How far the least likely word in an answer sat below the model's own first choice, in points of the model's
-          own score. The <span id="cap-count">ten</span> honest measurements landed between 0 and
-          <span id="cap-honest">1.75</span>. The same answers with one word changed landed at about
-          <span id="cap-swapped">40.6</span>. Anything up to 3, the short line, is accepted as honest.
-          <a href="#how">How it's measured.</a>
+          Each dot is one computer's result. Honest ones land together near zero. The same answers with one word
+          changed land far away.
         </figcaption>
+        <p class="fine">
+          What the distance means: how far the least likely word in an answer sat below the model's own first choice,
+          in points of the model's own score. The <span id="cap-count">ten</span> honest results landed between 0 and
+          <span id="cap-honest">1.75</span>. One changed word landed at about <span id="cap-swapped">40.6</span>. Up to
+          3 is accepted as honest. <a href="#how">How it's measured.</a>
+        </p>
         <div id="chart-source">
           <!-- ledger:chart-source -->
-        <p class="fine">Source: test qwen3-4b-q4-native-1, Qwen3 4B, 4-bit; 10 measurements, the latest on 2026-12-06. Licence: AGPL version 3. <a href="records/qwen3-4b-q4-native-1.csv">CSV</a> · <a href="#how">Method</a></p>
+          <p class="fine">Source: test qwen3-4b-q4-native-1, Qwen3 4B, 4-bit; 10 measurements, the latest on 2026-12-06. Licence: AGPL version 3. <a href="records/qwen3-4b-q4-native-1.csv">CSV</a> · <a href="#how">Method</a></p>
           <!-- /ledger:chart-source -->
         </div>
       </figure>
 
       <p>
-        Early days: <span id="status-count">ten</span> measurements so far<span id="status-missing">, none of them on an NVIDIA or AMD card</span>.
+        Early days: <span id="status-count">ten</span> results so far<span id="status-missing">, none of them on an NVIDIA or AMD card</span>.
       </p>
 
       <div class="actions">
@@ -123,9 +143,9 @@
       <section id="record">
         <h2>The record</h2>
         <p>
-          Eight short passages were summarised by an open language model on one reference machine. Every other machine
-          then scored those same summaries, one piece of a word at a time, with its own copy of the model. A second
-          test does the same in a browser tab, with a much smaller model.
+          One computer wrote eight short summaries with an open AI model. Every other computer then scored those same
+          summaries, one piece of a word at a time, with its own copy of the model. A second test does the same in a
+          browser tab, with a much smaller model.
         </p>
         <p>Each test has its own table, because their figures cannot be compared. The chart above shows the first.</p>
 
@@ -282,9 +302,14 @@
           <!-- /ledger:tables -->
         </div>
 
-        <p>
-          Nobody has measured yet: <span id="wanted-line">an NVIDIA graphics card, an AMD graphics card, an Intel graphics chip, an Intel processor, a Qualcomm Snapdragon chip, a phone</span>. <a href="measure.html">Measure yours.</a>
-        </p>
+        <h3 id="covers">What the record covers</h3>
+        <div id="coverage">
+          <!-- ledger:coverage -->
+          <p><strong>On the record:</strong> AMD EPYC 7763, AMD EPYC 9V45, AMD EPYC 9V74, Apple M1 (virtual), Apple M2 Pro (virtual), Apple M4, ARM processor (GitHub hosted).</p>
+          <p><strong>Not on the record yet:</strong> an NVIDIA graphics card, an AMD graphics card, an Intel graphics chip, an Intel processor, a Qualcomm Snapdragon chip, a phone. The first of each to be accepted keeps a note saying so.</p>
+          <!-- /ledger:coverage -->
+        </div>
+        <p><a href="measure.html">Measure yours.</a></p>
 
         <h3>What each column means</h3>
         <dl class="defs">

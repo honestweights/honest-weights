@@ -7,7 +7,9 @@ import path from 'node:path';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { problemsWith } from '../scripts/result-schema.mjs';
-import { buildLedger, ledgerText, recordFiles } from '../scripts/build-ledger.mjs';
+import { buildLedger, ledgerText, noteFirsts, recordFiles, stillWanted, withName } from '../scripts/build-ledger.mjs';
+import { applyToPage, askFor, coverage, recordView, shareText } from '../public/ledger-view.js';
+import { NAME } from '../brand/name.mjs';
 import { readIssueBody, rowFromIssue } from '../scripts/accept-result.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -154,4 +156,102 @@ test('the cost helper gives honest low and high figures', async () => {
   assert.equal(guessPowerClass(null), 'built-in');
   assert.equal(guessPowerClass('NVIDIA GeForce RTX 4090', { mobile: true }), 'built-in');
   for (const entry of POWER_CLASSES) assert.ok(entry.watts[0] < entry.watts[1]);
+});
+
+// ---- the coverage panel, the text to share, and the name ------------------------
+
+test('the coverage panel on both pages says what the record covers and lacks', () => {
+  const ledger = buildLedger();
+  const panel = coverage(ledger, '          ');
+  // Both pages hold exactly what the ledger builds to. (The staleness test
+  // above compares whole files; this one says which part, if it fails.)
+  for (const page of ['public/index.html', 'public/measure.html']) {
+    const html = read(page);
+    const held = html.slice(html.indexOf('<!-- ledger:coverage -->'), html.indexOf('<!-- /ledger:coverage -->'));
+    assert.ok(held.includes(panel), `${page} is out of date: run "node scripts/build-ledger.mjs"`);
+  }
+  // Every kind still wanted is named as missing, and every label in the record as present.
+  for (const kind of ledger.wanted) assert.ok(panel.includes(kind.charAt(0).toLowerCase() + kind.slice(1)), `missing: ${kind}`);
+  for (const row of ledger.rows) assert.ok(panel.includes(row.label.replace(/&/g, '&amp;')), `present: ${row.label}`);
+  // The panel never claims a kind is missing when a row covers it.
+  for (const kind of ledger.wanted) assert.ok(!ledger.rows.some((row) => row.firstOf === kind));
+});
+
+test('the coverage panel updates itself when a missing kind arrives', () => {
+  const before = buildLedger();
+  assert.ok(before.wanted.includes('An NVIDIA graphics card'), 'this test needs NVIDIA to be missing from the real record');
+  const first = { ...goodRow(), id: 'issue-12', measuredAt: '2027-01-02', source: { type: 'issue', url: 'https://github.com/patrickballard/gpu-swarm/issues/12' } };
+  const second = { ...goodRow(), id: 'issue-30', label: 'NVIDIA RTX 3060', measuredAt: '2027-02-01', source: { type: 'issue', url: 'https://github.com/patrickballard/gpu-swarm/issues/30' } };
+  // Given in the wrong order, to show that the note goes by date and not by position.
+  const rows = noteFirsts([second, first, ...before.rows.map((row) => ({ ...row }))]);
+  const after = { ...before, rows, wanted: stillWanted(rows) };
+
+  assert.ok(!after.wanted.includes('An NVIDIA graphics card'));
+  assert.equal(first.firstOf, 'An NVIDIA graphics card');
+  assert.equal(second.firstOf, undefined, 'only the first row of a kind keeps the note');
+  const panel = coverage(after);
+  const [have, lack] = panel.split('\n');
+  assert.ok(have.includes('NVIDIA RTX 4070') && have.includes('NVIDIA RTX 3060'));
+  assert.ok(!lack.includes('NVIDIA') && lack.includes('an AMD graphics card'));
+  assert.equal(askFor(after), 'Know someone with an AMD graphics card? Send them this page.');
+
+  // The note is written beside the first row in the table, once, and the name
+  // of whoever sent it in is shown only when the row carries one.
+  const tables = recordView({ ...after, rows: rows.map((row) => (row === first ? { ...row, by: 'Ada <b>' } : row)) }).blocks.tables;
+  assert.equal(tables.split('The first NVIDIA graphics card on the record.').length - 1, 1);
+  assert.ok(tables.includes('sent in by Ada &lt;b&gt;'), 'a name is shown as text, never as markup');
+
+  // With nothing missing, the panel says so and there is nothing to ask for.
+  assert.ok(coverage({ rows, wanted: [] }).includes('Every kind of hardware on the list has been measured'));
+  assert.equal(askFor({ wanted: [] }), '');
+});
+
+test('a page that lacks a part it is meant to hold is refused', () => {
+  assert.throws(() => applyToPage('<p>no parts here</p>', buildLedger(), ['coverage']), /ledger:coverage/);
+});
+
+test('a result copied as text names the machine and draws where it landed', () => {
+  const result = { worstMargin: 0.8966, tamperedMargin: 40.63, withinLimits: true };
+  const lines = shareText({ label: 'Apple M4', result, url: 'https://example.org/measure.html' }).split('\n');
+  assert.equal(lines[0], 'Apple M4 agrees with the others.');
+  // One line from 0 to 45: the machine at 1, the changed word at 41.
+  assert.equal(lines[1].length, 46);
+  assert.equal(lines[1].indexOf('O'), 1);
+  assert.equal(lines[1].indexOf('X'), 41);
+  assert.equal(lines[1].replace(/[OX]/g, '-'), '-'.repeat(46));
+  // The scale's numbers sit under the columns they name.
+  for (const mark of [0, 3, 10, 20, 30, 40]) assert.equal(lines[2].indexOf(String(mark)), mark);
+  assert.ok(lines[3].includes('0.90') && lines[3].includes('40.6'));
+  assert.equal(lines.at(-1), 'https://example.org/measure.html');
+
+  // Outside the limits it says so, a far result stays on the line, and no
+  // address means no last line.
+  const far = shareText({ label: '', result: { worstMargin: 80, tamperedMargin: 12, withinLimits: false } }).split('\n');
+  assert.equal(far[0], 'My machine lands outside the honest cluster.');
+  assert.equal(far[1].indexOf('O'), 45);
+  assert.equal(far[1].length, 46);
+  assert.ok(!far.some((line) => line.startsWith('http')));
+  // It is short enough to paste anywhere, and makes no claim of rank.
+  const whole = far.join('\n');
+  assert.ok(whole.length < 400);
+  assert.ok(!/rank|percentile|top \d|better than/i.test(whole));
+});
+
+test('the display name is decided in one place', () => {
+  // Every file that shows the name gets it from brand/name.mjs, through the build script.
+  assert.ok(read('public/style.css').includes(`--name: '${NAME}';`));
+  assert.ok(read('README.md').startsWith(`# <!-- name -->${NAME}<!-- /name -->`));
+  assert.ok(read('brand/social-card.svg').includes(`>${NAME}</text>`));
+  // Changing the one constant changes them all...
+  const renamed = withName(read('README.md') + read('public/style.css'), 'Another Name');
+  assert.ok(!renamed.includes(NAME) && renamed.includes("--name: 'Another Name';"));
+  // ...and nothing else in the pages, scripts or brand files spells the name out.
+  const folders = ['public', 'brand', 'scripts', '.github/ISSUE_TEMPLATE'];
+  const spelled = folders.flatMap((folder) =>
+    readdirSync(path.join(root, folder))
+      .filter((name) => /\.(html|js|mjs|css|svg|md|yml)$/.test(name))
+      .map((name) => `${folder}/${name}`)
+      .filter((file) => !['brand/name.mjs', 'public/style.css', 'brand/social-card.svg'].includes(file) && read(file).includes(NAME)),
+  );
+  assert.deepEqual(spelled, []);
 });

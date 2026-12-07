@@ -27,6 +27,13 @@ body:
       render: json
     validations:
       required: true
+  - type: input
+    id: credit
+    attributes:
+      label: Name to thank
+      description: Optional. A name or handle to show beside your row, for example "sent in by Ada". Leave it empty and the row carries the hardware name only.
+    validations:
+      required: false
   - type: checkboxes
     id: consent
     attributes:

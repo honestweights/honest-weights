@@ -5,13 +5,18 @@
 // The panel shows one group at a time, chosen by its state:
 // checking, unsupported, ready, downloading, measuring, done, failed, stopped.
 //
-// A finished result is drawn as a dot landing among the others in the record.
-// It can be copied as text, or as a link that shows the same result to
+// While it works, the page lists the real steps as they happen: checking the
+// computer, downloading the model, loading it, scoring each summary, writing
+// its own. Nothing is slowed down or sped up for show.
+//
+// A finished result is said in plain words first, then drawn as an open ring
+// landing among the others in the record. It can be copied as a few lines of
+// text, saved as a picture, or copied as a link that shows the same result to
 // someone else. A shared link is only what its sender's browser said: the
 // page says so, because nobody has checked it.
 
 import { POWER_CLASSES, energyOfMeasurement, guessPowerClass } from './cost.js';
-import { chartMarkup, csvName, fixed, inWords, percent } from './ledger-view.js';
+import { CHARTS, askFor, chartMarkup, coverage, csvName, fixed, inWords, percent, placeDots, shareText } from './ledger-view.js';
 
 const $ = (id) => document.getElementById(id);
 const panel = $('in-tab');
@@ -33,11 +38,54 @@ let engine = null;
 let device = null;
 let reference = null;
 let canRun = false;
+// Whether the browser already holds the model, and whether a run was begun
+// here and never finished. Together they change one line and one button.
+let stored = false;
+let unfinished = false;
+// The summaries being scored, as the reference machine wrote them, to show
+// each one while it is scored. Empty if they cannot be read: the step then
+// says only which summary it is on.
+let written = [];
+const readWritten = () =>
+  fetch('crosscheck-reference.json')
+    .then((response) => response.json())
+    .then((file) => file.written ?? [])
+    .catch(() => []);
+
+// What this browser remembers between visits: that a run was begun, and what
+// was sent to the record. Nothing else, and nothing leaves the browser.
+const memory = {
+  get(key) {
+    try {
+      return JSON.parse(localStorage.getItem(key));
+    } catch {
+      return null;
+    }
+  },
+  set(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // Storage can be switched off. The page works without it.
+    }
+  },
+  drop(key) {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // As above.
+    }
+  },
+};
+const BEGUN = 'measure:begun';
+const SENT = 'measure:sent';
 
 function refresh() {
   const working = WORKING.includes(state);
+  const resume = unfinished && stored && !working && state !== 'done';
   $('start').disabled = !canRun || !$('consent').checked || working || state === 'checking';
-  $('start').textContent = ['done', 'failed', 'stopped'].includes(state) ? 'Measure again' : 'Start measuring';
+  $('start').textContent = resume ? 'Finish your run' : ['done', 'failed', 'stopped'].includes(state) ? 'Measure again' : 'Start measuring';
+  $('resume').hidden = !resume;
   // One filled button on the screen: once there is a result, it is the one that sends it.
   $('start').classList.toggle('quiet', state === 'done');
   $('stop').disabled = !working;
@@ -45,7 +93,6 @@ function refresh() {
   $('use-cpu').disabled = working;
   $('label').disabled = working;
   $('measure-dot').className = `dot ${working ? 'live' : state === 'failed' ? 'bad' : ''}`.trim();
-  if (!working) $('measure-progress').hidden = true;
 }
 
 // `words` replaces the usual sentence for that state.
@@ -59,12 +106,99 @@ function setState(next, words) {
   refresh();
 }
 
-// A number from 0 to 1, or nothing while the amount of work is unknown.
-function setProgress(fraction) {
-  const bar = $('measure-progress');
-  bar.hidden = false;
-  if (fraction == null) bar.removeAttribute('value');
-  else bar.value = Math.round(fraction * 100);
+// ---- the steps ----------------------------------------------------------------
+
+const STAGES = ['check', 'download', 'load', 'score', 'write', 'change'];
+
+// Marks the steps before `name` as finished and `name` as under way. With
+// `waiting`, `name` is the next step and nothing is under way. 'end' finishes all.
+function setStage(name, { waiting = false } = {}) {
+  const at = name === 'end' ? STAGES.length : STAGES.indexOf(name);
+  STAGES.forEach((stage, index) => {
+    const item = $(`stage-${stage}`);
+    const now = index === at && !waiting;
+    item.className = index < at ? 'done' : now ? 'now' : '';
+    if (now) item.setAttribute('aria-current', 'step');
+    else item.removeAttribute('aria-current');
+  });
+}
+
+function stageText(stage, text) {
+  const place = $(`stage-${stage}`).firstElementChild;
+  if (place.textContent !== text) place.textContent = text;
+}
+
+const megabytes = (count) => (count >= 1000 ? `${(count / 1000).toFixed(1)} GB` : `${Math.round(count)} MB`);
+
+// The steps as they stand before a run: what will be done, and how much of it.
+function stagesBefore({ downloadMb, summaries }) {
+  stageText('check', 'Checked this computer');
+  stageText('download', stored ? 'The model is already downloaded' : `Download the model: ${megabytes(downloadMb)}`);
+  stageText('load', 'Load it');
+  stageText('score', `Score ${inWords(summaries)} summaries, one word at a time`);
+  // One of the summaries, so that it is plain what will be scored.
+  $('stage-score-words').textContent = written[0] ? `One of the summaries: \u201c${written[0]}\u201d` : '';
+  stageText('write', `Write ${inWords(summaries)} summaries of its own, to compare`);
+  stageText('change', 'Change one word in a summary, to see how far that lands');
+  setStage(stored ? 'load' : 'download', { waiting: true });
+}
+
+// Whether this browser already holds the model's weights. It only looks at
+// what the browser has kept; it asks nothing of the network.
+async function modelStored(repo) {
+  try {
+    for (const name of await caches.keys()) {
+      const kept = await (await caches.open(name)).keys();
+      if (kept.some((request) => request.url.includes(repo) && request.url.includes('.onnx'))) return true;
+    }
+  } catch {
+    // No access to the browser's storage: treat it as not downloaded.
+  }
+  return false;
+}
+
+// The record, for the dots, the coverage panel and the ask. Nothing if it
+// cannot be read: a result is then drawn on its own.
+let ledgerOnce = null;
+function readLedger() {
+  ledgerOnce ??= fetch('ledger.json')
+    .then((response) => (response.ok ? response.json() : null))
+    .catch(() => null);
+  return ledgerOnce;
+}
+
+const othersIn = async (test) => ((await readLedger())?.rows ?? []).filter((row) => row.test === test);
+
+// Draws a chart at both of its widths.
+function draw(id, rows, yours, swapped = null) {
+  $(id).innerHTML = chartMarkup(rows, yours, '', swapped, CHARTS.wide);
+  $(`${id}-narrow`).innerHTML = chartMarkup(rows, yours, '', swapped, CHARTS.narrow);
+}
+
+// The chart as it stands before a result: the record's dots for this test,
+// and a dashed ring for this computer, not yet placed anywhere on the line.
+async function showWaiting(test) {
+  const others = await othersIn(test);
+  draw('waiting-dots', others, { waiting: true });
+  $('waiting-caption').textContent =
+    'The dashed ring is this computer. It lands on the line when the run finishes. ' +
+    (others.length
+      ? `The ${inWords(others.length)} filled ${others.length === 1 ? 'dot is the result' : 'dots are the results'} of this test already in the record, and the one far away is what one changed word looks like.`
+      : 'No result of this test is in the record yet.');
+}
+
+// The parts of the page that come from the record: what it covers, and a
+// thank-you if a result sent from this browser has since been accepted.
+async function showRecord() {
+  const ledger = await readLedger();
+  if (!ledger) return;
+  $('coverage').innerHTML = coverage(ledger, '');
+  const sent = memory.get(SENT);
+  const row = sent && ledger.rows.find((entry) => entry.test === sent.test && entry.label === sent.label && entry.source?.type === 'issue');
+  if (row) {
+    $('accepted').textContent = `Your result is in the record now${row.by ? `. Thank you, ${row.by}.` : '. Thank you.'}`;
+    $('accepted').hidden = false;
+  }
 }
 
 // ---- the result ---------------------------------------------------------------
@@ -74,16 +208,11 @@ function ranIn(result) {
   return /gpu/i.test(result.device ?? '') ? 'A browser tab, on the graphics chip' : 'A browser tab, on the processor';
 }
 
-// The other measurements of the same test, to draw the cluster. None if the
-// record cannot be read: the result is then drawn on its own.
-async function othersIn(test) {
-  try {
-    const response = await fetch('ledger.json');
-    if (!response.ok) return [];
-    return (await response.json()).rows.filter((row) => row.test === test);
-  } catch {
-    return [];
-  }
+// The finding in plain words. It is said before any number.
+function verdict(result, others, mine) {
+  const who = mine ? 'Your machine' : 'This machine';
+  if (!result.withinLimits) return `${who} lands outside the honest cluster.`;
+  return others.length ? `${who} agrees with the others.` : `${who} agrees with the reference machine.`;
 }
 
 // `how` says where the result came from: 'run' here, 'shared' by link, or
@@ -92,25 +221,24 @@ async function showResult(result, { label, model, how = 'run' }) {
   const within = Boolean(result.withinLimits);
   const others = await othersIn(result.test);
   $('result-heading').textContent = how === 'run' ? 'Your result' : how === 'shared' ? 'A shared result' : 'A design preview';
+  $('result-verdict').textContent = verdict(result, others, how === 'run');
+  $('result-verdict').classList.toggle('off', !within);
+  $('result-words').textContent =
+    `Its least likely word sat ${fixed(result.worstMargin)} points below the model's own first choice. Up to ${LIMITS.margin} points is accepted as honest. ` +
+    (within ? 'The other machines would accept its work, and it would accept theirs.' : 'That is a finding, not a fault, and exactly what the record needs.');
   $('result-note').textContent =
     how === 'run'
       ? 'Nothing has been sent.'
       : how === 'shared'
         ? "This is what someone's browser reported. It is not in the record, and nobody has checked it."
         : 'A preview of how a result looks. Nothing was measured on this machine.';
-  $('result-figure').textContent = fixed(result.worstMargin);
-  $('result-figure').classList.toggle('off', !within);
-  $('result-words').textContent =
-    `points, on the model's own score, is how far this machine's least likely word sat below the model's first choice. ` +
-    (within
-      ? "It is within the limits: the other machines would accept this one's work, and it would accept theirs."
-      : 'It is outside the limits. That is a finding, not a fault, and exactly what the record needs.');
-  $('result-dots').innerHTML = chartMarkup(others, { worstMargin: result.worstMargin, off: !within }, '', result.tamperedMargin);
+  draw('result-dots', others, { worstMargin: result.worstMargin, off: !within }, result.tamperedMargin);
+  // Like with like: only results of the same test, and how many there are.
   $('result-caption').textContent =
     (others.length
-      ? `The open dot is this machine. The ${inWords(others.length)} filled ${others.length === 1 ? 'dot is the other measurement' : 'dots are the other measurements'} of the same test in the record. `
-      : 'The open dot is this machine. ') +
-    `The same answers with one word changed land at about ${Number(result.tamperedMargin).toFixed(1)}. Anything up to ${LIMITS.margin}, the short line, is accepted as honest.`;
+      ? `The open ring is this machine. The ${inWords(others.length)} filled ${others.length === 1 ? 'dot is the other result' : 'dots are the other results'} in the record of the same test: the same model and the same summaries. `
+      : 'The open ring is this machine. No other result of this test is in the record yet. ') +
+    `One changed word lands at about ${Number(result.tamperedMargin).toFixed(1)}.`;
   // Where the picture came from: this result, and the record's rows of the same test.
   const data = Object.assign(document.createElement('a'), { href: csvName(result.test), textContent: 'CSV' });
   const method = Object.assign(document.createElement('a'), { href: './#how', textContent: 'Method' });
@@ -132,7 +260,12 @@ async function showResult(result, { label, model, how = 'run' }) {
   $('result-actions').hidden = how === 'shared';
   $('result-sending').hidden = how === 'shared';
   $('result-copied').textContent = '';
+  // One ask, made from what the record lacks today. None if it lacks nothing.
+  const ask = how === 'shared' ? '' : askFor((await readLedger()) ?? {});
+  $('result-ask').textContent = ask;
+  $('result-ask').hidden = !ask;
   $('result').hidden = false;
+  return others;
 }
 
 // A link that shows this result to someone else. Everything is in the link
@@ -162,6 +295,108 @@ function fromLink(packed) {
 async function copy(text, done) {
   const copied = await navigator.clipboard?.writeText(text).then(() => true, () => false);
   $('result-copied').textContent = copied ? done : 'Could not copy from this browser.';
+}
+
+// This page's address, to put in a copied text. Only once the page is on the
+// public web: an address on this computer would lead nowhere for anyone else.
+const publicAddress = () => (location.protocol === 'https:' ? `${location.origin}${location.pathname}` : '');
+
+// The result as a picture, drawn in this browser and saved as a file. Nothing
+// is uploaded. It is the same chart: the record's dots, the changed word, and
+// this machine's ring. It says that nobody has checked it, because nobody has.
+async function savePicture(result, label, others) {
+  const style = getComputedStyle(document.documentElement);
+  const token = (name) => style.getPropertyValue(name).trim();
+  const [bg, ink, muted, rule, accent] = ['--bg', '--text', '--muted', '--rule', '--accent'].map(token);
+  const [serif, sans, mono] = ['--serif', '--sans', '--mono'].map(token);
+  const name = token('--name').replace(/^['"]|['"]$/g, '').replace(/\\(.)/g, '$1');
+  await Promise.all([`500 68px ${serif}`, `600 30px ${sans}`, `400 22px ${mono}`].map((font) => document.fonts.load(font).catch(() => null)));
+
+  const canvas = Object.assign(document.createElement('canvas'), { width: 1200, height: 630 });
+  const pen = canvas.getContext('2d');
+  const disc = (x, y, radius, fill, stroke) => {
+    pen.beginPath();
+    pen.arc(x, y, radius, 0, 2 * Math.PI);
+    if (fill) pen.fillStyle = fill;
+    if (fill) pen.fill();
+    if (stroke) pen.strokeStyle = stroke;
+    if (stroke) pen.stroke();
+  };
+  pen.fillStyle = bg;
+  pen.fillRect(0, 0, 1200, 630);
+
+  // The mark and the name.
+  [84, 110].forEach((x) => disc(x, 78, 9, ink));
+  disc(158, 78, 9, accent);
+  pen.fillStyle = ink;
+  pen.font = `600 30px ${sans}`;
+  pen.fillText(name, 188, 88);
+
+  // The finding, in the machine's own name, wrapped to the width.
+  const within = Boolean(result.withinLimits);
+  const sentence = `${label || 'This machine'} ${within ? 'agrees with the others.' : 'lands outside the honest cluster.'}`;
+  pen.font = `500 68px ${serif}`;
+  pen.fillStyle = within ? ink : accent;
+  const lines = [''];
+  for (const word of sentence.split(/\s+/)) {
+    const longer = `${lines.at(-1)} ${word}`.trim();
+    if (pen.measureText(longer).width <= 1040 || !lines.at(-1)) lines[lines.length - 1] = longer;
+    else lines.push(word);
+  }
+  lines.slice(0, 3).forEach((line, index) => pen.fillText(line, 80, 200 + 76 * index));
+
+  // The chart.
+  const shape = { left: 92, right: 1108, line: 462, radius: 8 };
+  const across = (value) => placeDots([value], shape)[0].x;
+  pen.lineWidth = 2;
+  pen.strokeStyle = rule;
+  pen.beginPath();
+  pen.moveTo(80, shape.line);
+  pen.lineTo(1120, shape.line);
+  pen.stroke();
+  const placed = placeDots([...others.map((row) => row.worstMargin), result.worstMargin], shape);
+  const mine = placed.pop();
+  placed.forEach((dot) => disc(dot.x, dot.y, shape.radius, ink));
+  disc(across(result.tamperedMargin), shape.line, shape.radius, accent);
+  pen.lineWidth = 3.5;
+  disc(mine.x, mine.y, shape.radius + 1, bg, within ? ink : accent);
+  pen.font = `400 22px ${mono}`;
+  if ('fontStretch' in pen) pen.fontStretch = 'semi-condensed';
+  pen.fillStyle = muted;
+  pen.textAlign = 'center';
+  [0, 10, 20, 30, 40].forEach((value) => pen.fillText(String(value), across(value), shape.line + 50));
+
+  // What the picture shows, and that nobody has checked it.
+  pen.textAlign = 'left';
+  if ('fontStretch' in pen) pen.fontStretch = 'normal';
+  pen.font = `400 24px ${sans}`;
+  const count = others.length;
+  pen.fillText(
+    `The ring is this machine, at ${fixed(result.worstMargin)}. ${count ? `The ${inWords(count)} filled ${count === 1 ? 'dot is' : 'dots are'} the record. ` : ''}One changed word lands at ${Number(result.tamperedMargin).toFixed(1)}.`,
+    80,
+    566,
+  );
+  pen.fillText('As reported by the browser that measured it. Nobody has checked it.', 80, 600);
+
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+  if (!blob) throw new Error('no picture');
+  const link = Object.assign(document.createElement('a'), {
+    href: URL.createObjectURL(blob),
+    download: `${String(label || 'result').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'result'}-result.png`,
+  });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+}
+
+// What can be done with a result once it is on the page.
+function offer(result, label, model, others) {
+  $('result-copy').onclick = () => copy(shareText({ label, result, url: publicAddress() }), 'Copied as text: the machine, where it landed, and where one changed word lands.');
+  $('result-link').onclick = () => copy(linkFor(result, label, model), 'Link copied. It shows this result to whoever opens it.');
+  $('result-picture').onclick = () =>
+    savePicture(result, label, others).then(
+      () => ($('result-copied').textContent = 'Picture saved to your downloads. It was drawn in this browser; nothing was uploaded.'),
+      () => ($('result-copied').textContent = 'Could not make a picture in this browser.'),
+    );
 }
 
 // ---- with the engine ----------------------------------------------------------
@@ -196,41 +431,86 @@ function showCost() {
     `, if this is ${kind.charAt(0).toLowerCase()}${kind.slice(1)}. A rough guide from published power figures, not a measurement of your machine. Expect the fans to spin up.`;
 }
 
-// Progress arrives many times a second. The sentence only changes every ten
-// per cent, so it can be read aloud without tripping over itself.
+// Progress arrives many times a second. Each step's own line follows it
+// closely. The sentence read aloud by a screen reader changes far less often,
+// so it does not trip over itself.
+let sawDownload = false;
 function onProgress({ phase, percent: done }) {
+  const total = reference.model.downloadMb;
+  const summaries = reference.drafts;
+  // Scoring and writing report how many are finished; the next one is under way.
+  const current = Math.min(summaries, Math.floor(((done ?? 0) * summaries) / 100 + 1e-6) + 1);
   if (phase === 'download') {
-    const tens = done == null ? null : Math.floor(done / 10) * 10;
-    setState('downloading', tens == null ? 'Downloading the model.' : `Downloading the model: ${tens}%.`);
-    setProgress(done == null ? undefined : done / 100);
+    sawDownload = true;
+    setStage('download');
+    if (stored) {
+      stageText('download', "Reading the model from this browser's storage");
+      setState('downloading', 'Reading the model from storage.');
+    } else {
+      stageText('download', done == null ? 'Downloading the model' : `Downloading the model: ${Math.round((done * total) / 100)} of ${megabytes(total)}`);
+      setState('downloading', done == null ? 'Downloading the model.' : `Downloading the model: ${Math.floor(done / 10) * 10}%.`);
+    }
   } else if (phase === 'load') {
+    stageText('download', stored ? 'The model was already downloaded' : sawDownload ? `Downloaded the model: ${megabytes(total)}` : 'The model was ready');
+    stageText('load', 'Loading it');
+    setStage('load');
     setState('measuring', 'Loading the model.');
-    setProgress();
+  } else if (phase === 'check' && done >= 100) {
+    // The last summary is scored, and the machine goes straight on to writing.
+    onProgress({ phase: 'write', percent: 0 });
+  } else if (phase === 'write' && done >= 100) {
+    stageText('write', `Wrote ${inWords(summaries)} summaries of its own`);
+    stageText('change', 'Changing one word in a summary, to see how far that lands');
+    setStage('change');
   } else if (phase === 'check') {
-    setState('measuring', 'Scoring the reference answers.');
-    setProgress();
+    stageText('load', 'Loaded it');
+    stageText('score', `Scoring summary ${current} of ${summaries}`);
+    // The words being scored at this moment, as the reference machine wrote them.
+    const words = written[current - 1] ? `Scoring now: \u201c${written[current - 1]}\u201d` : '';
+    if ($('stage-score-words').textContent !== words) $('stage-score-words').textContent = words;
+    setStage('score');
+    setState('measuring', 'Scoring the summaries.');
   } else if (phase === 'write') {
-    setState('measuring', 'Writing its own answers, to compare.');
-    setProgress();
+    stageText('score', `Scored ${inWords(summaries)} summaries`);
+    $('stage-score-words').textContent = '';
+    stageText('write', `Writing its own summary ${current} of ${summaries}`);
+    setStage('write');
+    setState('measuring', 'Writing its own summaries, to compare.');
   }
 }
 
 async function run() {
+  sawDownload = false;
   setState('downloading', 'Starting.');
-  setProgress();
+  stagesBefore({ downloadMb: reference.model.downloadMb, summaries: reference.drafts });
+  setStage('download');
+  stageText('download', stored ? "Reading the model from this browser's storage" : 'Downloading the model');
   $('result').hidden = true;
+  // Remembered until it finishes, so that coming back can offer to finish it.
+  memory.set(BEGUN, { test: reference.test });
   try {
     const result = await engine.measure({ forceCpu: onProcessor(), onProgress });
     const label = labelNow();
+    memory.drop(BEGUN);
+    unfinished = false;
+    stored = true;
+    stageText('change', 'Changed one word in a summary and scored it');
+    $('stage-score-words').textContent = '';
+    setStage('end');
     setState('done');
-    await showResult(result, { label, model: modelName() });
+    const others = await showResult(result, { label, model: modelName() });
     $('result-send').href = engine.submissionUrl(result, label);
-    $('result-copy').onclick = () => copy(engine.slipText(result, label), 'Copied.');
-    $('result-link').onclick = () => copy(linkFor(result, label, modelName()), 'Link copied. It shows this result to whoever opens it.');
+    // Remembered so that a later visit can say when the row has been accepted.
+    $('result-send').onclick = () => memory.set(SENT, { test: result.test, label });
+    offer(result, label, modelName(), others);
     $('result').scrollIntoView({ block: 'start' });
   } catch (error) {
     // The engine's message is already written for a person to read.
     const what = String(error.message).replace(/[.\s]*$/, '.');
+    memory.drop(BEGUN);
+    unfinished = false;
+    stored = await modelStored(reference.model.repo);
+    stagesBefore({ downloadMb: reference.model.downloadMb, summaries: reference.drafts });
     setState('failed', `${what} Nothing was sent. You can try again, or use the command line below.`);
   }
 }
@@ -250,7 +530,11 @@ async function attach() {
     setState('unsupported', `The measuring part of this page could not be loaded: ${String(error.message).replace(/[.\s]*$/, '.')}`);
     return;
   }
+  [stored, written] = await Promise.all([modelStored(reference.model.repo), readWritten()]);
+  unfinished = memory.get(BEGUN)?.test === reference.test;
   showCost();
+  stagesBefore({ downloadMb: reference.model.downloadMb, summaries: reference.drafts });
+  showWaiting(reference.test);
   $('use-cpu-row').hidden = !device.webgpu;
   $('use-cpu').addEventListener('change', showCost);
   $('label').value = device.suggestedLabel ?? '';
@@ -269,12 +553,15 @@ refresh();
 
 // ---- looking at each state while designing ------------------------------------
 //
-// measure.html?preview=measuring shows that state with no engine. The result it
-// shows is a real row of the record, and is marked as a preview so that it can
-// never pass for a measurement.
+// measure.html?preview=measuring shows that state with no engine, by handing
+// the page the same progress messages a real run sends. The result it shows is
+// a real row of the record, and is marked as a preview so that it can never
+// pass for a measurement. preview=returning shows the page as someone finds it
+// who left a run unfinished.
 
 const preview = params.get('preview');
 const shared = params.get('r');
+showRecord();
 if (preview) {
   const recorded = {
     test: 'qwen3-4b-q4-native-1',
@@ -289,20 +576,33 @@ if (preview) {
   };
   if (preview === 'unsupported') setState('unsupported');
   else {
+    // The same file the engine reads, in the shape the engine hands to this page.
+    const file = await fetch('crosscheck-reference.json').then((response) => response.json());
+    reference = { test: file.test, model: file.model, drafts: file.drafts.length };
+    written = file.written ?? [];
     canRun = true;
     $('device').textContent = 'a graphics card, which this page can use';
     $('label').value = 'Apple M4';
-    $('consent').checked = preview !== 'ready';
+    $('consent').checked = !['ready', 'returning'].includes(preview);
     const done = preview === 'done' || preview === 'outside';
+    if (preview === 'returning') stored = unfinished = true;
+    stagesBefore({ downloadMb: reference.model.downloadMb, summaries: reference.drafts });
+    showWaiting(reference.test);
     setState(
-      done ? 'done' : preview,
+      done ? 'done' : preview === 'returning' ? 'ready' : preview,
       preview === 'failed' ? 'The measurement could not finish: the graphics card ran out of memory. Nothing was sent. You can try again, or use the command line below.' : undefined,
     );
-    if (preview === 'downloading') setProgress(0.4);
-    if (preview === 'measuring') setProgress();
+    if (preview === 'downloading') onProgress({ phase: 'download', percent: 34.6 });
+    if (preview === 'measuring') [['download', 100], ['load'], ['check', 25]].forEach(([phase, percent]) => onProgress({ phase, percent }));
     if (done) {
       const outside = preview === 'outside';
-      showResult({ ...recorded, withinLimits: !outside, worstMargin: outside ? 6.2 : recorded.worstMargin }, { label: 'Apple M4, processor', model: 'Qwen3 4B', how: 'preview' });
+      const result = { ...recorded, withinLimits: !outside, worstMargin: outside ? 6.2 : recorded.worstMargin };
+      $('stage-score-words').textContent = '';
+      setStage('end');
+      showResult(result, { label: 'Apple M4, processor', model: 'Qwen3 4B', how: 'preview' }).then((others) => {
+        offer(result, 'Apple M4, processor', 'Qwen3 4B', others);
+        $('result').scrollIntoView({ block: 'start' });
+      });
     }
   }
 } else {

@@ -38,7 +38,13 @@ export const percent = (share) => (share == null ? null : `${(100 * share).toFix
 // One dot for each measurement, placed by how far its worst word sat below the
 // model's first choice. Dots that would overlap step above and below the line.
 
-const CHART = { width: 640, height: 96, line: 48, left: 8, right: 632, radius: 6 };
+// Two drawings of the same chart: one for a wide screen and one for a phone,
+// so the dots are the same size on both. Each leaves 1.25% clear at the ends,
+// which is where the page places the axis labels.
+export const CHARTS = {
+  wide: { width: 640, height: 72, line: 36, left: 8, right: 632, radius: 3.6 },
+  narrow: { width: 320, height: 72, line: 36, left: 4, right: 316, radius: 3.6 },
+};
 
 // Where each dot goes: across by its value, and stepped above or below the
 // line when it would otherwise sit on top of another.
@@ -58,32 +64,36 @@ export function placeDots(values, { left, right, line, radius }) {
   return placed;
 }
 
-const across = (value) => placeDots([value], CHART)[0].x;
+const acrossOn = (chart) => (value) => placeDots([value], chart)[0].x;
 
-// The drawing itself, as the inside of an <svg viewBox="0 0 640 96">.
-//   rows    measurements of one test
-//   yours   optionally, a result to show landing among them:
-//           { worstMargin, off } where off means it is outside the limits
-//   swapped a changed-word figure to draw when there are no rows to take it from
-export function chartMarkup(rows, yours = null, pad = '', swapped = null) {
-  const lines = [
-    `<line class="line" x1="0" y1="${CHART.line}" x2="${CHART.width}" y2="${CHART.line}"/>`,
-    `<line class="limit" x1="${across(3).toFixed(1)}" y1="${CHART.line - 22}" x2="${across(3).toFixed(1)}" y2="${CHART.line + 22}"/>`,
-  ];
+// The drawing itself, as the inside of an <svg> whose viewBox is the chart's
+// width and height.
+//   rows     measurements of one test
+//   yours    optionally, a result to show among them: { worstMargin, off },
+//            where off means outside the limits; or { waiting: true } for the
+//            dashed ring shown before there is a result
+//   swapped  a changed-word figure to draw when there are no rows to take it from
+export function chartMarkup(rows, yours = null, pad = '', swapped = null, chart = CHARTS.wide) {
+  const across = acrossOn(chart);
+  const lines = [`<line class="line" x1="0" y1="${chart.line}" x2="${chart.width}" y2="${chart.line}"/>`];
   // Your dot takes its place among the others, so it is placed with them.
+  const landed = yours && !yours.waiting;
   const values = rows.map((row) => row.worstMargin);
-  if (yours) values.push(yours.worstMargin);
-  const placed = placeDots(values, CHART);
-  const mine = yours ? placed.findIndex((dot) => Math.abs(dot.x - across(yours.worstMargin)) < 0.05) : -1;
+  if (landed) values.push(yours.worstMargin);
+  const placed = placeDots(values, chart);
+  const mine = landed ? placed.findIndex((dot) => Math.abs(dot.x - across(yours.worstMargin)) < 0.05) : -1;
   placed.forEach((dot, index) => {
-    if (index !== mine) lines.push(`<circle class="ink" cx="${dot.x.toFixed(1)}" cy="${dot.y.toFixed(1)}" r="${CHART.radius}"/>`);
+    if (index !== mine) lines.push(`<circle class="ink" cx="${dot.x.toFixed(1)}" cy="${dot.y.toFixed(1)}" r="${chart.radius}"/>`);
   });
   const changed = rows.length ? rows.reduce((sum, row) => sum + row.tamperedMargin, 0) / rows.length : swapped;
-  if (changed != null) lines.push(`<circle class="off" cx="${across(changed).toFixed(1)}" cy="${CHART.line}" r="${CHART.radius}"/>`);
+  if (changed != null) lines.push(`<circle class="off" cx="${across(changed).toFixed(1)}" cy="${chart.line}" r="${chart.radius}"/>`);
   if (mine >= 0) {
     const dot = placed[mine];
-    lines.push(`<circle class="yours${yours.off ? ' off' : ''}" cx="${dot.x.toFixed(1)}" cy="${dot.y.toFixed(1)}" r="${CHART.radius - 1.25}"/>`);
+    lines.push(`<circle class="yours${yours.off ? ' off' : ''}" cx="${dot.x.toFixed(1)}" cy="${dot.y.toFixed(1)}" r="${(chart.radius + 0.4).toFixed(1)}"/>`);
   }
+  // Before there is a result, a dashed ring waits above the line. It is not
+  // placed at any value, because nothing has been measured yet.
+  if (yours?.waiting) lines.push(`<circle class="waiting" cx="${(chart.width / 2).toFixed(1)}" cy="${(chart.line - 22).toFixed(1)}" r="${(chart.radius + 0.4).toFixed(1)}"/>`);
   return lines.map((line) => pad + line).join('\n');
 }
 
@@ -140,6 +150,9 @@ export function textSpread(rows) {
   return lines.join('\n');
 }
 
+// "An NVIDIA graphics card" inside a sentence: only the article loses its capital.
+const lowerFirst = (text) => (/^An? /.test(text) ? text.replace(/^A/, 'a') : text.charAt(0).toLowerCase() + text.slice(1));
+
 // ---- the tables --------------------------------------------------------------
 
 const COLUMNS = [
@@ -163,8 +176,11 @@ function machineCell(row) {
   const words = SOURCES[row.source?.type];
   // Only an https address is made a link: the file is data, not markup.
   const url = String(row.source?.url ?? '');
-  const source = !words ? '' : ` · ${/^https:\/\//.test(url) ? `<a href="${escape(url)}">${words}</a>` : words}`;
-  return `<td role="cell">${escape(row.label)}<span class="whence">${escape(how)}${source}</span></td>`;
+  const named = row.source?.type === 'issue' && row.by ? `sent in by ${escape(row.by)}` : words;
+  const source = !named ? '' : ` · ${/^https:\/\//.test(url) ? `<a href="${escape(url)}">${named}</a>` : named}`;
+  // The first accepted row for a kind of hardware nobody had measured keeps that note for good.
+  const first = row.firstOf ? `<span class="whence first">The first ${escape(lowerFirst(String(row.firstOf)).replace(/^an? /, ''))} on the record.</span>` : '';
+  return `<td role="cell">${escape(row.label)}<span class="whence">${escape(how)}${source}</span>${first}</td>`;
 }
 
 function table(rows, name, pad) {
@@ -227,7 +243,6 @@ export function recordView({ rows = [], tests = [], wanted = [] }, pad = '      
   const swapped = first.reduce((sum, row) => sum + row.tamperedMargin, 0) / first.length;
   // The status line names the two kinds of card people most expect to see.
   const missing = ['NVIDIA', 'AMD'].filter((maker) => wanted.some((item) => String(item.label ?? item).includes(`${maker} graphics card`)));
-  const lowerFirst = (text) => (/^An? [A-Z]{2}/.test(text) || /^An? [A-Z][a-z]+ [A-Z]/.test(text) ? text.replace(/^A/, 'a') : text.charAt(0).toLowerCase() + text.slice(1));
 
   return {
     rows: first,
@@ -238,12 +253,13 @@ export function recordView({ rows = [], tests = [], wanted = [] }, pad = '      
       // One count on the screen: the status line uses the chart's.
       'status-count': inWords(first.length),
       'status-missing': missing.length ? `, none of them on an ${missing.join(' or ')} card` : '',
-      'wanted-line': wanted.map((item) => lowerFirst(String(item.label ?? item))).join(', '),
     },
     blocks: {
-      chart: chartMarkup(first, null, pad),
-      'chart-source': sourceLine(about(firstId), first, pad.slice(4)),
+      chart: chartMarkup(first, null, pad, null, CHARTS.wide),
+      'chart-narrow': chartMarkup(first, null, pad, null, CHARTS.narrow),
+      'chart-source': sourceLine(about(firstId), first, pad.slice(2)),
       tables: tables.join('\n'),
+      coverage: coverage({ rows, wanted }, pad.slice(2)),
     },
     // For the README and the data files.
     groups: ordered.map(([id, group]) => ({ test: about(id), rows: group })),
@@ -278,6 +294,47 @@ export function applyToReadme(readme, ledger) {
   return readme.replace(region, (_, open, close) => `${open}\n${readmeBlock(ledger)}\n${close}`);
 }
 
+// What the record covers and what it lacks, in two sentences. Both come from
+// the ledger: the kinds of hardware its rows name, and its list of kinds
+// nobody has measured yet. Nothing here is typed by hand.
+export function coverage({ rows = [], wanted = [] }, pad = '') {
+  const have = [...new Set(rows.map((row) => row.label))].sort((a, b) => a.localeCompare(b));
+  const lack = wanted.map((item) => lowerFirst(String(item.label ?? item)));
+  return [
+    `${pad}<p><strong>On the record:</strong> ${have.map(escape).join(', ')}.</p>`,
+    lack.length
+      ? `${pad}<p><strong>Not on the record yet:</strong> ${lack.map(escape).join(', ')}. The first of each to be accepted keeps a note saying so.</p>`
+      : `${pad}<p>Every kind of hardware on the list has been measured at least once.</p>`,
+  ].join('\n');
+}
+
+// One true ask, made from what the record lacks. Nothing if it lacks nothing.
+export function askFor({ wanted = [] }) {
+  const first = wanted[0] && lowerFirst(String(wanted[0].label ?? wanted[0]));
+  return first ? `Know someone with ${first}? Send them this page.` : '';
+}
+
+// A result as a few lines of plain text, to paste anywhere: the machine's
+// name, where it landed, and where one changed word lands, on the same line
+// from 0 to 45.
+export function shareText({ label, result, url }) {
+  const column = (value) => Math.min(SCALE, Math.round(value));
+  const line = Array.from({ length: SCALE + 1 }, () => '-');
+  line[column(result.tamperedMargin)] = 'X';
+  line[column(result.worstMargin)] = 'O';
+  const within = Boolean(result.withinLimits);
+  return [
+    `${label || 'My machine'} ${within ? 'agrees with the others.' : 'lands outside the honest cluster.'}`,
+    line.join(''),
+    '0  3      10        20        30        40',
+    `O this machine: ${fixed(result.worstMargin)}   X one word changed: ${Number(result.tamperedMargin).toFixed(1)}`,
+    'The same AI model, scored on different computers. Where does yours land?',
+    url,
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
 // Writes the record into the text of index.html and returns the new text.
 // The page marks each larger part with a pair of comments, and each figure
 // with an id:
@@ -286,17 +343,20 @@ export function applyToReadme(readme, ledger) {
 //   <span id="record-count">12</span>
 //
 // If the result equals the file already on disk, the page is up to date.
-export function applyToPage(html, ledger) {
+// `only` names the parts a page has, for a page that holds just some of them.
+export function applyToPage(html, ledger, only = null) {
   const { text, blocks } = recordView(ledger);
   let page = html;
   for (const [name, markup] of Object.entries(blocks)) {
+    if (only && !only.includes(name)) continue;
     const region = new RegExp(`(<!-- ledger:${name} -->)[\\s\\S]*?(\\n[ \\t]*<!-- /ledger:${name} -->)`);
-    if (!region.test(page)) throw new Error(`index.html has no "ledger:${name}" part to fill`);
+    if (!region.test(page)) throw new Error(`the page has no "ledger:${name}" part to fill`);
     page = page.replace(region, (_, open, close) => `${open}\n${markup}${close}`);
   }
   for (const [id, words] of Object.entries(text)) {
+    if (only && !only.includes(id)) continue;
     const element = new RegExp(`(<[a-z0-9]+[^>]*\\sid="${id}"[^>]*>)[^<]*(<)`);
-    if (!element.test(page)) throw new Error(`index.html has no element with the id "${id}"`);
+    if (!element.test(page)) throw new Error(`the page has no element with the id "${id}"`);
     page = page.replace(element, (_, open, close) => `${open}${escape(words)}${close}`);
   }
   return page;

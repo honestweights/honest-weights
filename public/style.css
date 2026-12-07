@@ -664,6 +664,11 @@ td.num.words {
   color: var(--muted);
 }
 
+/* The first row of a kind of hardware that was asked for. */
+.whence.first {
+  color: var(--text);
+}
+
 .empty {
   padding: 1rem 0;
   color: var(--muted);
@@ -757,15 +762,37 @@ td.num.words {
   stroke-width: 1;
 }
 
-.chart .limit {
-  stroke: var(--border);
-  stroke-width: 1;
-}
-
+/* Your result is an open ring among the filled dots. */
 .chart .yours {
   fill: var(--bg);
   stroke: var(--text);
-  stroke-width: 2.5;
+  stroke-width: 1.75;
+}
+
+/* Before there is a result: a dashed ring, waiting above the line. */
+.chart .waiting {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.25;
+  stroke-dasharray: 2.2 2.2;
+}
+
+/*
+  The chart is drawn twice, 640 and 320 units wide, and one is shown. A single
+  drawing scaled to a phone would halve its dots.
+*/
+.chart .for-narrow {
+  display: none;
+}
+
+@media (max-width: 520px) {
+  .chart .for-wide {
+    display: none;
+  }
+
+  .chart .for-narrow {
+    display: block;
+  }
 }
 
 .chart .yours.off {
@@ -791,6 +818,13 @@ td.num.words {
   transform: none;
 }
 
+/* The caption is the plain sentence, so it is set as text; the detail under it is small. */
+.chart figcaption {
+  font-size: var(--size-body);
+  line-height: 1.55;
+  color: var(--text);
+}
+
 .chart figcaption,
 .chart p {
   margin: 0.75rem 0 0;
@@ -801,7 +835,7 @@ td.num.words {
 @keyframes land {
   from {
     opacity: 0;
-    transform: translateY(-18px);
+    transform: translateY(-22px);
   }
 }
 
@@ -841,7 +875,7 @@ td.num.words {
   border-radius: 0;
 }
 
-/* A bar that is not showing still keeps its place, so nothing jumps. */
+/* A bar that is not showing still keeps its place, so nothing jumps. (The lending page's.) */
 progress {
   display: block;
   width: 100%;
@@ -853,6 +887,102 @@ progress {
 progress[hidden] {
   display: block !important;
   visibility: hidden;
+}
+
+/*
+  The steps of a measurement, in the order they happen. A finished step has a
+  filled dot, the one under way is in heavier type with a ring, and the ones to
+  come are muted. No bar: each line says what is really being done.
+*/
+.stages {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+}
+
+.stages li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.15rem 0;
+  color: var(--muted);
+}
+
+.stages li::before {
+  content: '';
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-top: 0.5rem;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+}
+
+.stages li.done {
+  color: var(--text);
+}
+
+.stages li.done::before {
+  border-color: var(--text);
+  background: var(--text);
+}
+
+.stages li.now {
+  color: var(--text);
+  font-weight: 650;
+}
+
+.stages li.now::before {
+  border-color: var(--text);
+  border-width: 2.5px;
+}
+
+/*
+  The words being scored at this moment: three lines at most, and room for
+  three is kept while it works, so the steps below do not jump about.
+*/
+.panel .words {
+  display: -webkit-box;
+  margin: 0.4rem 0 0 calc(10px + 0.6rem);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--size-small);
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.panel .words:empty {
+  display: none;
+}
+
+.panel[data-state='downloading'] .words,
+.panel[data-state='measuring'] .words {
+  display: -webkit-box;
+  min-height: 4.5em;
+}
+
+/* While it works, the steps say everything; the sentence stays for screen readers. */
+.panel[data-state='downloading'] .status,
+.panel[data-state='measuring'] .status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.panel .chart {
+  margin: 1.25rem 0 0;
+}
+
+.panel[data-state='done'] .chart,
+.panel[data-state='checking'] .chart {
+  display: none;
 }
 
 /* A status in a table is a plain word. */
@@ -1002,14 +1132,16 @@ progress[hidden] {
   margin: 0;
 }
 
-/* Your result: one large figure, then the rest as label and value. */
-.figure {
-  font: 500 var(--size-display) / 1 var(--serif);
+/* Your result: the finding in plain words first, then the figure and the rest. */
+.verdict {
+  font: 500 var(--size-display) / 1.08 var(--serif);
   letter-spacing: -0.02em;
-  margin: 0 0 0.25rem;
+  margin: 0 0 0.75rem;
+  max-width: 14em;
+  text-wrap: balance;
 }
 
-.figure.off {
+.verdict.off {
   color: var(--accent);
 }
 

@@ -7,7 +7,7 @@
 
 import { recordView } from './ledger-view.js';
 
-const PLACES = { chart: 'chart-dots', 'chart-source': 'chart-source', tables: 'record-tables' };
+const PLACES = { chart: 'chart-dots', 'chart-narrow': 'chart-dots-narrow', 'chart-source': 'chart-source', tables: 'record-tables', coverage: 'coverage' };
 
 try {
   const response = await fetch('ledger.json');

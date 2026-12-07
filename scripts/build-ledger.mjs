@@ -10,8 +10,12 @@
 //   public/index.html      the same record written into the page itself, so
 //                          that it reads with scripts off
 //   public/records/*.csv      each test's rows, for a spreadsheet
+//   public/measure.html    the panel saying what the record covers and lacks
 //   README.md              the part between its "ledger:record" comments
 //   brand/social-card.svg  the card, which quotes the record's headline figures
+//
+// It also writes the display name, from brand/name.mjs, into public/style.css
+// and between the README's "name" comments.
 //
 // The output is committed, so the site works on plain static hosting.
 
@@ -21,6 +25,7 @@ import { fileURLToPath } from 'node:url';
 import { problemsWith } from './result-schema.mjs';
 import { applyToPage, applyToReadme, csvFor, csvName, recordView } from '../public/ledger-view.js';
 import { cardSvg } from '../brand/social-card.mjs';
+import { NAME } from '../brand/name.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -58,6 +63,22 @@ const WANTED = [
   ['A phone', /pixel|galaxy|iphone|android|ios/i, null],
 ];
 
+const covers = ([, pattern, kind]) => (row) => pattern.test(`${row.label} ${row.os}`) && (!kind || row.kind === kind);
+
+// The kinds of hardware asked for that no row covers yet.
+export const stillWanted = (rows) => WANTED.filter((entry) => !rows.some(covers(entry))).map(([name]) => name);
+
+// The first accepted row for each kind of hardware that was asked for keeps a
+// note saying so: the earliest measured, then the lowest id. Nothing is typed
+// by hand, so the note cannot be given to a row that did not come first.
+export function noteFirsts(rows) {
+  for (const entry of WANTED) {
+    const earliest = rows.filter(covers(entry)).sort((a, b) => String(a.measuredAt).localeCompare(String(b.measuredAt)) || a.id.localeCompare(b.id))[0];
+    if (earliest && !earliest.firstOf) earliest.firstOf = entry[0];
+  }
+  return rows;
+}
+
 export function buildLedger() {
   const rows = readdirSync(path.join(root, 'results'))
     .filter((name) => name.endsWith('.json'))
@@ -69,7 +90,8 @@ export function buildLedger() {
       if (`${row.id}.json` !== name) throw new Error(`results/${name}: the file name must match the row's id`);
       return row;
     });
-  const wanted = WANTED.filter(([, pattern, kind]) => !rows.some((row) => pattern.test(`${row.label} ${row.os}`) && (!kind || row.kind === kind))).map(([name]) => name);
+  const wanted = stillWanted(rows);
+  noteFirsts(rows);
   // The newest measurement's date, so rebuilding without changes gives the same file.
   const generatedAt = rows.map((row) => row.measuredAt).sort().at(-1) ?? null;
   return { generatedAt, tests: TESTS, wanted, rows };
@@ -83,8 +105,19 @@ export const pageText = () => applyToPage(readFileSync(path.join(root, 'public',
 // The social card drawn from the current record.
 export const cardText = () => cardSvg(buildLedger());
 
-// The README with the current record written into its marked part.
-export const readmeText = () => applyToReadme(readFileSync(path.join(root, 'README.md'), 'utf8'), buildLedger());
+// The display name, written wherever a file holds it: between "name" comments
+// in the README, and as --name in the stylesheet.
+export const withName = (text, name = NAME) =>
+  text.replace(/(<!-- name -->)[^<]*(<!-- \/name -->)/g, (_, open, close) => `${open}${name}${close}`).replace(/(--name: ')[^']*(';)/, (_, open, close) => `${open}${name.replace(/['\\]/g, '\\$&')}${close}`);
+
+// The README with the current record and name written into its marked parts.
+export const readmeText = () => withName(applyToReadme(readFileSync(path.join(root, 'README.md'), 'utf8'), buildLedger()));
+
+// The measuring page with the coverage panel written into it.
+export const measurePageText = () => applyToPage(readFileSync(path.join(root, 'public', 'measure.html'), 'utf8'), buildLedger(), ['coverage']);
+
+// The stylesheet with the display name written into it.
+export const styleText = () => withName(readFileSync(path.join(root, 'public', 'style.css'), 'utf8'));
 
 // Each test's rows as CSV, by the file each belongs in.
 export const csvTexts = () => Object.fromEntries(recordView(buildLedger()).groups.map(({ test, rows }) => [`public/${csvName(test.id)}`, csvFor(rows)]));
@@ -93,6 +126,8 @@ export const csvTexts = () => Object.fromEntries(recordView(buildLedger()).group
 export const recordFiles = () => ({
   'public/ledger.json': ledgerText(),
   'public/index.html': pageText(),
+  'public/measure.html': measurePageText(),
+  'public/style.css': styleText(),
   ...csvTexts(),
   'README.md': readmeText(),
   'brand/social-card.svg': cardText(),

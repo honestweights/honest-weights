@@ -1,10 +1,10 @@
-# On Loan
+# <!-- name -->On Loan<!-- /name -->
 
 ![Honest computers disagree a little. A lie disagrees a lot. On a line from 0 to 45, ten honest measurements sit together between 0 and 2, and one dot, for an answer with a single word changed, sits alone at about 40.](brand/social-card.png)
 
-Run the same AI model on different machines and the numbers never quite match. On Loan is the public record of by how much, so that a dishonest machine stands out. That gap is what lets strangers' computers check each other's AI work, and this repository also holds a working swarm that does exactly that.
+Run the same AI model on different machines and the numbers never quite match. <!-- name -->On Loan<!-- /name --> is the public record of by how much, so that a dishonest machine stands out. That gap is what lets strangers' computers check each other's AI work, and this repository also holds a working swarm that does exactly that.
 
-Early days: no NVIDIA or AMD card has been measured yet. There is no token and no coin, and nothing here is bought, sold or cashed out. "On Loan" is the display name; the repository, its packages and its folders are still called `gpu-swarm`.
+Early days: no NVIDIA or AMD card has been measured yet. There is no token and no coin, and nothing here is bought, sold or cashed out. "<!-- name -->On Loan<!-- /name -->" is the display name; the repository, its packages and its folders are still called `gpu-swarm`.
 
 ## The record so far
 
@@ -328,7 +328,7 @@ Not yet tested:
   ```
 
   On a Mac, `chrome` is `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"`. Look at the picture afterwards: the fonts must have loaded.
-- **The display name** is written in three places: `--name` at the top of `public/style.css`, which every page reads; the title of this README; and the mark in `brand/social-card.mjs`.
+- **The display name** is decided in one place, `brand/name.mjs`. Change it there and run `node scripts/build-ledger.mjs`: the script writes it into `public/style.css`, which every page reads, into this README between its `name` comments, and into the social card. The picture of the card then has to be made again, as above. The repository, package and folder names are separate and do not change.
 
 ## Licence
 

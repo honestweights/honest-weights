@@ -7,6 +7,9 @@
 // notes for maintainers.
 
 import { placeDots, recordView } from '../public/ledger-view.js';
+import { NAME as RAW_NAME } from './name.mjs';
+
+const NAME = RAW_NAME.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 const INK = '#18181b';
 const MUTED = '#5d5d63';
@@ -23,7 +26,7 @@ export function cardSvg(ledger) {
   const swapped = across(rows.reduce((sum, row) => sum + row.tamperedMargin, 0) / rows.length);
   const ticks = [0, 10, 20, 30, 40].map((value) => `  <text class="axis" x="${across(value).toFixed(1)}" y="528" text-anchor="middle">${value}</text>`).join('\n');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-labelledby="t d">
-  <title id="t">On Loan: honest computers disagree a little, a lie disagrees a lot</title>
+  <title id="t">${NAME}: honest computers disagree a little, a lie disagrees a lot</title>
   <desc id="d">A line from 0 to 45. The ${text['cap-count']} honest measurements sit together between 0 and ${text['cap-honest']}. One dot, for an answer with one word changed, sits alone at about ${text['cap-swapped']}.</desc>
   <!--
     The social card, 1280 by 640. Do not edit it by hand: brand/social-card.mjs
@@ -46,7 +49,7 @@ export function cardSvg(ledger) {
   <circle cx="90" cy="88" r="9" fill="${INK}"/>
   <circle cx="113" cy="88" r="9" fill="${INK}"/>
   <circle cx="156" cy="88" r="9" fill="${VERMILION}"/>
-  <text class="name" x="182" y="98">On Loan</text>
+  <text class="name" x="182" y="98">${NAME}</text>
 
   <text class="head" x="78" y="228">Honest computers disagree a little.</text>
   <text class="head" x="78" y="310">A lie disagrees a lot.</text>

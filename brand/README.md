@@ -1,4 +1,4 @@
-# The On Loan brand, as built
+# The brand, as built
 
 The decision this follows is the project's brand decision of 7 December 2026. This file records how the pages carry it out, so that the next change keeps to it.
 
@@ -12,7 +12,7 @@ The decision this follows is the project's brand decision of 7 December 2026. Th
 
 ## The mark
 
-Two ink dots close together and one vermilion dot set apart, with "On Loan" set plainly beside it. No box. Files: `brand/mark.svg`, `public/icon.svg` (which follows light and dark), `public/icon-180.png`.
+Two ink dots close together and one vermilion dot set apart, with the name (decided in `brand/name.mjs`) set plainly beside it. No box. Files: `brand/mark.svg`, `public/icon.svg` (which follows light and dark), `public/icon-180.png`.
 
 ## Type
 
@@ -86,3 +86,12 @@ Paper or manila fills, dotted leader lines, "N.B." and "§" markers, stamps and 
 
 - **The name** is `--name` at the top of `public/style.css`, which every page reads. It is also written out in the README's title and in `brand/social-card.mjs`.
 - **The figures** on the front page and the card come from `public/ledger.json`. `node scripts/build-ledger.mjs` writes them in, and a test fails if they are out of date.
+
+## The measuring journey (final pass)
+
+- **Plain words first.** A result opens with one sentence in the headline face ("Your machine agrees with the others." or "Your machine lands outside the honest cluster."). The figure and its definition come second, in the text face. The front page's chart caption is one plain sentence; the exact definition is the small line under it.
+- **The wait shows the work.** The panel lists the six real steps in order and marks each as it starts and finishes: a filled dot when done, heavier type and a ring for the one under way, muted for the ones to come. Nothing is delayed or sped up, and there is no progress bar. The chart is already there, with a dashed ring that is not placed at any value until there is one.
+- **The result is the same chart.** The machine's dot is an open ring among the filled dots of the same test, and the caption says how many there are. No rank and no percentile.
+- **Dots** are 3.6 units on a line 640 units long, and the chart is drawn a second time 320 units long for phones, so a dot is about 7 to 8 px across on both. The short line at 3 is gone; the limit is said in words.
+- **What the record covers** is written by `scripts/build-ledger.mjs` into the front page and the measuring page, from the ledger. The first accepted row of each kind that was asked for keeps a note.
+- **Sharing** is three plain actions after a result: copy a link, copy as text, save a picture. The picture is drawn in the browser. A link pasted into a chat shows the site's one card, not that result: a picture per result would need a server.
