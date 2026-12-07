@@ -36,7 +36,7 @@ Needs Node 20 or newer and a browser with WebGPU. Nothing to install.
 node coordinator.mjs
 ```
 
-1. Open `http://localhost:8787/?trusted=1` and press **Start donating**. Tick **Also run the language model** (a 2.8 GB download).
+1. Open `http://localhost:8787/?trusted=1` and press **Start lending**. Tick **Also run the language model** (a 2.8 GB download).
 2. Open `http://localhost:8787/` in a second tab and do the same.
 3. Open `http://localhost:8787/dashboard` and press **Seed a language job**. Both tabs earn credits.
 4. Open `http://localhost:8787/submit` and spend those credits on a job of your own.
@@ -210,7 +210,7 @@ With no trusted node online the swarm still runs, on agreement alone, and the da
 
 ## What has been tested
 
-- `node --test` runs the coordinator over real HTTP with simulated nodes: 28 tests covering a lazy checker, a draft just outside the limit, routing by model, model prices, "best available", honest nodes with float noise, cheats, colluding pairs and rings, a trusted node, a node that vanishes, malformed results, auth, language jobs (written, checked, rejected, rewritten), earned and purchased credits, the fee, unlisted jobs, strict pairing, and a restart with saved state.
+- `node --test` runs the coordinator over real HTTP with simulated nodes: 30 tests covering a lazy checker, a draft just outside the limit, routing by model, model prices, "best available", honest nodes with float noise, cheats, colluding pairs and rings, a trusted node, a node that vanishes, malformed results, auth, language jobs (written, checked, rejected, rewritten), earned and purchased credits, the fee, unlisted jobs, strict pairing, and a restart with saved state.
 - All real-node runs were on one Apple M4 Mac with 16 GB of memory, in an embedded Chromium browser.
 - **Embeddings:** a WebGPU tab and a CPU tab agreed on every task of several jobs, including one reached over HTTPS at the network address. A cheating tab was banned. Two colluding tabs got a fake job accepted; a trusted tab then re-checked it, banned both, took back their credits and replaced the results.
 - **Language jobs, default 4B model (Qwen3-4B):** one trusted tab wrote four accurate one-sentence summaries as a real job in 34 seconds. Separately, the same model scored its own two drafts in 1.7 seconds against 22.6 seconds to write them. The honest drafts scored at most 0.16 below the model's top choice; a draft with one token swapped scored 35.
@@ -263,7 +263,9 @@ Not yet tested:
 | `lib/ledger.mjs` | Accounts, earned and purchased credits, operator income |
 | `lib/store.mjs` | Saving accounts, jobs and results as files |
 | `lib/certs.mjs` | Local HTTPS certificate |
-| `public/index.html`, `app.js`, `embed-worker.js`, `account.js` | The donate page and the model worker |
+| `public/index.html` | The front page |
+| `public/donate.html`, `app.js`, `embed-worker.js`, `account.js` | The lending page (`/donate`) and the model worker |
+| `public/style.css`, `site.js`, `fonts/` | The shared stylesheet, the light and dark switch, and the typefaces with their licences |
 | `public/submit.html`, `submit.js` | Queue a job with credits |
 | `public/dashboard.html`, `dashboard.js` | Job board, donor board, live nodes, operator income |
 | `submit.mjs` | Command-line client for operator jobs |

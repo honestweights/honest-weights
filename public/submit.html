@@ -3,33 +3,53 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>gpu-swarm: queue a job</title>
+    <title>On Loan: run a job</title>
+    <meta name="description" content="Spend credits to have an open language model work through your texts." />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        var t = localStorage.getItem('gpu-swarm-theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/besley-bold.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/atkinson-hyperlegible-mono.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <main class="narrow">
-      <header class="top">
-        <a class="brand" href="/">gpu-swarm</a>
-        <nav><a href="/">Donate</a> <a href="/dashboard">Job board</a></nav>
-      </header>
+    <a class="skip" href="#main">Skip to the page</a>
+    <header class="site">
+      <a class="mark" href="/" aria-label="On Loan, front page"><span>On Loan</span></a>
+      <span class="chip">Prototype</span>
+      <nav aria-label="Main">
+        <a href="/donate">Lend</a>
+        <a href="/submit" aria-current="page">Run a job</a>
+        <a href="/dashboard">Board</a>
+        <a href="/#how">How it works</a>
+      </nav>
+      <button class="quiet theme" id="theme" type="button">Theme: Auto</button>
+    </header>
 
-      <h1>Put the swarm to work</h1>
+    <main class="page narrow" id="main">
+      <h1>Run a job.</h1>
       <p class="lede">
-        Spend credits to have an open language model work through your texts, or to embed them. Earn credits by
-        donating GPU time, or buy them.
+        Spend credits to have an open language model work through your texts, or to make them searchable. Earn
+        credits by lending this computer, or buy them.
       </p>
 
       <div class="stats">
-        <div class="stat"><b id="balance">-</b><span>credits you have</span></div>
-        <div class="stat"><b id="cost">0</b><span>credits this job costs</span></div>
-        <div class="stat"><b id="count">0</b><span>texts</span></div>
+        <div class="stat"><b id="balance">-</b><span>Credits you have</span></div>
+        <div class="stat"><b id="cost">0</b><span>This job costs</span></div>
+        <div class="stat"><b id="count">0</b><span>Texts in this job</span></div>
       </div>
       <p class="fine" id="no-account" hidden>
-        This browser has no account yet. <a href="/">Donate first</a> to earn credits, then come back.
+        This browser has no account yet. <a href="/donate">Lend this computer first</a> to earn credits, then come back.
       </p>
       <p class="fine" id="rate"></p>
 
-      <h2>The job</h2>
+      <h2>The job.</h2>
       <form class="card" id="form">
         <fieldset class="choice">
           <legend>What should happen to each text?</legend>
@@ -42,13 +62,13 @@
           </label>
           <label class="check">
             <input type="radio" name="kind" value="embed" />
-            <span><strong>Embed.</strong> Turn each text into a vector for search or clustering.</span>
+            <span><strong>Make searchable.</strong> Turn each text into a list of numbers (an embedding) for search or grouping.</span>
           </label>
         </fieldset>
 
         <div id="generate-fields">
           <label class="field">
-            <span>Model. Larger models answer better and cost more. One with no nodes online will wait.</span>
+            <span>Model. Larger models answer better and cost more. One that no computer online holds will wait.</span>
             <select id="model"></select>
           </label>
           <label class="field">
@@ -56,7 +76,7 @@
             <input id="instruction" maxlength="2000" placeholder="Summarise the text in one short sentence." />
           </label>
           <label class="field">
-            <span>Longest answer, in tokens (a token is about three quarters of a word)</span>
+            <span>Longest answer, in word pieces (about three quarters of a word each)</span>
             <input id="max-tokens" type="number" min="1" max="256" value="64" />
           </label>
         </div>
@@ -66,7 +86,7 @@
           <input id="name" maxlength="60" required placeholder="One-line summaries of open-access abstracts" />
         </label>
         <label class="field">
-          <span>What it is and where the texts came from (shown on the job board)</span>
+          <span>What it is and where the texts came from (shown on the board)</span>
           <input id="description" maxlength="300" />
         </label>
         <label class="field">
@@ -88,7 +108,7 @@
           <input id="unlisted" type="checkbox" />
           <span>
             Keep this job unlisted, so only I can see and download it. Paid for with purchased credits only (you have
-            <span id="purchased">0</span>). The donor nodes that run it still see the texts they are given.
+            <span id="purchased">0</span>). The computers that run it still see the texts they are given.
           </span>
         </label>
         <button id="send" disabled>Queue the job</button>
@@ -96,16 +116,16 @@
         <p class="fine" id="note" aria-live="polite"></p>
       </form>
 
-      <h2>Your jobs</h2>
-      <div class="table-wrap">
+      <h2>Your jobs.</h2>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Your jobs">
         <table>
           <thead>
             <tr>
-              <th>Job</th>
-              <th>Type</th>
-              <th>Status</th>
-              <th class="num">Cost</th>
-              <th>Results</th>
+              <th scope="col">Job</th>
+              <th scope="col">Type</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="num">Cost</th>
+              <th scope="col">Results</th>
             </tr>
           </thead>
           <tbody id="mine"></tbody>
@@ -113,12 +133,21 @@
         <div class="empty" id="no-mine">You have not queued anything yet.</div>
       </div>
 
-      <h2>Buying credits</h2>
+      <h2>Buying credits.</h2>
       <p class="fine">
         Credits can be bought from whoever runs this swarm. Give them your account id,
         <code id="account-id">-</code>, and they add the credits to it. Never give anyone your account key.
       </p>
     </main>
+
+    <footer class="foot">
+      <p>On Loan is the working name of the open-source project gpu-swarm. A prototype, under the MIT licence.</p>
+      <p>
+        <a href="https://github.com/patrickballard/gpu-swarm">Source</a> ·
+        <a href="/#tested">What has been tested</a>
+      </p>
+    </footer>
+    <script type="module" src="/site.js"></script>
     <script type="module" src="/submit.js"></script>
   </body>
 </html>

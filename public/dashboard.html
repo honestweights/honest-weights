@@ -3,18 +3,38 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>gpu-swarm: dashboard</title>
+    <title>On Loan: the board</title>
+    <meta name="description" content="Jobs, computers on loan and results on this swarm, live." />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        var t = localStorage.getItem('gpu-swarm-theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/besley-bold.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/atkinson-hyperlegible-mono.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <main>
-      <header class="top">
-        <a class="brand" href="/">gpu-swarm</a>
-        <nav><a href="/">Donate</a> <a href="/submit">Queue a job</a></nav>
-      </header>
+    <a class="skip" href="#main">Skip to the page</a>
+    <header class="site">
+      <a class="mark" href="/" aria-label="On Loan, front page"><span>On Loan</span></a>
+      <span class="chip">Prototype</span>
+      <nav aria-label="Main">
+        <a href="/donate">Lend</a>
+        <a href="/submit">Run a job</a>
+        <a href="/dashboard" aria-current="page">Board</a>
+        <a href="/#how">How it works</a>
+      </nav>
+      <button class="quiet theme" id="theme" type="button">Theme: Auto</button>
+    </header>
 
+    <main class="page" id="main">
       <div class="row">
-        <h1>The swarm, live</h1>
+        <h1>The board.</h1>
         <span class="inline">
           <button class="quiet" id="demo-llm">Seed a language job</button>
           <button class="quiet" id="demo">Seed an embedding job</button>
@@ -23,30 +43,30 @@
       <p class="lede" id="summary">Connecting.</p>
 
       <div class="stats">
-        <div class="stat"><b id="nodes">0</b><span>nodes online</span></div>
-        <div class="stat"><b id="speed">0</b><span>verified texts per second</span></div>
-        <div class="stat"><b id="texts">0</b><span>texts verified</span></div>
-        <div class="stat"><b id="open">0</b><span>tasks waiting</span></div>
-        <div class="stat"><b id="checks">0</b><span>known-answer checks passed</span></div>
-        <div class="stat"><b id="strikes">0</b><span>bad results caught</span></div>
-        <div class="stat"><b id="fees">0</b><span>credits kept as operator fees</span></div>
-        <div class="stat"><b id="sold">0</b><span>credits sold</span></div>
+        <div class="stat"><b id="nodes">0</b><span>Computers online</span></div>
+        <div class="stat"><b id="speed">0</b><span>Texts checked a second</span></div>
+        <div class="stat"><b id="texts">0</b><span>Texts checked</span></div>
+        <div class="stat"><b id="open">0</b><span>Tasks waiting</span></div>
+        <div class="stat"><b id="checks">0</b><span>Passed the operator's checks</span></div>
+        <div class="stat"><b id="strikes">0</b><span>Bad results caught</span></div>
+        <div class="stat"><b id="fees">0</b><span>Credits kept as fees</span></div>
+        <div class="stat"><b id="sold">0</b><span>Credits sold</span></div>
       </div>
 
-      <h2>Jobs</h2>
-      <div class="table-wrap">
+      <h2>Jobs.</h2>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Jobs">
         <table>
           <thead>
             <tr>
-              <th>Job</th>
-              <th>Type</th>
-              <th>Queued by</th>
-              <th>Status</th>
-              <th>Progress</th>
-              <th>Checked by a trusted node</th>
-              <th class="num">Texts</th>
-              <th class="num">Took</th>
-              <th>Results</th>
+              <th scope="col">Job</th>
+              <th scope="col">Type</th>
+              <th scope="col">Queued by</th>
+              <th scope="col">Status</th>
+              <th scope="col">Progress</th>
+              <th scope="col">Re-checked by the operator</th>
+              <th scope="col" class="num">Texts</th>
+              <th scope="col" class="num">Took</th>
+              <th scope="col">Results</th>
             </tr>
           </thead>
           <tbody id="jobs"></tbody>
@@ -55,13 +75,13 @@
       </div>
       <p class="fine" id="demo-note"></p>
 
-      <h2>Top donors</h2>
-      <div class="table-wrap">
+      <h2>Most lent.</h2>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Who has lent most">
         <table>
           <thead>
             <tr>
-              <th>Donor</th>
-              <th class="num">Credits earned</th>
+              <th scope="col">Lender</th>
+              <th scope="col" class="num">Credits earned</th>
             </tr>
           </thead>
           <tbody id="donors"></tbody>
@@ -69,26 +89,35 @@
         <div class="empty" id="no-donors">Nobody has earned credits yet.</div>
       </div>
 
-      <h2>Nodes</h2>
-      <div class="table-wrap">
+      <h2>Computers.</h2>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Computers">
         <table>
           <thead>
             <tr>
-              <th>Node</th>
-              <th>Hardware</th>
-              <th>Runs</th>
-              <th>State</th>
-              <th class="num">Returned</th>
-              <th class="num">Agreed</th>
-              <th class="num">Checks passed</th>
-              <th class="num">Strikes</th>
+              <th scope="col">Computer</th>
+              <th scope="col">Hardware</th>
+              <th scope="col">Runs</th>
+              <th scope="col">State</th>
+              <th scope="col" class="num">Returned</th>
+              <th scope="col" class="num">Agreed</th>
+              <th scope="col" class="num">Checks passed</th>
+              <th scope="col" class="num">Strikes</th>
             </tr>
           </thead>
           <tbody id="workers"></tbody>
         </table>
-        <div class="empty" id="no-workers">No nodes yet. Open the donate page in a tab to add one.</div>
+        <div class="empty" id="no-workers">No computers yet. Open the <a href="/donate">lending page</a> in a tab to add one.</div>
       </div>
     </main>
+
+    <footer class="foot">
+      <p>On Loan is the working name of the open-source project gpu-swarm. A prototype, under the MIT licence.</p>
+      <p>
+        <a href="https://github.com/patrickballard/gpu-swarm">Source</a> ·
+        <a href="/#tested">What has been tested</a>
+      </p>
+    </footer>
+    <script type="module" src="/site.js"></script>
     <script type="module" src="/dashboard.js"></script>
   </body>
 </html>

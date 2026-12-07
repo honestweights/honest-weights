@@ -793,3 +793,43 @@ test('prices are whole numbers of credits with no rounding surprises', async (t)
   // 74 credits to the nodes per text, plus 10%. This used to come out as 81.41.
   assert.equal(config.models[0].price, 81.4);
 });
+
+test('the front page, the lending page and old links to it are all served', async (t) => {
+  const { base } = await start(t);
+  const front = await fetch(`${base}/`);
+  assert.equal(front.status, 200);
+  assert.match(front.headers.get('content-type'), /text\/html/);
+  assert.match(await front.text(), /Lend your GPU while you're away/);
+
+  const lending = await fetch(`${base}/donate`);
+  assert.equal(lending.status, 200);
+  assert.match(await lending.text(), /id="toggle"/, 'the lending page keeps its start button');
+
+  // The lending page used to be the front page, and the README's links carry its switches.
+  const old = await fetch(`${base}/?trusted=1&llm=1`, { redirect: 'manual' });
+  assert.equal(old.status, 302);
+  assert.equal(old.headers.get('location'), '/donate?trusted=1&llm=1');
+  const plain = await fetch(`${base}/?utm=x`, { redirect: 'manual' });
+  assert.equal(plain.status, 200, 'other query strings stay on the front page');
+});
+
+test('a dead link gets a page, an unknown API path gets JSON, and fonts are served as fonts', async (t) => {
+  const { base } = await start(t);
+  const missing = await fetch(`${base}/no/such/page`);
+  assert.equal(missing.status, 404);
+  assert.match(missing.headers.get('content-type'), /text\/html/);
+  assert.match(await missing.text(), /nothing at this address/i);
+
+  const outside = await fetch(`${base}/..%2Fcoordinator.mjs`);
+  assert.equal(outside.status, 404, 'nothing outside the public folder is served');
+  assert.doesNotMatch(await outside.text(), /createCoordinator/);
+
+  const api = await fetch(`${base}/api/no-such-thing`);
+  assert.equal(api.status, 404);
+  assert.deepEqual(await api.json(), { error: 'not found' });
+
+  const font = await fetch(`${base}/fonts/besley-bold.woff2`);
+  assert.equal(font.status, 200);
+  assert.equal(font.headers.get('content-type'), 'font/woff2');
+  assert.equal(Buffer.from(await font.arrayBuffer()).subarray(0, 4).toString('latin1'), 'wOF2');
+});

@@ -117,11 +117,20 @@ function draw(state) {
   $('no-donors').hidden = state.donors.length > 0;
 }
 
+// When contact is lost the last figures stay on the page, so they are marked
+// as old and the page says when they were read.
+let lastRead = null;
+
 async function tick() {
   try {
     draw(await fetch('/api/state').then((r) => r.json()));
+    lastRead = new Date();
+    $('main').classList.remove('stale');
   } catch {
-    $('summary').textContent = 'Lost contact with the coordinator.';
+    $('main').classList.add('stale');
+    $('summary').textContent = lastRead
+      ? `Lost contact with this swarm. The figures below were read at ${lastRead.toLocaleTimeString()} and may be out of date.`
+      : 'Cannot reach this swarm.';
   }
 }
 

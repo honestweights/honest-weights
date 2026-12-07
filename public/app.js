@@ -270,7 +270,7 @@ async function start() {
 function pause() {
   state.running = false;
   state.abort?.abort();
-  $('toggle').textContent = 'Resume donating';
+  $('toggle').textContent = 'Resume lending';
   $('toggle').classList.remove('quiet');
   setStatus('Paused.');
 }

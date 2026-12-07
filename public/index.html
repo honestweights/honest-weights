@@ -3,117 +3,412 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>gpu-swarm: lend your GPU</title>
-    <link rel="stylesheet" href="/style.css" />
+    <title>On Loan: lend your GPU while you're away, get AI when you're back</title>
+    <meta
+      name="description"
+      content="A working prototype. Your computer does AI work for other people while you are away, and you get the same back. Every answer is checked by machines that did not write it."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        var t = localStorage.getItem('gpu-swarm-theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="preload" href="fonts/besley-bold.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/atkinson-hyperlegible-mono.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <main class="narrow">
-      <header class="top">
-        <a class="brand" href="/">gpu-swarm</a>
-        <nav><a href="/dashboard">Job board</a> <a href="/submit">Queue a job</a></nav>
-      </header>
+    <a class="skip" href="#main">Skip to the page</a>
+    <header class="site">
+      <a class="mark" href="./" aria-label="On Loan, front page"><span>On Loan</span></a>
+      <span class="chip">Prototype</span>
+      <nav aria-label="Main">
+        <a href="donate">Lend</a>
+        <a href="submit">Run a job</a>
+        <a href="dashboard">Board</a>
+        <a href="#how">How it works</a>
+      </nav>
+      <button class="quiet theme" id="theme" type="button">Theme: Auto</button>
+    </header>
 
-      <div class="banner" id="trusted-banner" hidden>
-        Trusted node: this tab's answers are taken as correct and used to check every other node. Only run it on a
-        machine you control.
-        <label class="field" style="margin: 10px 0 0">
-          <span>Operator key, only if the coordinator was started with one</span>
-          <input id="operator-key" type="password" autocomplete="off" />
-        </label>
-      </div>
-
-      <div class="banner" id="cheat-banner" hidden>
-        Cheat demo: this tab will send random vectors so you can watch the swarm catch it.
-      </div>
-
-      <h1>Lend your GPU to open AI work</h1>
-      <p class="lede">
-        While this tab is open, your graphics card does AI work for other people. You earn credits for it, and spend
-        them to put an open language model to work on your own texts. Nothing to install.
-      </p>
-
-      <button id="toggle">Start donating</button>
-
-      <div class="status" aria-live="polite">
-        <span class="dot" id="dot"></span>
-        <span id="status">Not running.</span>
-      </div>
-      <progress id="progress" max="100" value="0" hidden></progress>
-
-      <label class="check" style="margin-top: 20px">
-        <input id="llm" type="checkbox" />
-        <span>
-          Also run the language model <span id="llm-name">-</span>. It is a one-time download of
-          <span id="llm-size">several GB</span> and needs a capable GPU, and it earns far more:
-          <span id="llm-earn">more credits per text</span>. With a strong GPU, the
-          <a href="https://github.com/patrickballard/gpu-swarm#the-native-donor-app">native donor app</a> runs larger
-          models and earns more again.
-        </span>
-      </label>
-      <p class="fine" id="llm-status" aria-live="polite"></p>
-      <progress id="llm-progress" max="100" value="0" hidden></progress>
-
-      <h2>This tab</h2>
-      <div class="stats">
-        <div class="stat"><b id="texts">0</b><span>texts embedded</span></div>
-        <div class="stat"><b id="credits">0</b><span>credits to spend</span></div>
-        <div class="stat"><b id="speed">0</b><span>texts per second</span></div>
-        <div class="stat"><b id="device">-</b><span>running on</span></div>
-      </div>
-
-      <h2>Your account</h2>
-      <div class="card">
-        <p class="fine" id="account-note">An account is created when you start. It lives in this browser, with no email or password.</p>
-        <div id="account" hidden>
-          <label class="field">
-            <span>Name on the donor board (optional)</span>
-            <span class="inline">
-              <input id="name" maxlength="32" autocomplete="off" />
-              <button class="quiet" id="save-name">Save</button>
-            </span>
-          </label>
-          <label class="field">
-            <span>Account key. Keep it private: whoever has it can spend your credits.</span>
-            <span class="inline">
-              <input id="key" type="password" readonly />
-              <button class="quiet" id="copy-key">Copy</button>
-            </span>
-          </label>
-          <p class="fine">Account id, safe to share and needed to buy credits: <code id="account-id">-</code></p>
-          <p class="fine">
-            <span id="lifetime"></span>
-            <a href="/submit">Spend credits on a job</a>
-          </p>
+    <main class="page" id="main">
+      <div class="hero">
+        <h1 class="display">Lend your GPU while you're away. Get AI when you're back.</h1>
+        <p class="lede">
+          Your computer does AI work for other people while you are not using it, and you get the same back. Every
+          answer is checked by machines that did not write it.
+        </p>
+        <div class="actions">
+          <a class="button" href="donate">Lend this computer</a>
+          <a class="button quiet" href="submit">Run a job</a>
         </div>
-        <details>
-          <summary>Use a key from another device</summary>
-          <span class="inline">
-            <input id="other-key" autocomplete="off" placeholder="Paste an account key" />
-            <button class="quiet" id="use-key">Use it</button>
-          </span>
-          <p class="fine" id="key-note"></p>
-        </details>
+        <p class="live-line" id="live" aria-live="polite"></p>
+        <p class="nb">
+          This is a working prototype. Today you run your own swarm, for yourself or for a group. There is no public
+          one yet.
+        </p>
       </div>
 
-      <h2>What you are agreeing to</h2>
-      <ul class="fine">
-        <li>Your browser downloads the model <code id="model">-</code> once (about 90 MB) and keeps it cached.</li>
-        <li>
-          The coordinator sends short pieces of text. Your GPU turns each into a list of numbers, or with the language
-          model writes a response to it or checks one that another node wrote, and sends that back.
-        </li>
-        <li>Every result is checked against a second volunteer, so no single node is trusted, including yours.</li>
-        <li>
-          You earn 1 credit for each text your device embeds and another node confirms. Queuing a job costs
-          <span id="price">2</span> credits per text, because that many nodes compute each one.
-        </li>
-        <li>
-          Jobs are public by default: anyone can read their texts and download their results. Whatever a job's
-          setting, the texts in a task are visible to the node that runs it.
-        </li>
-        <li>Expect your fans to spin up and your battery to drain faster while this runs.</li>
-      </ul>
+      <div class="sections">
+        <section class="section" id="trade">
+          <h2>The trade.</h2>
+          <ol class="steps">
+            <li>
+              <strong>Lend.</strong>
+              Open a tab, or run the app, and leave. Your graphics card writes answers for other people's jobs and
+              checks answers other machines wrote.
+            </li>
+            <li>
+              <strong>Earn credits.</strong>
+              Work only earns once another machine has confirmed it.
+            </li>
+            <li>
+              <strong>Spend them.</strong>
+              Give an open language model one instruction and a pile of your own texts: summarise, sort, label, pull
+              out names, translate.
+            </li>
+          </ol>
+          <p class="nb">Credits buy AI work on the swarm that gave them. There is no way to cash them out.</p>
+          <dl class="leaders">
+            <div>
+              <dt>You write one answer</dt>
+              <dd>+6 credits</dd>
+            </div>
+            <div>
+              <dt>You check one answer</dt>
+              <dd>+2 credits</dd>
+            </div>
+            <div>
+              <dt>You make one text searchable</dt>
+              <dd>+1 credit</dd>
+            </div>
+            <div>
+              <dt>One of your texts through the model</dt>
+              <dd>11 credits</dd>
+            </div>
+          </dl>
+          <p class="fine">
+            Figures for the Qwen3 4B model on the project's default settings, where the person running the swarm keeps
+            a 10% fee. Larger models earn and cost more.
+          </p>
+        </section>
+
+        <section class="section" id="how">
+          <h2>Why you can believe the answers.</h2>
+          <p>
+            No computer in the swarm is trusted, including yours. Nobody marks their own work.
+          </p>
+          <ol class="steps">
+            <li>
+              <strong>One computer writes.</strong>
+              It follows the instruction, always taking the model's most likely next word.
+            </li>
+            <li>
+              <strong>Two others score what it wrote.</strong>
+              For every piece of every word, they report how likely the model found it, and which word the model would
+              have chosen instead.
+            </li>
+            <li>
+              <strong>The two must agree with each other.</strong>
+              A checker that only pretends to run the model cannot name the runner-up word out of 150,000.
+            </li>
+            <li>
+              <strong>Then the answer counts.</strong>
+              If the scores say the model really wrote it, the writer is paid. If not, someone else writes it.
+            </li>
+          </ol>
+
+          <h3>How far apart honest and dishonest land</h3>
+          <p>
+            Different computers round numbers differently, so honest scores are never exactly equal. This is how close
+            they were, and how far away an answer with one word changed was.
+          </p>
+          <figure class="gap">
+            <div class="gap-ends" aria-hidden="true">
+              <span>Seven honest machines</span>
+              <span>One word changed</span>
+            </div>
+            <div
+              class="gap-track"
+              role="img"
+              aria-label="A scale from 0 to 45. Seven honest machines all sit between 0 and 1.75. Answers are accepted up to 3. An answer with one word changed sits at about 40."
+            >
+              <span class="gap-zone accept"></span>
+              <span class="gap-zone again"></span>
+              <span class="gap-limit" style="left: 6.667%"></span>
+              <span class="gap-limit" style="left: 22.222%"></span>
+              <span class="gap-mark" style="left: 0.4%"></span>
+              <span class="gap-mark" style="left: 0.93%"></span>
+              <span class="gap-mark" style="left: 1.67%"></span>
+              <span class="gap-mark" style="left: 2%"></span>
+              <span class="gap-mark" style="left: 2.93%"></span>
+              <span class="gap-mark" style="left: 3.24%"></span>
+              <span class="gap-mark" style="left: 3.89%"></span>
+              <span class="gap-mark swapped" style="left: 90.2%"></span>
+            </div>
+            <div class="gap-scale" aria-hidden="true">
+              <span style="left: 0">0</span>
+              <span style="left: 6.667%">3</span>
+              <span style="left: 22.222%">10</span>
+              <span style="left: 90.2%">40</span>
+            </div>
+            <dl class="leaders">
+              <div>
+                <dt>Worst word, seven honest machines</dt>
+                <dd>0 to 1.75</dd>
+              </div>
+              <div>
+                <dt>Accepted</dt>
+                <dd>up to 3</dd>
+              </div>
+              <div>
+                <dt>Written again, nobody blamed</dt>
+                <dd>3 to 10</dd>
+              </div>
+              <div>
+                <dt>Counts against the writer</dt>
+                <dd>beyond 10</dd>
+              </div>
+              <div>
+                <dt>One word changed</dt>
+                <dd>40.4 to 40.8</dd>
+              </div>
+            </dl>
+          </figure>
+          <p class="nb">
+            Measured on seven machines, 225 word pieces and one model, Qwen3 4B. No NVIDIA or AMD graphics card and no
+            Intel processor is among them.
+          </p>
+          <p class="fine">
+            The scale is how far a word sat below the model's own first choice. Within the limit of 3, a dishonest
+            writer could still swap in a word the model rated nearly as likely. That is a small amount of steering, not
+            a different answer.
+          </p>
+          <p class="nb">
+            Machines that agree on a lie are only caught while a checker run by the swarm's operator is online.
+          </p>
+        </section>
+
+        <section class="section" id="today">
+          <h2>What it does today.</h2>
+          <p>
+            Batch work over many short texts. One instruction for the whole job, one short answer for each text, up to
+            256 word pieces long. It can also turn each text into numbers for search or grouping.
+          </p>
+          <p class="nb">There is no conversation and no live chat. That needs a different design.</p>
+          <div class="table-wrap fit" tabindex="0" role="region" aria-label="Language models on offer">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Model</th>
+                  <th scope="col">Runs in</th>
+                  <th scope="col" class="num">Download</th>
+                  <th scope="col">Run by this project?</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Qwen3 4B (browser)</td>
+                  <td>a browser tab</td>
+                  <td class="num">2.8 GB</td>
+                  <td>Yes</td>
+                </tr>
+                <tr>
+                  <td>Qwen3 4B</td>
+                  <td>the app</td>
+                  <td class="num">2.5 GB</td>
+                  <td>Yes</td>
+                </tr>
+                <tr>
+                  <td>Qwen3 8B</td>
+                  <td>the app</td>
+                  <td class="num">5.0 GB</td>
+                  <td>Writing only</td>
+                </tr>
+                <tr class="vacant">
+                  <td>Qwen3 14B</td>
+                  <td>the app</td>
+                  <td class="num">9.0 GB</td>
+                  <td>Not yet</td>
+                </tr>
+                <tr class="vacant">
+                  <td>Qwen3 32B</td>
+                  <td>the app</td>
+                  <td class="num">19.8 GB</td>
+                  <td>Not yet</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="nb">
+            What a swarm can run is set by the computers lent to it. The largest open models need more memory than
+            almost any single machine has.
+          </p>
+        </section>
+
+        <section class="section" id="tested">
+          <h2>What has been tested, and what has not.</h2>
+          <p>Every real run so far was on one Apple M4 Mac with 16 GB of memory.</p>
+          <div class="two">
+            <div class="done">
+              <h3>Tested</h3>
+              <ul>
+                <li>30 automated tests of the coordinator: cheats, colluding pairs, a lazy checker, a restart.</li>
+                <li>Three browser tabs on a small model finished an eight-passage job in 4 seconds, with no disputes.</li>
+                <li>
+                  Three copies of the app on Qwen3 4B finished a 16-passage job in 25 seconds, with accurate
+                  summaries.
+                </li>
+                <li>A cheating tab was banned.</li>
+                <li>
+                  Two colluding tabs were believed, then caught by the operator's checker: banned, credits taken back,
+                  results replaced.
+                </li>
+                <li>
+                  The same scores were re-measured on Linux, Windows and macOS machines. All agreed within the limits.
+                </li>
+              </ul>
+            </div>
+            <div class="open">
+              <h3>Not yet tested</h3>
+              <ul>
+                <li>Two real computers writing and checking the 4B model together.</li>
+                <li>Any NVIDIA or AMD graphics card, or any Intel processor.</li>
+                <li>A swarm spread across different machines, other browsers, or the public internet.</li>
+                <li>Taking real payments.</li>
+              </ul>
+            </div>
+          </div>
+          <p class="nb">
+            Unlisted does not mean private. The computers that do the work see the texts they are given.
+          </p>
+          <p class="fine">
+            The small model's summaries contained mistakes that the 4B model did not make. The full account is in the
+            <a href="https://github.com/patrickballard/gpu-swarm#what-has-been-tested">project's README</a>.
+          </p>
+        </section>
+
+        <section class="section" id="measure">
+          <h2>Does your machine agree?</h2>
+          <p>
+            Seven machines have been measured. Not one of them has an NVIDIA card. If yours is not in this catalogue,
+            one command measures it, and the result makes the limits safer for everyone.
+          </p>
+          <pre><code>cd native &amp;&amp; npm install &amp;&amp; node crosscheck.mjs</code></pre>
+          <p class="nb">It downloads the 4B model, which is 2.5 GB, and needs no swarm to be running.</p>
+          <div class="table-wrap fit" tabindex="0" role="region" aria-label="Machines measured so far">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Machine</th>
+                  <th scope="col" class="num">Worst honest word</th>
+                  <th scope="col" class="num">Same runner-up</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Apple M4 GPU (the reference)</td>
+                  <td class="num">0</td>
+                  <td class="num">100%</td>
+                </tr>
+                <tr>
+                  <td>Apple M4, processor only</td>
+                  <td class="num">0.90</td>
+                  <td class="num">96.9%</td>
+                </tr>
+                <tr>
+                  <td>macOS, Apple M1 GPU (virtual)</td>
+                  <td class="num">0.42</td>
+                  <td class="num">95.1%</td>
+                </tr>
+                <tr>
+                  <td>macOS, Apple M2 Pro GPU (virtual)</td>
+                  <td class="num">1.46</td>
+                  <td class="num">94.7%</td>
+                </tr>
+                <tr>
+                  <td>Windows, AMD EPYC 7763</td>
+                  <td class="num">0.75</td>
+                  <td class="num">95.1%</td>
+                </tr>
+                <tr>
+                  <td>Linux, ARM</td>
+                  <td class="num">1.32</td>
+                  <td class="num">94.7%</td>
+                </tr>
+                <tr>
+                  <td>Linux, AMD EPYC 9V45</td>
+                  <td class="num">1.75</td>
+                  <td class="num">94.7%</td>
+                </tr>
+                <tr class="vacant">
+                  <td>An NVIDIA graphics card</td>
+                  <td colspan="2">Nobody yet</td>
+                </tr>
+                <tr class="vacant">
+                  <td>An AMD graphics card</td>
+                  <td colspan="2">Nobody yet</td>
+                </tr>
+                <tr class="vacant">
+                  <td>An Intel processor</td>
+                  <td colspan="2">Nobody yet</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            The command ends with a line that starts <code>RESULT</code>.
+            <a href="https://github.com/patrickballard/gpu-swarm/issues/new">Open an issue</a> with that line and your
+            machine joins the catalogue.
+          </p>
+        </section>
+
+        <section class="section" id="run">
+          <h2>Run your own swarm.</h2>
+          <p>It needs Node 20 or newer and a browser with WebGPU. There is nothing to install.</p>
+          <pre><code>node coordinator.mjs</code></pre>
+          <p>
+            Then lend from two tabs, queue a job, and watch it on the board. The code is free to use under the MIT
+            licence.
+          </p>
+          <p class="nb">
+            Selling credits, a fee on every job and unlisted jobs are built. Taking payments is not: that needs your
+            own payment account.
+          </p>
+          <p>
+            <a href="https://github.com/patrickballard/gpu-swarm">The source, and everything else, is on GitHub.</a>
+          </p>
+        </section>
+      </div>
     </main>
-    <script type="module" src="/app.js"></script>
+
+    <footer class="foot">
+      <p>On Loan is the working name of the open-source project gpu-swarm. A prototype, under the MIT licence.</p>
+      <p>
+        <a href="https://github.com/patrickballard/gpu-swarm">Source</a> ·
+        <a href="https://github.com/patrickballard/gpu-swarm#limits-you-should-know-about">Known limits</a> ·
+        <a href="fonts/README.md">Typefaces</a>
+      </p>
+    </footer>
+
+    <script type="module" src="site.js"></script>
+    <script type="module">
+      // One line of live figures, only if a swarm answers. Opened as a plain
+      // file, or hosted with no coordinator, the line simply stays empty.
+      try {
+        const response = await fetch('api/state');
+        if (response.ok) {
+          const online = (await response.json()).totals.nodesOnline;
+          document.getElementById('live').textContent =
+            `Now on loan here: ${online} ${online === 1 ? 'computer' : 'computers'}.`;
+        }
+      } catch {
+        // No swarm here.
+      }
+    </script>
   </body>
 </html>

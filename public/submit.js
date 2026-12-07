@@ -117,8 +117,14 @@ async function loadMine() {
 }
 
 async function load() {
-  state.config = await fetch('/api/config').then((r) => r.json());
-  state.account = await currentAccount().catch(() => null);
+  const config = await fetch('/api/config').then((r) => r.json()).catch(() => null);
+  if (!config && !state.config) {
+    // Nothing to price a job with: say so instead of leaving a blank form.
+    $('problem').textContent = 'Cannot reach this swarm. Check that it is running, then reload this page.';
+    return;
+  }
+  state.config = config ?? state.config;
+  state.account = (await currentAccount().catch(() => null)) ?? state.account;
   fillModels();
   refresh();
   loadMine();
@@ -157,7 +163,7 @@ $('form').addEventListener('submit', async (event) => {
   }).catch(() => null);
   const body = await response?.json().catch(() => ({}));
   if (!response?.ok) {
-    $('note').textContent = `The job was not queued: ${body?.error ?? 'the coordinator did not answer'}.`;
+    $('note').textContent = `The job was not queued: ${body?.error ?? 'this swarm did not answer'}.`;
     await load();
     return;
   }
