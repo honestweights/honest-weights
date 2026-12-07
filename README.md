@@ -14,17 +14,19 @@ This is a working prototype. It runs two kinds of batch job:
 - **You get AI back.** Idle GPU time earns credits. Credits buy language-model work on your own texts.
 - **The output is open by default.** Unless someone pays to keep a job unlisted, its texts and results are a public download.
 
-## How this can make money
+## Public swarms and private pools
 
-The code is MIT licensed. The income is in running a swarm:
+A **public swarm** has no paid features. Credits cannot be bought or cashed out, there is no fee, and every job is public, because the machines doing the work belong to strangers who can read it. There is no token and no coin.
 
-| Lever | How it works here |
+A **private pool** (`--private-pool`) is for machines you control, such as a lab's or a studio's. Only there does it make sense to keep a job unlisted, so that is where the paid levers live:
+
+| Lever | How it works |
 | --- | --- |
-| **Sell credits** | People who would rather pay than donate buy credits. `node grant.mjs <account id> <credits>` adds them; a payment provider's webhook would make the same call. |
-| **Operator fee** | Every paid job costs 10% more than the nodes are paid for it (`--fee`). The difference is yours. |
-| **Unlisted jobs** | Free-tier jobs are public. Keeping a job off the public board is only possible with purchased credits. |
+| **Grant credits** | `node grant.mjs <account id> <credits>` adds credits to an account, for a team that allocates or sells usage. |
+| **Operator fee** | A job can cost more than the nodes are paid for it (`--fee`, 10% by default). |
+| **Unlisted jobs** | A job kept off the board and readable only by its owner, paid for with granted credits. |
 
-The dashboard shows credits sold and fees kept. Taking actual payments is not built: that needs your own payment account.
+Taking actual payments is not built.
 
 ## Try it
 

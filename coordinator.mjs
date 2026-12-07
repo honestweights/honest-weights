@@ -40,7 +40,12 @@ export function createCoordinator(options = {}) {
     catalogue: null,
     llmModel: null,
     llmDtype: 'q4f16',
-    fee: 0.1, // the operator's cut, added on top of what a job pays the nodes
+    // A public swarm has no paid features: credits cannot be bought, there is
+    // no fee, and every job is public, because the machines doing the work
+    // belong to strangers who can read it. A private pool, where the operator
+    // controls who joins, may charge a fee, grant credits and keep jobs unlisted.
+    privatePool: false,
+    fee: 0.1, // private pools only: the operator's cut on top of what a job pays the nodes
     // Where the source of this running version can be had. The licence asks
     // anyone running a modified coordinator for others to point this at theirs.
     sourceUrl: 'https://github.com/patrickballard/gpu-swarm',
@@ -87,12 +92,15 @@ export function createCoordinator(options = {}) {
   // What a job pays the nodes that do it: per text, one credit to each node
   // that embeds it, or for a language job the writer's credit plus each
   // checker's. The operator's fee goes on top.
+  const feeBasisPoints = cfg.privatePool ? Math.round(cfg.fee * 10_000) : 0;
   function priceOf(kind, texts, model = null) {
     const { replication } = swarm.opts;
     const perText = kind === 'generate' ? model.credits.write + replication * model.credits.check : replication;
     const toNodes = texts * perText;
-    const cost = Math.ceil(toNodes * (1 + cfg.fee));
-    return { cost, fee: cost - toNodes };
+    // Whole-number arithmetic. In floating point 7400 * 1.1 is
+    // 8140.000000000001, which used to round a credit too high.
+    const fee = Math.ceil((toNodes * feeBasisPoints) / 10_000);
+    return { cost: toNodes + fee, fee };
   }
 
   // Bring back what an earlier run saved: finished jobs as they were, and
@@ -328,7 +336,8 @@ export function createCoordinator(options = {}) {
         models: describeModels(),
         // The model a job gets if it asks for the best one right now.
         best: catalogue.best(capable, swarm.opts.replication).id,
-        fee: cfg.fee,
+        privatePool: cfg.privatePool,
+        fee: feeBasisPoints / 10_000,
         creditsPerText: priceOf('embed', 1).cost,
         // Exact price for 100 texts, so pages can show a rate without rounding surprises.
         price: { embed: priceOf('embed', 100).cost / 100 },
@@ -377,6 +386,7 @@ export function createCoordinator(options = {}) {
     // Hand credits to an account. Operator only. This is where selling credits
     // plugs in: a payment provider's webhook would make this same call.
     if (method === 'POST' && pathname === '/api/accounts/grant') {
+      if (!cfg.privatePool) throw new SwarmError(403, 'credits cannot be bought or granted on a public swarm; only a private pool can do that');
       requireOperator(req);
       const body = await readJson(req);
       const account = ledger.grant(String(body.account ?? ''), Number(body.credits), body.note);
@@ -481,6 +491,9 @@ export function createCoordinator(options = {}) {
         });
       }
       // Unlisted jobs are the paid tier: only purchased credits buy them.
+      if (body.unlisted === true && !cfg.privatePool) {
+        throw new SwarmError(400, 'unlisted jobs only exist in a private pool: on a public swarm the machines that run a job can read it');
+      }
       const unlisted = Boolean(account) && body.unlisted === true;
       if (account) {
         if (!unlisted && body.public !== true) {
@@ -602,7 +615,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   --catalogue <file>  JSON list of language models to offer instead of the built-in one (see lib/catalogue.mjs)
   --llm-model <id>    offer only this Hugging Face model, to browser nodes
   --llm-dtype <type>  its precision for every node (default q4f16)
-  --fee <fraction>    the operator's cut on top of what a job pays the nodes (default 0.1)
+  --private-pool      run as a private pool, for machines you control: allows a fee,
+                      granting credits and unlisted jobs. A public swarm has none of these
+  --fee <fraction>    private pools only: the operator's cut on top of what a job pays the nodes (default 0.1)
   --source-url <url>  where this version's source can be had, served at /source
                       (set it if you run a modified version: the licence requires it)
   --margin-tolerance <x>  how far below the model's top choice a written token may score (default 0.5)
@@ -623,6 +638,7 @@ The operator queues free jobs from this machine, or with SWARM_API_KEY if set.`)
   if (typeof flags.model === 'string') options.model = flags.model;
   if (typeof flags.dtype === 'string') options.dtype = flags.dtype;
   if (flags['strict-pairing']) options.strictPairing = true;
+  if (flags['private-pool']) options.privatePool = true;
   if (typeof flags['source-url'] === 'string') options.sourceUrl = flags['source-url'];
   if (typeof flags['llm-model'] === 'string') options.llmModel = flags['llm-model'];
   if (typeof flags.catalogue === 'string') options.catalogue = JSON.parse(readFileSync(path.resolve(flags.catalogue), 'utf8'));
@@ -651,7 +667,11 @@ The operator queues free jobs from this machine, or with SWARM_API_KEY if set.`)
     console.log(`gpu-swarm coordinator on http://${host === '0.0.0.0' ? 'localhost' : host}:${port}`);
     console.log(`  embedding model ${config.model} (${config.dtype})`);
     console.log(`  language models ${coordinator.catalogue.bySize.map((model) => model.id).join(', ')}`);
-    console.log(`  operator fee    ${Math.round(config.fee * 100)}% on paid jobs`);
+    console.log(
+      config.privatePool
+        ? `  private pool: ${Math.round(config.fee * 100)}% fee on paid jobs, credits can be granted, jobs may be unlisted`
+        : '  public swarm: no fee, credits cannot be bought, every job is public',
+    );
     console.log(`  donate page  /            dashboard  /dashboard`);
     console.log(`  free operator jobs: ${config.apiKey ? 'with SWARM_API_KEY' : 'from this machine only'}`);
     console.log(`  saving to ${config.dataDir ?? 'nowhere (memory only)'}`);
