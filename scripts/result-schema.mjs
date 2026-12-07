@@ -70,3 +70,15 @@ export function rowFromBrowserResult(result, label, { id, source }) {
     source,
   };
 }
+
+// Before a browser result joins the record, a person re-scores its proof on
+// public/verify.html and says so with --proof-checked. Results made before
+// proofs existed, and command-line results (which have none yet), need
+// --no-proof with a reason instead. Returns a problem, or null to go ahead.
+export function proofProblem(result, { proofChecked = false, noProof = null } = {}) {
+  if (noProof) return null;
+  if (result?.runtime !== 'browser') return null;
+  if (!result.proof) return 'this browser result has no proof (it was made before proofs existed, or edited); add --no-proof "reason" only if you are sure it is genuine';
+  if (!proofChecked) return 'check the proof first: paste the result into public/verify.html, and if it holds, run this again with --proof-checked';
+  return null;
+}

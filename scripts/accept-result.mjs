@@ -2,7 +2,11 @@
 // Adds a submitted measurement to the ledger. A person runs this after reading
 // the issue, so nothing a stranger types reaches the public page unreviewed.
 //
-//   node scripts/accept-result.mjs <issue number> [--label "Hardware name"]
+//   node scripts/accept-result.mjs <issue number> [--label "Hardware name"] --proof-checked
+//
+// A browser result's proof must be re-scored on public/verify.html first;
+// --proof-checked says that was done and it held. --no-proof "reason" is for
+// results made before proofs existed, and for command-line results.
 //
 // It reads the issue with the GitHub command-line tool, checks the result
 // against the schema, writes results/issue-<number>.json and rebuilds
@@ -14,7 +18,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { problemsWith, rowFromBrowserResult } from './result-schema.mjs';
+import { problemsWith, proofProblem, rowFromBrowserResult } from './result-schema.mjs';
 import { writeRecord } from './build-ledger.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -63,11 +67,18 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const args = process.argv.slice(2);
   const number = Number(args.find((arg) => /^\d+$/.test(arg)));
   const labelOverride = args.includes('--label') ? args[args.indexOf('--label') + 1] : undefined;
+  const proofChecked = args.includes('--proof-checked');
+  const noProof = args.includes('--no-proof') ? args[args.indexOf('--no-proof') + 1] : null;
   if (!number) {
     console.error('Usage: node scripts/accept-result.mjs <issue number> [--label "Hardware name"]');
     process.exit(1);
   }
   const body = execFileSync('gh', ['issue', 'view', String(number), '--repo', REPOSITORY, '--json', 'body', '--jq', '.body'], { encoding: 'utf8' });
+  const blocked = proofProblem(readIssueBody(body).result, { proofChecked, noProof });
+  if (blocked) {
+    console.error(`Not accepted yet: ${blocked}.`);
+    process.exit(1);
+  }
   const row = rowFromIssue(number, body, labelOverride);
   const problems = problemsWith(row);
   if (problems.length) {

@@ -290,6 +290,14 @@ Not yet tested:
 
 ## Notes for maintainers
 
+- **Reviewing a submitted result:**
+  1. Open the issue and look at the screenshot.
+  2. Check that the chip name and timings fit that hardware.
+  3. Paste the result JSON (or the result link) into `verify.html` on the site. It re-scores the proof on your machine. If it says the proof holds, the model really ran.
+  4. Then run `node scripts/accept-result.mjs <issue> --label "Chip name" --proof-checked`.
+
+  For someone without a GitHub account who sent a link, use `node scripts/add-from-link.mjs "<link>" --os Windows --label "Chip name" --proof-checked`. Results made before proofs existed (7 December 2026), and command-line results, need `--no-proof "reason"` instead. The proof shows the model ran. It cannot show which hardware it ran on, which is what the screenshot and the timings are for.
+
 - **After adding or changing a file in `results/`**, run `node scripts/build-ledger.mjs`. It rewrites `public/ledger.json`, the record inside `public/index.html`, each test's CSV in `public/records/`, the figures under "The record so far" in the README, and `brand/social-card.svg`. The tests fail if any of them is out of date, and say which.
 - **The picture people share, `brand/social-card.png`, is not made automatically**, because drawing it needs a browser and the project has no dependencies. When the script says the card changed, make the picture again from the repository's root. With Chrome installed:
 

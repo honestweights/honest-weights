@@ -10,7 +10,7 @@ body:
 
         The measuring page fills this form in for you. If you used the native command (`node native/crosscheck.mjs`), paste the `RESULT` line it printed.
 
-        A person reviews each row before it appears in the ledger, and we aim to do that within 48 hours. Nothing here is personal: it is the name you give your hardware and a set of numbers.
+        A person reviews each row before it appears in the ledger, and we aim to do that within 48 hours. Results from the measuring page carry a proof that the model really ran, which the reviewer re-checks. Nothing here is personal: it is the name you give your hardware and a set of numbers.
   - type: input
     id: hardware
     attributes:
@@ -25,6 +25,13 @@ body:
       label: Result
       description: The result exactly as the page or the command produced it. Please do not edit the numbers.
       render: json
+    validations:
+      required: true
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot
+      description: Drag a screenshot of the result screen here (or of the command's output). It helps the reviewer see the result came from the hardware named above.
     validations:
       required: true
   - type: input
