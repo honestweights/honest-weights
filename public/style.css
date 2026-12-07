@@ -145,6 +145,11 @@ body {
   border-radius: 2px;
 }
 
+/* A heading or region the page moves focus to is a place to read from, not a control: no ring. */
+[tabindex='-1']:focus {
+  outline: none;
+}
+
 h1,
 h2 {
   font-family: var(--serif);
