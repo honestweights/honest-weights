@@ -21,7 +21,6 @@
   }
  ],
  "wanted": [
-  "An NVIDIA graphics card",
   "An AMD graphics card",
   "An Intel graphics chip",
   "An Intel processor",
@@ -266,6 +265,26 @@
     "type": "ci",
     "url": "https://github.com/patrickballard/gpu-swarm/actions/runs/47712950781"
    }
+  },
+  {
+   "id": "maintainer-colab-t4",
+   "test": "qwen3-4b-q4-native-1",
+   "label": "NVIDIA Tesla T4 (Google Colab)",
+   "kind": "gpu",
+   "runtime": "native",
+   "os": "Linux",
+   "worstMargin": 0.2403,
+   "largestScoreGap": 0.6242,
+   "sameRival": 0.9733,
+   "identicalDrafts": 7,
+   "drafts": 8,
+   "tamperedMargin": 40.3,
+   "withinLimits": true,
+   "measuredAt": "2026-12-07",
+   "source": {
+    "type": "maintainer"
+   },
+   "firstOf": "An NVIDIA graphics card"
   }
  ]
 }

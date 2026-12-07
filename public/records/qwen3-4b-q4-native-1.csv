@@ -9,3 +9,4 @@ github-macos-m1,qwen3-4b-q4-native-1,Apple M1 (virtual),gpu,native,macOS,,0.4236
 github-macos-m2-pro,qwen3-4b-q4-native-1,Apple M2 Pro (virtual),gpu,native,macOS,,1.4622,1.5365,0.9467,6,8,40.51,true,2026-12-06,https://github.com/patrickballard/gpu-swarm/actions/runs/47714945258
 github-windows-epyc-7763,qwen3-4b-q4-native-1,AMD EPYC 7763,cpu,native,Windows,,0.7457,0.9418,0.9511,4,8,40.47,true,2026-12-06,https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841
 github-windows-epyc-9v74,qwen3-4b-q4-native-1,AMD EPYC 9V74,cpu,native,Windows,,0.4542,0.8221,,4,8,40.65,true,2026-12-06,https://github.com/patrickballard/gpu-swarm/actions/runs/47712950781
+maintainer-colab-t4,qwen3-4b-q4-native-1,NVIDIA Tesla T4 (Google Colab),gpu,native,Linux,,0.2403,0.6242,0.9733,7,8,40.3,true,2026-12-07,maintainer
