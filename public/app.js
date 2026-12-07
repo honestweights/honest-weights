@@ -1,7 +1,10 @@
 // The donate page: loads the model in a web worker, joins the swarm, then
-// loops: ask for a task, embed it, send the result back.
+// loops: take a task, do it, send the result back. Tasks arrive over a
+// WebSocket when the coordinator offers one, and by long-polling otherwise.
 
 import { currentAccount, ensureAccount, fetchAccount, renameAccount, saveKey } from './account.js';
+import { api, socketUrl } from './api.js';
+import { BANNED, UNKNOWN_NODE, openNodeSocket } from './node-socket.js';
 
 const params = new URLSearchParams(location.search);
 const collude = params.has('collude'); // demo only: return the same wrong vectors as every other colluding tab
@@ -12,7 +15,7 @@ const trusted = params.has('trusted'); // the operator's node, whose answers are
 const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const state = { running: false, texts: 0, tasks: 0, recent: [], abort: null, engine: null, node: null, account: null, kinds: ['embed'] };
+const state = { running: false, texts: 0, tasks: 0, recent: [], abort: null, socket: null, engine: null, node: null, account: null, config: null, kinds: ['embed'] };
 
 function setStatus(text, mode = '') {
   $('status').textContent = text;
@@ -109,6 +112,7 @@ async function loadLanguageModel(config) {
   try {
     await state.engine.loadLlm(config.llm);
     state.kinds.push(config.llm.id); // from now on this node says it holds that model
+    state.socket?.setKinds(state.kinds);
     $('llm-status').textContent = `Language model ready (${config.llm.model}). This tab now takes writing and checking work too.`;
   } catch (error) {
     $('llm-status').textContent = `The language model could not be loaded here: ${error.message}`;
@@ -118,19 +122,25 @@ async function loadLanguageModel(config) {
   }
 }
 
-// Does one task and returns the request body to send back.
+// Does one task and returns the result: vectors for embeddings, or an object
+// for language work.
 async function compute(task) {
   if (task.kind === 'generate') {
     setStatus(`Writing ${task.texts.length} outputs with the language model.`, 'live');
-    return { body: JSON.stringify(await state.engine.write(task)), type: 'application/json' };
+    return state.engine.write(task);
   }
   if (task.kind === 'score') {
     setStatus(`Checking ${task.texts.length} outputs another computer wrote.`, 'live');
-    return { body: JSON.stringify(await state.engine.score(task)), type: 'application/json' };
+    return state.engine.score(task);
   }
   setStatus(`Embedding ${task.texts.length} texts.`, 'live');
-  const data = collude ? sameWrongVectors(task.texts) : cheat ? randomVectors(task.texts.length) : await state.engine.embed(task.texts);
-  return { body: data, type: 'application/octet-stream' };
+  return collude ? sameWrongVectors(task.texts) : cheat ? randomVectors(task.texts.length) : state.engine.embed(task.texts);
+}
+
+function counted(task) {
+  state.texts += task.texts.length;
+  state.tasks += 1;
+  state.recent.push([performance.now(), task.texts.length]);
 }
 
 function randomVectors(count, dim = 384) {
@@ -157,7 +167,7 @@ async function join(info) {
   const device = info.device === 'webgpu' ? `WebGPU ${info.adapter}`.trim() : info.device === 'wasm' ? 'CPU (WASM)' : 'none';
   const operatorKey = $('operator-key').value;
   const register = () =>
-    fetch('api/nodes', {
+    fetch(api('api/nodes'), {
       method: 'POST',
       headers: trusted && operatorKey ? { authorization: `Bearer ${operatorKey}` } : {},
       body: JSON.stringify({
@@ -180,7 +190,7 @@ async function join(info) {
   }
   if (!response.ok) throw new Error(`could not join the swarm (HTTP ${response.status})`);
   const joined = await response.json();
-  return { headers: { authorization: `Bearer ${joined.token}`, 'x-node-id': joined.nodeId } };
+  return { nodeId: joined.nodeId, token: joined.token, headers: { authorization: `Bearer ${joined.token}`, 'x-node-id': joined.nodeId } };
 }
 
 function removed() {
@@ -189,14 +199,74 @@ function removed() {
   setStatus('This computer was removed from the swarm after repeated results that did not match the others.', 'bad');
 }
 
+// Use the coordinator's WebSocket if it has one; fall back to polling if it
+// cannot be reached at all.
 async function workLoop() {
+  if (state.config?.socket && typeof WebSocket === 'function' && (await socketLoop()) !== 'unavailable') return;
+  return pollLoop();
+}
+
+// Returns 'unavailable' if no socket ever opened, otherwise once paused or banned.
+async function socketLoop() {
+  let backoff = 1000;
+  let opened = false;
+  while (state.running) {
+    let session;
+    try {
+      session = await openNodeSocket(socketUrl(state.config.socket), { nodeId: state.node.nodeId, token: state.node.token, kinds: state.kinds });
+    } catch (error) {
+      if (!state.running) return 'paused';
+      if (error.code === BANNED) return removed();
+      if (!opened && error.code !== UNKNOWN_NODE) return 'unavailable';
+      if (error.code !== UNKNOWN_NODE) {
+        setStatus(`Lost contact with this swarm. Retrying in ${backoff / 1000} s.`, 'bad');
+        await sleep(backoff);
+        backoff = Math.min(backoff * 2, 30_000);
+      }
+      // The coordinator restarted and forgot us: join again.
+      state.node = await join(state.engineInfo).catch(() => state.node);
+      continue;
+    }
+    opened = true;
+    backoff = 1000;
+    state.socket = session;
+    setStatus('Connected. Waiting for work.', 'live');
+    for (;;) {
+      // Only say "waiting" if the coordinator really has nothing for us.
+      const idle = setTimeout(() => state.running && setStatus('Connected. Waiting for work.', 'live'), 1500);
+      const task = await session.next();
+      clearTimeout(idle);
+      if (!task) break;
+      const started = performance.now();
+      try {
+        const result = await compute(task);
+        session.send(task, result, Math.round(performance.now() - started));
+        counted(task);
+      } catch (error) {
+        setStatus(`A task failed here: ${error.message}`, 'bad');
+      }
+    }
+    state.socket = null;
+    const { code } = await session.closed;
+    if (code === BANNED) return removed();
+    if (!state.running) return 'paused';
+    if (code === UNKNOWN_NODE) state.node = await join(state.engineInfo).catch(() => state.node);
+    else {
+      setStatus(`Lost contact with this swarm. Retrying in ${backoff / 1000} s.`, 'bad');
+      await sleep(backoff);
+    }
+  }
+  return 'paused';
+}
+
+async function pollLoop() {
   let backoff = 1000;
   while (state.running) {
     // Only say "waiting" if the coordinator really has nothing for us.
     const idle = setTimeout(() => state.running && setStatus('Connected. Waiting for work.', 'live'), 1500);
     try {
       state.abort = new AbortController();
-      const poll = await fetch('api/nodes/poll', {
+      const poll = await fetch(api('api/nodes/poll'), {
         method: 'POST',
         headers: { ...state.node.headers, 'x-node-kinds': state.kinds.join(',') },
         signal: state.abort.signal,
@@ -212,17 +282,16 @@ async function workLoop() {
       if (!poll.ok) throw new Error(`coordinator answered HTTP ${poll.status}`);
       const task = await poll.json();
       const started = performance.now();
-      const { body, type } = await compute(task);
+      const result = await compute(task);
       const ms = Math.round(performance.now() - started);
-      const sent = await fetch(`api/tasks/${task.taskId}/result`, {
+      const vectors = result instanceof Float32Array;
+      const sent = await fetch(api(`api/tasks/${task.taskId}/result`), {
         method: 'POST',
-        headers: { ...state.node.headers, 'content-type': type, 'x-compute-ms': String(ms) },
-        body,
+        headers: { ...state.node.headers, 'content-type': vectors ? 'application/octet-stream' : 'application/json', 'x-compute-ms': String(ms) },
+        body: vectors ? result : JSON.stringify(result),
       });
       if (sent.status === 403) return removed();
-      state.texts += task.texts.length;
-      state.tasks += 1;
-      state.recent.push([performance.now(), task.texts.length]);
+      counted(task);
       backoff = 1000;
     } catch (error) {
       clearTimeout(idle);
@@ -237,7 +306,8 @@ async function workLoop() {
 async function start() {
   $('toggle').disabled = true;
   try {
-    const config = await fetch('api/config').then((r) => r.json());
+    const config = await fetch(api('api/config')).then((r) => r.json());
+    state.config = config;
     $('model').textContent = config.model;
     if (!state.engine) {
       setStatus(cheat ? 'Joining.' : 'Loading the model. The first time takes a minute.', 'live');
@@ -270,6 +340,7 @@ async function start() {
 function pause() {
   state.running = false;
   state.abort?.abort();
+  state.socket?.close();
   $('toggle').textContent = 'Resume lending';
   $('toggle').classList.remove('quiet');
   setStatus('Paused.');
@@ -320,7 +391,7 @@ $('use-key').addEventListener('click', async () => {
 $('toggle').addEventListener('click', () => (state.running ? pause() : start()));
 if (params.has('llm')) $('llm').checked = params.get('llm') !== '0';
 $('llm').addEventListener('change', async () => {
-  if (state.running) loadLanguageModel(await fetch('api/config').then((r) => r.json()));
+  if (state.running) loadLanguageModel(await fetch(api('api/config')).then((r) => r.json()));
 });
 $('cheat-banner').hidden = !cheat;
 if (collude) {
@@ -328,12 +399,12 @@ if (collude) {
     'Collusion demo: this tab sends the same wrong vectors as every other colluding tab, so two of them agree with each other.';
 }
 $('trusted-banner').hidden = !trusted || cheat;
-fetch('api/config')
+fetch(api('api/config'))
   .then((r) => r.json())
   .then((config) => ($('model').textContent = config.model))
   .catch(() => {});
 currentAccount().then(showAccount).catch(() => {});
-fetch('api/config')
+fetch(api('api/config'))
   .then((r) => r.json())
   .then((config) => {
     $('price').textContent = config.price.embed;

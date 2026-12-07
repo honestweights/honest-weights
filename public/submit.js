@@ -1,6 +1,7 @@
 // The page where credits are spent: queue a language-model or embedding job.
 
 import { currentAccount } from './account.js';
+import { api } from './api.js';
 
 const $ = (id) => document.getElementById(id);
 const state = { account: null, config: null };
@@ -66,7 +67,7 @@ function resultsCell(job) {
   button.textContent = 'Download';
   // A job kept off the public board can only be fetched with the account key, so this cannot be a plain link.
   button.addEventListener('click', async () => {
-    const response = await fetch(`api/jobs/${encodeURIComponent(job.id)}/download`, { headers: { 'x-account-key': state.account.key } });
+    const response = await fetch(api(`api/jobs/${encodeURIComponent(job.id)}/download`), { headers: { 'x-account-key': state.account.key } });
     if (!response.ok) return;
     const link = Object.assign(document.createElement('a'), {
       href: URL.createObjectURL(await response.blob()),
@@ -88,7 +89,7 @@ function cell(text, className) {
 
 async function loadMine() {
   if (!state.account) return;
-  const response = await fetch('api/accounts/me/jobs', { headers: { 'x-account-key': state.account.key } }).catch(() => null);
+  const response = await fetch(api('api/accounts/me/jobs'), { headers: { 'x-account-key': state.account.key } }).catch(() => null);
   if (!response?.ok) return;
   const jobs = await response.json();
   $('mine').replaceChildren(
@@ -111,7 +112,7 @@ async function loadMine() {
 }
 
 async function load() {
-  const config = await fetch('api/config').then((r) => r.json()).catch(() => null);
+  const config = await fetch(api('api/config')).then((r) => r.json()).catch(() => null);
   if (!config && !state.config) {
     // Nothing to price a job with: say so instead of leaving a blank form.
     $('problem').textContent = 'Cannot reach this swarm. Check that it is running, then reload this page.';
@@ -139,7 +140,7 @@ $('file').addEventListener('change', async () => {
 $('form').addEventListener('submit', async (event) => {
   event.preventDefault();
   $('send').disabled = true;
-  const response = await fetch('api/jobs', {
+  const response = await fetch(api('api/jobs'), {
     method: 'POST',
     headers: { 'x-account-key': state.account.key },
     body: JSON.stringify({
@@ -170,7 +171,7 @@ load();
 // Credits keep arriving while a donate tab is open, and jobs finish: stay current.
 setInterval(async () => {
   state.account = (await currentAccount().catch(() => null)) ?? state.account;
-  state.config = (await fetch('api/config').then((r) => r.json()).catch(() => null)) ?? state.config;
+  state.config = (await fetch(api('api/config')).then((r) => r.json()).catch(() => null)) ?? state.config;
   fillModels(); // node counts and the best model change as nodes come and go
   refresh();
   loadMine();

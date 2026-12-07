@@ -1,0 +1,25 @@
+# The swarm's coordinator on Cloudflare Workers (free plan). See worker/README.md.
+name = "honest-weights"
+main = "index.mjs"
+compatibility_date = "2026-11-25"
+# lib/swarm.mjs and lib/ledger.mjs use node:crypto and Buffer.
+compatibility_flags = ["nodejs_compat"]
+
+[[durable_objects.bindings]]
+name = "SWARM"
+class_name = "SwarmObject"
+
+# One Durable Object, with its own SQLite database (the free plan's kind).
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SwarmObject"]
+
+[vars]
+# Pages on these origins may call the API from the browser. Comma-separated.
+ALLOWED_ORIGINS = "https://honestweights.github.io"
+# "true" stops two nodes from one address or account checking each other.
+STRICT_PAIRING = "false"
+
+# The operator's key for free jobs and trusted nodes is a secret, not a var:
+#   npx wrangler@4.165.0 secret put SWARM_API_KEY
+# Locally, put SWARM_API_KEY=... in worker/.dev.vars (not committed).

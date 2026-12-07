@@ -1,6 +1,8 @@
 // Polls the coordinator once a second and redraws. Node labels come from
 // untrusted browsers, so everything is written with textContent.
 
+import { api } from './api.js';
+
 const $ = (id) => document.getElementById(id);
 
 function cell(text, className) {
@@ -118,7 +120,7 @@ let lastRead = null;
 
 async function tick() {
   try {
-    draw(await fetch('api/state').then((r) => r.json()));
+    draw(await fetch(api('api/state')).then((r) => r.json()));
     lastRead = new Date();
     $('main').classList.remove('stale');
   } catch {
@@ -158,7 +160,7 @@ const DEMO_PASSAGES = [
 
 async function seed(button, job) {
   $(button).disabled = true;
-  const response = await fetch('api/jobs', { method: 'POST', body: JSON.stringify(job) }).catch(() => null);
+  const response = await fetch(api('api/jobs'), { method: 'POST', body: JSON.stringify(job) }).catch(() => null);
   $('demo-note').textContent = response?.ok
     ? ''
     : 'Free demo jobs can only be seeded from the machine running the coordinator. Anyone else queues jobs with credits.';

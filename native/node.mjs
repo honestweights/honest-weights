@@ -15,6 +15,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createEngine, loadRuntime } from './engine.mjs';
 import { useGpuOrRestartOnCpu } from './gpu-check.mjs';
 import { HOME, chooseModel, fetchModel, usableMemoryGb } from './models.mjs';
+import { BANNED, UNKNOWN_NODE, openNodeSocket } from '../public/node-socket.js';
 
 const args = process.argv.slice(2);
 const has = (name) => args.includes(`--${name}`);
@@ -35,6 +36,7 @@ if (has('help')) {
   --trusted            join as a trusted node. Only works on the coordinator's
                        machine, or with SWARM_API_KEY set to the operator key
   --list               show the swarm's models and which fit here, then exit
+  --poll               ask for work by long-polling, even if the swarm offers a WebSocket
 
 Model files and your account key are kept in ${HOME}.`);
   process.exit(0);
@@ -127,57 +129,133 @@ async function join() {
   }
   if (!response.ok) throw new Error(`could not join the swarm (HTTP ${response.status})`);
   const joined = await response.json();
-  return { authorization: `Bearer ${joined.token}`, 'x-node-id': joined.nodeId, 'x-node-kinds': model.id };
+  return {
+    nodeId: joined.nodeId,
+    token: joined.token,
+    headers: { authorization: `Bearer ${joined.token}`, 'x-node-id': joined.nodeId, 'x-node-kinds': model.id },
+  };
 }
 
-let headers = await join();
+let node = await join();
 say(`joined ${base}. Waiting for work. Press Ctrl+C to stop.`);
 
 let stopping = false;
 let busy = false; // in the middle of a task, as opposed to waiting for one
 let waiting = null; // lets Ctrl+C cut short the wait for work
+let session = null; // the WebSocket, while one is open
 process.on('SIGINT', () => {
   if (stopping) process.exit(1);
   stopping = true;
   if (busy) say('stopping after the current task');
-  else waiting?.abort();
+  else {
+    waiting?.abort();
+    session?.close();
+  }
 });
 
-let backoff = 1000;
 let done = 0;
+// Does one task and says how it went. Returns how long it took, in seconds.
+async function work(task, send) {
+  const started = Date.now();
+  busy = true;
+  try {
+    const result = task.kind === 'generate' ? await engine.write(task) : await engine.score(task);
+    await send(result, Date.now() - started);
+  } finally {
+    busy = false;
+  }
+  const seconds = (Date.now() - started) / 1000;
+  done += 1;
+  const balance = done % 5 === 1 ? await api('/api/accounts/me', { headers: { 'x-account-key': me.key } }).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null;
+  say(`${task.kind === 'generate' ? 'wrote' : 'checked'} ${task.texts.length} answers in ${seconds.toFixed(1)} s${balance ? ` · ${balance.balance} credits` : ''}`);
+  return seconds;
+}
+
+// Rest in proportion to the work just done, if asked to share the machine.
+const rest = (seconds) => (share < 1 ? sleep((seconds * 1000 * (1 - share)) / share) : null);
+
+// One WebSocket session: tasks arrive as they appear, with no polling.
+// Returns 'unavailable' if the socket cannot be opened at all, 'banned', or
+// 'closed' when it ends for any other reason.
+let socketWorked = false;
+async function socketSession() {
+  const url = new URL(config.socket, `${base}/`);
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+  try {
+    session = await openNodeSocket(url.href, { nodeId: node.nodeId, token: node.token, kinds: [model.id] });
+  } catch (error) {
+    if (error.code === BANNED) return 'banned';
+    if (error.code === UNKNOWN_NODE) {
+      node = await join(); // the coordinator restarted and forgot us
+      return 'closed';
+    }
+    return socketWorked ? 'closed' : 'unavailable';
+  }
+  socketWorked = true;
+  backoff = 1000;
+  if (stopping) session.close();
+  for (;;) {
+    const task = await session.next();
+    if (!task) break;
+    // Stop taking work on battery: hanging up hands the task straight back.
+    if (!has('keep-on-battery') && onBattery()) {
+      session.close();
+      break;
+    }
+    const seconds = await work(task, (result, ms) => session.send(task, result, ms));
+    if (stopping) session.close();
+    else await rest(seconds);
+  }
+  const { code } = await session.closed;
+  session = null;
+  if (code === BANNED) return 'banned';
+  if (code === UNKNOWN_NODE && !stopping) node = await join();
+  return 'closed';
+}
+
+let useSocket = Boolean(config.socket) && !has('poll');
+let backoff = 1000;
 while (!stopping) {
   await waitForPower();
   try {
+    if (useSocket) {
+      const outcome = await socketSession();
+      if (outcome === 'banned') {
+        say('this node was removed from the swarm after results that did not match other nodes');
+        break;
+      }
+      if (outcome === 'unavailable') {
+        say('the WebSocket could not be opened; asking for work by polling instead');
+        useSocket = false;
+      } else if (!stopping) {
+        say(`connection to the coordinator closed. Reconnecting in ${backoff / 1000} s.`);
+        await sleep(backoff);
+        backoff = Math.min(backoff * 2, 30_000);
+      }
+      continue;
+    }
     waiting = new AbortController();
-    const poll = await api('/api/nodes/poll', { method: 'POST', headers, signal: waiting.signal });
+    const poll = await api('/api/nodes/poll', { method: 'POST', headers: node.headers, signal: waiting.signal });
     if (poll.status === 403) {
       say('this node was removed from the swarm after results that did not match other nodes');
       break;
     }
     if (poll.status === 401) {
-      headers = await join(); // the coordinator restarted and forgot us
+      node = await join(); // the coordinator restarted and forgot us
       continue;
     }
     if (poll.status === 204) continue;
     if (!poll.ok) throw new Error(`coordinator answered HTTP ${poll.status}`);
     const task = await poll.json();
-    const started = Date.now();
-    busy = true;
-    const result = task.kind === 'generate' ? await engine.write(task) : await engine.score(task);
-    const seconds = (Date.now() - started) / 1000;
-    const sent = await api(`/api/tasks/${task.taskId}/result`, {
-      method: 'POST',
-      headers: { ...headers, 'content-type': 'application/json', 'x-compute-ms': String(Date.now() - started) },
-      body: JSON.stringify(result),
-    });
-    busy = false;
-    if (sent.status === 403) continue; // the next poll explains
-    done += 1;
-    const balance = done % 5 === 1 ? await api('/api/accounts/me', { headers: { 'x-account-key': me.key } }).then((r) => (r.ok ? r.json() : null)) : null;
-    say(`${task.kind === 'generate' ? 'wrote' : 'checked'} ${task.texts.length} answers in ${seconds.toFixed(1)} s${balance ? ` · ${balance.balance} credits` : ''}`);
+    const seconds = await work(task, (result, ms) =>
+      api(`/api/tasks/${task.taskId}/result`, {
+        method: 'POST',
+        headers: { ...node.headers, 'content-type': 'application/json', 'x-compute-ms': String(ms) },
+        body: JSON.stringify(result),
+      }),
+    );
     backoff = 1000;
-    // Rest in proportion to the work just done, if asked to share the machine.
-    if (share < 1) await sleep((seconds * 1000 * (1 - share)) / share);
+    await rest(seconds);
   } catch (error) {
     busy = false;
     if (stopping) break;
