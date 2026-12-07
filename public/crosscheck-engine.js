@@ -100,7 +100,9 @@ export function labelFor({ renderer = null, adapter = null, system = 'unknown sy
 export async function describeDevice() {
   let adapter = null;
   if (navigator.gpu) {
-    const gpu = await navigator.gpu.requestAdapter().catch(() => null);
+    // The same chip the measuring worker will ask for: the fast one, where a
+    // laptop has a power-saving chip as well.
+    const gpu = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }).catch(() => null);
     if (gpu) adapter = { vendor: gpu.info?.vendor ?? '', architecture: gpu.info?.architecture ?? '' };
   }
   const renderer = rendererName();
