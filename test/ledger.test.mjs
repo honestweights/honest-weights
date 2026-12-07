@@ -328,3 +328,18 @@ test('the vision page says where rung 1 stands from the record, never by hand', 
   assert.match(rungOneWords({ rows: [...four, gpu('Apple M2', 'issue')] }), /^Done\./);
 });
 
+test('every page links to where this is going, and the vision keeps its tone', () => {
+  const pages = readdirSync(path.join(root, 'public')).filter((name) => name.endsWith('.html'));
+  for (const file of pages) {
+    const page = read(`public/${file}`);
+    const footer = page.slice(page.indexOf('<footer'));
+    assert.ok(/<a href="vision\.html"[^>]*>Where this is going<\/a>/.test(footer), `public/${file}: no link to the vision page in its footer`);
+  }
+  // VISION.md: an ambitious goal with honest status. Never "we are building…", no waitlist, no countdown, no token.
+  for (const file of ['public/vision.html', 'README.md']) {
+    assert.ok(!/we('| a)re building|waitlist|wait list|countdown|sign up for early/i.test(read(file)), `${file} breaks the vision's tone rule`);
+  }
+  const vision = read('public/vision.html').replace(/<!--[\s\S]*?-->/g, '');
+  assert.ok(!/(?<!no )token/i.test(vision), 'the vision page mentions a token other than to say there is none');
+  assert.ok(vision.includes('The goal: every idle graphics card in the world'), 'the goal sentence is not on the vision page');
+});
