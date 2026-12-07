@@ -1,0 +1,20 @@
+{
+  "id": "github-windows-epyc-9v74",
+  "test": "qwen3-4b-q4-native-1",
+  "label": "AMD EPYC 9V74",
+  "kind": "cpu",
+  "runtime": "native",
+  "os": "Windows",
+  "worstMargin": 0.4542,
+  "largestScoreGap": 0.8221,
+  "sameRival": null,
+  "identicalDrafts": 4,
+  "drafts": 8,
+  "tamperedMargin": 40.65,
+  "withinLimits": true,
+  "measuredAt": "2026-12-06",
+  "source": {
+    "type": "ci",
+    "url": "https://github.com/patrickballard/gpu-swarm/actions/runs/47712950781"
+  }
+}

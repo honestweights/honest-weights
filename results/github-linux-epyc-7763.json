@@ -1,0 +1,20 @@
+{
+  "id": "github-linux-epyc-7763",
+  "test": "qwen3-4b-q4-native-1",
+  "label": "AMD EPYC 7763",
+  "kind": "cpu",
+  "runtime": "native",
+  "os": "Linux",
+  "worstMargin": 0.5697,
+  "largestScoreGap": 0.8553,
+  "sameRival": null,
+  "identicalDrafts": 5,
+  "drafts": 8,
+  "tamperedMargin": 40.47,
+  "withinLimits": true,
+  "measuredAt": "2026-12-06",
+  "source": {
+    "type": "ci",
+    "url": "https://github.com/patrickballard/gpu-swarm/actions/runs/47712950781"
+  }
+}

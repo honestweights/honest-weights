@@ -599,7 +599,7 @@ test('a ring that waves its own fake drafts through is undone by a trusted node'
 // ---- making money: bought credits, the operator's fee, unlisted jobs ----
 
 test('bought credits pay for unlisted jobs and the operator keeps a fee', async (t) => {
-  const { base, addNode } = await start(t, { fee: 0.25 });
+  const { base, addNode } = await start(t, { privatePool: true, fee: 0.25 });
   const buyer = await newAccount(base, 'Buyer');
   const outsider = { 'x-forwarded-for': '203.0.113.9' };
   const grant = (headers) =>
@@ -639,7 +639,7 @@ test('bought credits pay for unlisted jobs and the operator keeps a fee', async 
 });
 
 test('earned credits cannot buy an unlisted job, and language jobs cost more', async (t) => {
-  const { base, addNode } = await start(t, { fee: 0.1 });
+  const { base, addNode } = await start(t, { privatePool: true, fee: 0.1 });
   const donor = await newAccount(base, 'Donor');
   addNode('honest', donor.key, LLM);
   addNode('honest', undefined, LLM);
@@ -695,7 +695,7 @@ test('a job for a model only goes to nodes that hold it, and a bigger model pays
 });
 
 test('a job that asks for the best model gets the largest one enough nodes can serve', async (t) => {
-  const { base, addNode } = await start(t, { fee: 0.1 });
+  const { base, addNode } = await start(t, { privatePool: true, fee: 0.1 });
   for (let i = 0; i < 3; i++) addNode('honest', undefined, LLM);
   await waitFor(async () => (await nodesHolding(base, 'small')()) === 3, 'the small nodes to join');
   assert.equal((await queueLanguageJob(base, sampleTexts(2))).model, 'small');
@@ -761,4 +761,35 @@ test('a running coordinator points to the source of the version it runs', async 
   assert.equal(response.status, 302);
   assert.equal(response.headers.get('location'), 'https://example.org/my-fork');
   assert.equal((await fetch(`${base}/api/config`).then((r) => r.json())).source, 'https://example.org/my-fork');
+});
+
+test('a public swarm has no fee, sells no credits and keeps no job unlisted', async (t) => {
+  const { base, addNode } = await start(t, { fee: 0.5 }); // a fee setting is ignored outside a private pool
+  const donor = await newAccount(base, 'Donor');
+  addNode('honest', donor.key);
+  addNode('honest');
+  await runJob(base, sampleTexts(16));
+  const config = await fetch(`${base}/api/config`).then((r) => r.json());
+  assert.equal(config.privatePool, false);
+  assert.equal(config.fee, 0);
+  assert.equal(config.price.embed, 2); // exactly what the two nodes are paid
+
+  const grant = await fetch(`${base}/api/accounts/grant`, { method: 'POST', body: JSON.stringify({ account: donor.id, credits: 10 }) });
+  assert.equal(grant.status, 403);
+  const unlisted = await fetch(`${base}/api/jobs`, {
+    method: 'POST',
+    headers: { 'x-account-key': donor.key },
+    body: JSON.stringify({ texts: ['hi'], unlisted: true }),
+  });
+  assert.equal(unlisted.status, 400);
+  const paid = await runJob(base, sampleTexts(4), donor.key);
+  assert.equal(paid.cost, 8);
+});
+
+test('prices are whole numbers of credits with no rounding surprises', async (t) => {
+  const catalogue = [{ id: 'huge', name: 'Huge', runtime: 'native', size: 32, source: { repo: 'test/huge', file: 'huge.gguf', sha256: 'none' }, credits: { write: 44, check: 15 } }];
+  const { base } = await start(t, { privatePool: true, fee: 0.1, catalogue });
+  const config = await fetch(`${base}/api/config`).then((r) => r.json());
+  // 74 credits to the nodes per text, plus 10%. This used to come out as 81.41.
+  assert.equal(config.models[0].price, 81.4);
 });

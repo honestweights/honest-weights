@@ -1,0 +1,271 @@
+{
+ "generatedAt": "2026-12-07",
+ "tests": [
+  {
+   "id": "smollm2-135m-q4-web-1",
+   "name": "In a browser tab",
+   "model": "SmolLM2 135M, 4-bit",
+   "drafts": 8,
+   "tokens": 214,
+   "reference": "Apple M4 graphics chip, in a browser",
+   "how": "Open the measuring page and press the button."
+  },
+  {
+   "id": "qwen3-4b-q4-native-1",
+   "name": "With the native app",
+   "model": "Qwen3 4B, 4-bit",
+   "drafts": 8,
+   "tokens": 225,
+   "reference": "Apple M4 graphics chip",
+   "how": "Run `node native/crosscheck.mjs` and submit the RESULT line."
+  }
+ ],
+ "wanted": [
+  "An NVIDIA graphics card",
+  "An AMD graphics card",
+  "An Intel graphics chip",
+  "An Intel processor",
+  "A Qualcomm Snapdragon chip",
+  "A phone"
+ ],
+ "rows": [
+  {
+   "id": "apple-m4-cpu-browser",
+   "test": "smollm2-135m-q4-web-1",
+   "label": "Apple M4",
+   "kind": "cpu",
+   "runtime": "browser",
+   "os": "macOS",
+   "browser": "Chromium 156",
+   "worstMargin": 0,
+   "largestScoreGap": 0.0001,
+   "sameRival": 1,
+   "identicalDrafts": 8,
+   "drafts": 8,
+   "tamperedMargin": 15.71,
+   "withinLimits": true,
+   "measuredAt": "2026-12-07",
+   "source": {
+    "type": "maintainer"
+   }
+  },
+  {
+   "id": "apple-m4-cpu-native",
+   "test": "qwen3-4b-q4-native-1",
+   "label": "Apple M4",
+   "kind": "cpu",
+   "runtime": "native",
+   "os": "macOS",
+   "worstMargin": 0.8966,
+   "largestScoreGap": 0.7178,
+   "sameRival": 0.9689,
+   "identicalDrafts": 6,
+   "drafts": 8,
+   "tamperedMargin": 40.63,
+   "withinLimits": true,
+   "measuredAt": "2026-12-06",
+   "source": {
+    "type": "maintainer"
+   }
+  },
+  {
+   "id": "apple-m4-gpu-browser",
+   "test": "smollm2-135m-q4-web-1",
+   "label": "Apple M4",
+   "kind": "gpu",
+   "runtime": "browser",
+   "os": "macOS",
+   "browser": "Chromium 156",
+   "worstMargin": 0,
+   "largestScoreGap": 0,
+   "sameRival": 1,
+   "identicalDrafts": 8,
+   "drafts": 8,
+   "tamperedMargin": 15.71,
+   "withinLimits": true,
+   "measuredAt": "2026-12-07",
+   "source": {
+    "type": "maintainer"
+   }
+  },
+  {
+   "id": "apple-m4-gpu-native",
+   "test": "qwen3-4b-q4-native-1",
+   "label": "Apple M4",
+   "kind": "gpu",
+   "runtime": "native",
+   "os": "macOS",
+   "worstMargin": 0,
+   "largestScoreGap": 0,
+   "sameRival": 1,
+   "identicalDrafts": 8,
+   "drafts": 8,
+   "tamperedMargin": 40.35,
+   "withinLimits": true,
+   "measuredAt": "2026-12-06",
+   "source": {
+    "type": "maintainer"
+   }
+  },
+  {
+   "id": "github-linux-arm64",
+   "test": "qwen3-4b-q4-native-1",
+   "label": "ARM processor (GitHub hosted)",
+   "kind": "cpu",
+   "runtime": "native",
+   "os": "Linux",
+   "worstMargin": 1.3184,
+   "largestScoreGap": 1.4238,
+   "sameRival": 0.9467,
+   "identicalDrafts": 4,
+   "drafts": 8,
+   "tamperedMargin": 40.77,
+   "withinLimits": true,
+   "measuredAt": "2026-12-06",
+   "source": {
+    "type": "ci",
+    "url": "https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841"
+   }
+  },
+  {
+   "id": "github-linux-epyc-7763",
+   "test": "qwen3-4b-q4-native-1",
+   "label": "AMD EPYC 7763",
+   "kind": "cpu",
+   "runtime": "native",
+   "os": "Linux",
+   "worstMargin": 0.5697,
+   "largestScoreGap": 0.8553,
+   "sameRival": null,
+   "identicalDrafts": 5,
+   "drafts": 8,
+   "tamperedMargin": 40.47,
+   "withinLimits": true,
+   "measuredAt": "2026-12-06",
+   "source": {
+    "type": "ci",
+    "url": "https://github.com/patrickballard/gpu-swarm/actions/runs/47712950781"
+   }
+  },
+  {
+   "id": "github-linux-epyc-9v45",
+   "test": "qwen3-4b-q4-native-1",
+   "label": "AMD EPYC 9V45",
+   "kind": "cpu",
+   "runtime": "native",
+   "os": "Linux",
+   "worstMargin": 1.7544,
+   "largestScoreGap": 1.8361,
+   "sameRival": 0.9467,
+   "identicalDrafts": 5,
+   "drafts": 8,
+   "tamperedMargin": 40.72,
+   "withinLimits": true,
+   "measuredAt": "2026-12-06",
+   "source": {
+    "type": "ci",
+    "url": "https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841"
+   }
+  },
+  {
+   "id": "github-linux-epyc-9v74",
+   "test": "qwen3-4b-q4-native-1",
+   "label": "AMD EPYC 9V74",
+   "kind": "cpu",
+   "runtime": "native",
+   "os": "Linux",
+   "worstMargin": 1.7544,
+   "largestScoreGap": 1.8361,
+   "sameRival": 0.9467,
+   "identicalDrafts": 5,
+   "drafts": 8,
+   "tamperedMargin": 40.72,
+   "withinLimits": true,
+   "measuredAt": "2026-12-06",
+   "source": {
+    "type": "ci",
+    "url": "https://github.com/patrickballard/gpu-swarm/actions/runs/47714945258"
+   }
+  },
+  {
+   "id": "github-macos-m1",
+   "test": "qwen3-4b-q4-native-1",
+   "label": "Apple M1 (virtual)",
+   "kind": "gpu",
+   "runtime": "native",
+   "os": "macOS",
+   "worstMargin": 0.4236,
+   "largestScoreGap": 0.4463,
+   "sameRival": 0.9511,
+   "identicalDrafts": 6,
+   "drafts": 8,
+   "tamperedMargin": 40.56,
+   "withinLimits": true,
+   "measuredAt": "2026-12-06",
+   "source": {
+    "type": "ci",
+    "url": "https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841"
+   }
+  },
+  {
+   "id": "github-macos-m2-pro",
+   "test": "qwen3-4b-q4-native-1",
+   "label": "Apple M2 Pro (virtual)",
+   "kind": "gpu",
+   "runtime": "native",
+   "os": "macOS",
+   "worstMargin": 1.4622,
+   "largestScoreGap": 1.5365,
+   "sameRival": 0.9467,
+   "identicalDrafts": 6,
+   "drafts": 8,
+   "tamperedMargin": 40.51,
+   "withinLimits": true,
+   "measuredAt": "2026-12-06",
+   "source": {
+    "type": "ci",
+    "url": "https://github.com/patrickballard/gpu-swarm/actions/runs/47714945258"
+   }
+  },
+  {
+   "id": "github-windows-epyc-7763",
+   "test": "qwen3-4b-q4-native-1",
+   "label": "AMD EPYC 7763",
+   "kind": "cpu",
+   "runtime": "native",
+   "os": "Windows",
+   "worstMargin": 0.7457,
+   "largestScoreGap": 0.9418,
+   "sameRival": 0.9511,
+   "identicalDrafts": 4,
+   "drafts": 8,
+   "tamperedMargin": 40.47,
+   "withinLimits": true,
+   "measuredAt": "2026-12-06",
+   "source": {
+    "type": "ci",
+    "url": "https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841"
+   }
+  },
+  {
+   "id": "github-windows-epyc-9v74",
+   "test": "qwen3-4b-q4-native-1",
+   "label": "AMD EPYC 9V74",
+   "kind": "cpu",
+   "runtime": "native",
+   "os": "Windows",
+   "worstMargin": 0.4542,
+   "largestScoreGap": 0.8221,
+   "sameRival": null,
+   "identicalDrafts": 4,
+   "drafts": 8,
+   "tamperedMargin": 40.65,
+   "withinLimits": true,
+   "measuredAt": "2026-12-06",
+   "source": {
+    "type": "ci",
+    "url": "https://github.com/patrickballard/gpu-swarm/actions/runs/47712950781"
+   }
+  }
+ ]
+}

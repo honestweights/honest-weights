@@ -1,0 +1,79 @@
+{
+ "test": "smollm2-135m-q4-web-1",
+ "model": {
+  "repo": "HuggingFaceTB/SmolLM2-135M-Instruct",
+  "revision": "12fd25f77366fa6b3b4b768ec3050bf629380bac",
+  "dtype": "q4",
+  "downloadMb": 182
+ },
+ "library": "@huggingface/transformers 4.3.2",
+ "instruction": "Summarise the text in one short sentence.",
+ "maxNewTokens": 48,
+ "limits": {
+  "marginTolerance": 3,
+  "scoreTolerance": 4,
+  "rivalAgreement": 0.8
+ },
+ "texts": [
+  "The city council voted on Tuesday to close the old river bridge for repairs after engineers found cracks in two of its supports. Traffic will be sent over the northern bridge for at least six months.",
+  "A bakery on the high street has started giving away its unsold bread every evening. The owner says throwing food out never sat right with her, and a local shelter now collects about forty loaves a day.",
+  "Researchers tracking swifts found that the birds can stay in the air for ten months without landing. They eat, sleep and mate on the wing, coming down only to nest.",
+  "The school replaced its paper timetables with a phone app this term. Parents welcomed the reminders, but several teachers said pupils without phones were being left out.",
+  "After three dry winters the reservoir has fallen to a third of its capacity. The water company has banned hosepipes and asked farmers to cut irrigation by a fifth.",
+  "A small museum reopened this week after volunteers spent two years restoring its roof. The first exhibition shows photographs of the town taken a century ago.",
+  "The bus company will run electric buses on its two busiest routes from March. It expects fuel savings to repay the higher purchase price within seven years.",
+  "An amateur astronomer spotted a comet that professional surveys had missed. It will be brightest in late spring and visible with binoculars just after sunset."
+ ],
+ "recordedOn": "graphics chip, Apple M4, Chromium 156, macOS",
+ "promptTokens": [1, 9690, 198, 13764, 3298, 769, 260, 1694, 281, 582, 1890, 6330, 30, 2, 198, 1, 4093, 198, 504, 2240, 11940, 17845, 335, 14801, 288, 2800, 260, 1573, 4626, 7395, 327, 18924, 990, 7460, 983, 17770, 281, 827, 282, 624, 6569, 30, 24136, 523, 325, 2362, 690, 260, 5761, 7395, 327, 418, 2124, 2976, 2704, 30, 2, 198, 1, 520, 9531, 198],
+ "drafts": [
+  [504, 2240, 11940, 17845, 335, 14801, 288, 2800, 260, 1573, 4626, 7395, 327, 18924, 990, 7460, 983, 17770, 281, 827, 282, 624, 6569, 30, 24136, 523, 325, 2362, 690, 260, 5761, 7395, 327, 418, 2124, 2976, 2704, 30, 2],
+  [504, 32339, 335, 260, 904, 7280, 553, 2841, 4145, 2025, 624, 6494, 793, 6956, 897, 9053, 30, 378, 7615, 1921, 17233, 1114, 578, 2093, 2643, 1048, 351, 260, 7615, 28, 284, 260, 1679, 10703, 1209, 23805, 563, 14510, 3092, 2080, 253, 1194, 30, 2],
+  [504, 2293, 983, 338, 260, 1840, 22401, 416, 2951, 281, 260, 1512, 327, 3772, 2704, 1355, 11318, 30, 2],
+  [504, 1125, 553, 4727, 253, 725, 817, 288, 724, 2652, 284, 10701, 722, 260, 5460, 566, 30, 2],
+  [504, 913, 2727, 553, 15273, 24736, 13656, 266, 284, 3413, 5283, 288, 2304, 11034, 411, 253, 11397, 30, 2],
+  [504, 1165, 6508, 28, 527, 6572, 281, 216, 34, 32, 33, 34, 28, 436, 253, 1624, 30, 2],
+  [504, 1549, 2727, 4406, 288, 1658, 3099, 19188, 335, 624, 827, 1549, 4477, 10523, 429, 3903, 30, 657, 7614, 338, 260, 3099, 19188, 523, 3898, 260, 3977, 1708, 1127, 4962, 929, 30, 2],
+  [504, 19549, 436, 16671, 411, 354, 21024, 25498, 281, 3008, 4921, 284, 523, 325, 6178, 281, 260, 9053, 6376, 915, 990, 21822, 30, 2]
+ ],
+ "written": [
+  "The city council voted on Tuesday to close the old river bridge for repairs after engineers found cracks in two of its supports. Traffic will be sent over the northern bridge for at least six months.",
+  "The bakery on the high street has started giving away its unsold bread every evening. The owner says throwing food out never sat right with the owner, and the local shelter now collects about forty loaves a day.",
+  "The researchers found that the swifts can stay in the air for ten months without landing.",
+  "The school has introduced a new system to help parents and pupils use the phone app.",
+  "The water company has banned hosepipes and asked farmers to cut irrigation by a fifth.",
+  "The small museum, which opened in 2012, was a success.",
+  "The bus company plans to run electric buses on its two busiest routes from March. It estimates that the electric buses will save the fuel cost within seven years.",
+  "The comet was spotted by an amateur astronomer in late spring and will be visible in the evening sky just after sunset."
+ ],
+ "scores": [
+  [-0.9874, -0.9881, -0.1491, -1.1432, -0.3044, -0.0665, -0.048, -0.0212, -0.0394, -0.04, -0.0357, -0.007, -0.1287, -0.0155, -0.5354, -0.4437, -0.0469, -0.3221, -0.0295, -0.0593, -0.0676, -0.1597, -0.055, -0.1468, -0.4892, -0.068, -0.0128, -0.0322, -0.0158, -0.0302, -0.0793, -0.0029, -0.0172, -0.3383, 0, -0.0015, -0.0021, -0.3891, -0.0372],
+  [-1.6923, -0.2753, -1.4244, -0.0321, -0.0245, -0.0155, -0.6969, -1.1536, -0.3818, -0.1061, -0.3569, -0.0121, -0.0019, -0.0824, -0.5648, -0.0116, -0.5965, -0.6283, -0.0699, -0.8226, -0.1007, -0.1962, -0.0122, -0.0516, -0.3153, -0.0382, -0.1286, -0.719, -1.0763, -1.0104, -0.203, -0.7729, -0.4813, -0.0205, -0.4228, -0.1711, -0.4941, -0.8423, -0.0036, 0, -0.024, -0.0011, -0.1306, -0.153],
+  [-1.5212, -0.6413, -1.046, -0.2812, -0.7462, -0.6824, -0.0045, -0.7832, -0.7525, -0.2272, -0.0103, -0.0074, -0.1355, -0.7849, -0.0221, -0.1349, -0.2064, -0.9162, -0.6147],
+  [-1.2744, -0.2828, -1.7362, -2.1007, -0.253, -0.6651, -1.8361, -1.6224, -1.3765, -1.3633, -1.5174, -0.2769, -1.8588, -0.6394, -0.9768, -1.0914, -1.2132, -1.3499],
+  [-1.563, -1.6422, -0.2689, -0.5619, -2.1539, -1.2963, -0.0709, -0.0019, -0.4496, -0.1458, -0.0838, -0.0061, -0.0157, -0.0336, -0.0808, -0.0142, -0.0452, -0.1613, -0.1848],
+  [-1.4181, -1.1703, -0.1454, -1.6429, -0.5766, -1.5075, -1.4757, -0.8001, -0.1209, -0.0011, -0.4419, -1.873, -0.263, -1.8119, -1.6072, -2.7512, -1.4866, -1.4619],
+  [-1.1695, -0.0727, -0.0443, -1.4852, -0.0303, -0.5887, -0.1458, -0.0552, -0.5148, -0.2929, -0.3147, -0.0567, -0.0001, -0.0097, -0.3877, -0.2, -0.8468, -1.4219, -0.7023, -1.0293, -0.9244, -1.0137, -0.1514, -0.254, -1.3556, -1.0602, -2.3841, -1.7032, -1.0633, -0.1445, -0.0363, -1.0979, -0.1494],
+  [-1.7104, -0.9427, -1.4718, -0.6327, -0.501, -0.7572, -0.0062, -0.0711, -1.1194, -1.0488, -0.1628, -1.1369, -1.145, -0.1192, -1.3147, -1.1989, -0.6244, -1.1851, -1.7542, -1.8107, -0.6464, -0.1722, -0.4453, -0.2626]
+ ],
+ "margins": [
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ ],
+ "rivals": [
+  [5195, 11940, 553, 553, 288, 260, 335, 6873, 253, 4626, 2240, 13107, 288, 7698, 30, 253, 3658, 827, 288, 260, 6569, 260, 1199, 28, 378, 314, 965, 37099, 738, 288, 4081, 4626, 28, 2976, 39488, 1296, 540, 2, 378],
+  [57, 1977, 553, 904, 4264, 29, 314, 719, 288, 578, 480, 551, 8146, 3092, 28, 3163, 28, 3569, 32339, 28, 338, 578, 441, 436, 1278, 876, 327, 874, 32339, 30, 588, 253, 10703, 32339, 314, 9684, 253, 216, 8473, 943, 567, 3531, 28, 198],
+  [5195, 1694, 457, 260, 1840, 4255, 32349, 856, 6753, 20548, 253, 6376, 284, 253, 2737, 28, 1666, 28, 1069],
+  [5195, 3743, 7233, 1135, 260, 5460, 6220, 327, 1947, 3176, 351, 3176, 351, 480, 566, 288, 288, 378],
+  [57, 1694, 3577, 28, 3954, 260, 5110, 366, 28, 19308, 327, 327, 2369, 480, 30, 216, 8629, 28, 378],
+  [5195, 6508, 3102, 47848, 253, 47848, 1596, 260, 33, 929, 32, 37, 284, 553, 6909, 1165, 28, 378],
+  [5195, 3099, 2754, 523, 327, 2626, 624, 1549, 429, 827, 1549, 768, 1153, 7410, 281, 4124, 28, 378, 22506, 3977, 3977, 1708, 1549, 416, 1708, 6348, 2727, 4319, 284, 260, 288, 284, 378],
+  [5195, 21024, 314, 3658, 281, 253, 25498, 21024, 335, 260, 3903, 28, 6178, 5681, 30325, 351, 3008, 3008, 915, 418, 1092, 260, 28, 378]
+ ]
+}

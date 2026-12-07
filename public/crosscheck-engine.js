@@ -1,0 +1,198 @@
+// The engine behind the "measure this machine" page. A page imports this,
+// shows the person what it will cost, and calls measure() when they agree.
+//
+// Every address here is relative to this file, so the page works whether it is
+// served from the root of a site or from a folder.
+//
+// Nothing leaves the browser. submissionUrl() only builds a link; a result is
+// sent to the project when, and only when, the person opens that link and
+// submits the form themselves.
+
+const REPOSITORY = 'patrickballard/gpu-swarm';
+const here = (file) => new URL(file, import.meta.url);
+
+let referenceFile = null;
+function loadReferenceFile() {
+  referenceFile ??= fetch(here('./crosscheck-reference.json')).then((response) => {
+    if (!response.ok) throw new Error('The reference drafts could not be loaded.');
+    return response.json();
+  });
+  return referenceFile;
+}
+
+// What the test is and what it will cost, for showing before anything starts.
+export async function loadReference() {
+  const reference = await loadReferenceFile();
+  return {
+    test: reference.test,
+    model: { repo: reference.model.repo, dtype: reference.model.dtype, downloadMb: reference.model.downloadMb },
+    drafts: reference.drafts.length,
+    tokens: reference.drafts.flat().length,
+    limits: reference.limits,
+    recordedOn: reference.recordedOn,
+  };
+}
+
+// A rough range for how long the measurement takes once the model has
+// downloaded, in seconds. From runs on one Apple M4 only: 3 seconds on its
+// graphics chip and 32 on its processor. Other machines will differ, so the
+// range is wide and should be presented as a guess.
+export function estimateSeconds(device) {
+  return device === 'webgpu' ? { low: 5, high: 60 } : { low: 30, high: 300 };
+}
+
+// The graphics card's name as the browser reports it, tidied for people.
+function rendererName() {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl');
+    const info = gl?.getExtension('WEBGL_debug_renderer_info');
+    const raw = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : null;
+    if (!raw) return null;
+    // Chromium wraps it: "ANGLE (Vendor, Renderer details, Driver version)".
+    const inner = raw.match(/^ANGLE \((.*)\)$/)?.[1];
+    let name = inner ? inner.split(', ').slice(1, -1).join(', ') || inner : raw;
+    name = name
+      .replace(/^ANGLE Metal Renderer: /, '')
+      .replace(/ Direct3D\d+.*$/, '')
+      .replace(/ \(0x[0-9a-f]+\)/gi, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return name.slice(0, 80) || null;
+  } catch {
+    return null;
+  }
+}
+
+function browserName() {
+  const brands = navigator.userAgentData?.brands?.filter((brand) => !/not.?a.?brand/i.test(brand.brand)) ?? [];
+  const known = brands.find((brand) => !/chromium/i.test(brand.brand)) ?? brands[0];
+  if (known) return `${known.brand} ${known.version}`;
+  const agent = navigator.userAgent;
+  const match = agent.match(/(Firefox|Edg|Chrome|Version)\/(\d+)/);
+  if (!match) return 'unknown browser';
+  const name = { Edg: 'Edge', Version: 'Safari' }[match[1]] ?? match[1];
+  return `${name} ${match[2]}`;
+}
+
+function systemName() {
+  const platform = navigator.userAgentData?.platform ?? '';
+  const agent = navigator.userAgent;
+  if (/android/i.test(platform + agent)) return 'Android';
+  if (/iphone|ipad|ipod/i.test(agent)) return 'iOS';
+  if (/mac/i.test(platform + agent)) return 'macOS';
+  if (/win/i.test(platform + agent)) return 'Windows';
+  if (/cros/i.test(platform + agent)) return 'ChromeOS';
+  if (/linux/i.test(platform + agent)) return 'Linux';
+  return 'unknown system';
+}
+
+// What this device is, for the check before asking for anything.
+export async function describeDevice() {
+  let adapter = null;
+  if (navigator.gpu) {
+    const gpu = await navigator.gpu.requestAdapter().catch(() => null);
+    if (gpu) adapter = { vendor: gpu.info?.vendor ?? '', architecture: gpu.info?.architecture ?? '' };
+  }
+  const renderer = rendererName();
+  const mobile = navigator.userAgentData?.mobile ?? /android|iphone|ipad|mobile/i.test(navigator.userAgent);
+  return {
+    webgpu: Boolean(adapter),
+    adapter,
+    renderer,
+    suggestedLabel: renderer ?? (adapter ? `${adapter.vendor} ${adapter.architecture}`.trim() : `${systemName()} processor`),
+    mobile,
+    memoryGb: navigator.deviceMemory ?? null,
+  };
+}
+
+function run(type, { forceCpu = false, onProgress = () => {} } = {}) {
+  return loadReferenceFile().then(
+    (reference) =>
+      new Promise((resolve, reject) => {
+        const worker = new Worker(here('./crosscheck-worker.js'), { type: 'module' });
+        const finish = (settle, value) => {
+          worker.terminate();
+          settle(value);
+        };
+        worker.onmessage = ({ data }) => {
+          if (data.type === 'progress') onProgress({ phase: data.phase, percent: data.percent, detail: data.detail });
+          else if (data.type === 'error') finish(reject, new Error(`The measurement could not finish: ${data.message}`));
+          else finish(resolve, { reference, ...data });
+        };
+        // A worker that dies (out of memory is the usual reason) must not leave the page waiting.
+        worker.onerror = (event) => finish(reject, new Error(event.message || 'The measurement stopped, most likely out of memory.'));
+        worker.postMessage({ type, reference, forceCpu });
+      }),
+  );
+}
+
+// Measures this machine against the reference. Resolves with the result.
+export async function measure(options = {}) {
+  const { reference, result } = await run('measure', options);
+  options.onProgress?.({ phase: 'done' });
+  return {
+    schema: 1,
+    test: reference.test,
+    runtime: 'browser',
+    device: result.device,
+    adapter: result.adapter,
+    renderer: rendererName(),
+    browser: browserName(),
+    os: systemName(),
+    worstMargin: result.worstMargin,
+    largestScoreGap: result.largestScoreGap,
+    sameRival: result.sameRival,
+    identicalDrafts: result.identicalDrafts,
+    drafts: result.drafts,
+    tokens: result.tokens,
+    tamperedMargin: result.tamperedMargin,
+    checkMs: result.checkMs,
+    writeMs: result.writeMs,
+    samePrompt: result.samePrompt,
+    sameText: result.sameText,
+    withinLimits: result.withinLimits,
+    measuredAt: new Date().toISOString().slice(0, 10),
+  };
+}
+
+// For the maintainer: turn this machine into the reference. Returns the
+// contents of a new crosscheck-reference.json.
+export async function recordReference(options = {}) {
+  const { reference, recorded } = await run('record', options);
+  const { device, adapter, ...results } = recorded;
+  const machine = [device === 'webgpu' ? 'graphics chip' : 'processor', rendererName() ?? adapter?.vendor, browserName(), systemName()].filter(Boolean).join(', ');
+  return { ...reference, recordedOn: machine, ...results };
+}
+
+const percent = (share) => `${(100 * share).toFixed(1)}%`;
+
+// The slip, as plain text a person can copy anywhere.
+export function slipText(result, label) {
+  const lines = [
+    `MEASURED: ${label || 'an unnamed machine'}`,
+    `${result.device === 'webgpu' ? 'Graphics chip' : 'Processor'}, ${result.browser}, ${result.os}, ${result.measuredAt}`,
+    '',
+    `Honest drafts, worst token ........ ${result.worstMargin} below this machine's top choice`,
+    `Largest gap to the reference ...... ${result.largestScoreGap}`,
+    `Same runner-up as the reference ... ${percent(result.sameRival)} of ${result.tokens} tokens`,
+    `Wrote the same words .............. ${result.identicalDrafts} of ${result.drafts} answers`,
+    `One token swapped scored .......... ${result.tamperedMargin}`,
+    '',
+    result.withinLimits ? 'This machine agrees with the reference machine.' : 'This machine does NOT agree with the reference machine at the current limits.',
+    `Test ${result.test}. https://github.com/${REPOSITORY}`,
+  ];
+  return lines.join('\n');
+}
+
+// A link to a pre-filled form on the project's public issue tracker. Opening
+// it sends nothing; the person reviews it there and submits it themselves.
+export function submissionUrl(result, label) {
+  const name = String(label ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 80);
+  const parameters = new URLSearchParams({
+    template: 'measurement.yml',
+    title: `Measurement: ${name || 'unnamed machine'}`,
+    hardware: name,
+    result: JSON.stringify(result),
+  });
+  return `https://github.com/${REPOSITORY}/issues/new?${parameters}`;
+}
