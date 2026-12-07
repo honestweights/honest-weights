@@ -19,7 +19,7 @@ const escape = (text) =>
   String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // A difference too small to show is said to be small, not rounded to nothing.
-function fixed(value, places) {
+export function fixed(value, places) {
   const number = Number(value);
   if (number === 0) return '0';
   const least = 10 ** -places;
@@ -27,7 +27,7 @@ function fixed(value, places) {
 }
 
 // An early run did not record this figure for two machines.
-const percent = (share) => (share == null ? 'not recorded' : `${(100 * share).toFixed(1).replace(/\.0$/, '')}%`);
+export const percent = (share) => (share == null ? 'not recorded' : `${(100 * share).toFixed(1).replace(/\.0$/, '')}%`);
 
 function range(values, places) {
   const low = fixed(Math.min(...values), places);

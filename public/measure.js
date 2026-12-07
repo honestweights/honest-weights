@@ -6,6 +6,7 @@
 // checking, unsupported, ready, downloading, measuring, done, failed, stopped.
 
 import { POWER_CLASSES, energyOfMeasurement, guessPowerClass } from './cost.js';
+import { fixed, percent } from './ledger-view.js';
 
 const $ = (id) => document.getElementById(id);
 const panel = $('in-tab');
@@ -33,6 +34,7 @@ function refresh() {
   $('start').textContent = ['done', 'failed', 'stopped'].includes(state) ? 'Measure again' : 'Start measuring';
   $('stop').disabled = !working;
   $('consent').disabled = working;
+  $('use-cpu').disabled = working;
   $('label').disabled = working;
   $('measure-dot').className = `dot ${working ? 'live' : state === 'failed' ? 'bad' : ''}`.trim();
   if (!working) $('measure-progress').hidden = true;
@@ -56,9 +58,6 @@ function setProgress(fraction) {
   if (fraction == null) bar.removeAttribute('value');
   else bar.value = Math.round(fraction * 100);
 }
-
-const fixed = (value, places) => (Number(value) === 0 ? '0' : Number(value).toFixed(places));
-const percent = (share) => `${(100 * share).toFixed(1).replace(/\.0$/, '')}%`;
 
 function ranIn(result) {
   if (result.runtime !== 'browser') return 'The command line';
@@ -126,7 +125,7 @@ async function run() {
   setState('downloading', 'Starting.');
   setProgress();
   try {
-    const result = await engine.measure({ forceCpu: !device.webgpu, onProgress });
+    const result = await engine.measure({ forceCpu: onProcessor(), onProgress });
     const label = labelNow();
     setState('done');
     showSlip(result, { label, model: modelName(), actions: true });
@@ -137,7 +136,9 @@ async function run() {
     };
     $('slip').scrollIntoView({ block: 'nearest' });
   } catch (error) {
-    setState('failed', `It did not finish: ${error.message}`);
+    // The engine's message is already written for a person to read.
+    const what = String(error.message).replace(/[.\s]*$/, '.');
+    setState('failed', `${what} Nothing was sent. You can try again, or use the command line below.`);
   }
 }
 
@@ -150,6 +151,25 @@ function stop() {
 // "HuggingFaceTB/SmolLM2-135M-Instruct" is shown as "SmolLM2-135M-Instruct".
 const modelName = () => reference.model.repo.split('/').pop();
 
+// The processor is used when there is no graphics card the browser can use,
+// or when the person asks for it.
+const onProcessor = () => !device.webgpu || $('use-cpu').checked;
+
+// What it will cost, shown before anything is asked for. It depends on
+// whether the graphics card or the processor does the work.
+function showCost() {
+  const megabytes = reference.model.downloadMb;
+  $('cost-download').textContent = megabytes >= 1000 ? `${(megabytes / 1000).toFixed(1)} GB` : `${megabytes} MB`;
+  const estimate = engine.estimateSeconds(onProcessor() ? 'wasm' : 'webgpu');
+  $('cost-time').textContent = describeTime(estimate);
+  const powerClass = guessPowerClass(device.renderer, { mobile: device.mobile });
+  const { wattHours } = energyOfMeasurement({ powerClass, seconds: estimate.high });
+  const kind = POWER_CLASSES.find((entry) => entry.id === powerClass).name;
+  $('cost-energy').textContent = `at most about ${wattHours.high} watt-hours`;
+  $('cost-energy-note').textContent =
+    `, if this is ${kind.charAt(0).toLowerCase()}${kind.slice(1)}. A rough guide from published power figures, not a measurement of your machine. Expect the fans to spin up.`;
+}
+
 async function attach() {
   setState('checking');
   try {
@@ -159,17 +179,9 @@ async function attach() {
     setState('unsupported', `The measuring part of this page could not be loaded: ${error.message}`);
     return;
   }
-  // What it will cost, before anything is asked for.
-  const megabytes = reference.model.downloadMb;
-  $('cost-download').textContent = megabytes >= 1000 ? `${(megabytes / 1000).toFixed(1)} GB` : `${megabytes} MB`;
-  const estimate = engine.estimateSeconds(device.webgpu ? 'webgpu' : 'wasm');
-  $('cost-time').textContent = describeTime(estimate);
-  const powerClass = guessPowerClass(device.renderer, { mobile: device.mobile });
-  const { wattHours } = energyOfMeasurement({ powerClass, seconds: estimate.high });
-  const kind = POWER_CLASSES.find((entry) => entry.id === powerClass).name;
-  $('cost-energy').textContent = `at most about ${wattHours.high} watt-hours`;
-  $('cost-energy-note').textContent =
-    `, if this is ${kind.charAt(0).toLowerCase()}${kind.slice(1)}. A rough guide from published power figures, not a measurement of your machine. Expect the fans to spin up.`;
+  showCost();
+  $('use-cpu-row').hidden = !device.webgpu;
+  $('use-cpu').addEventListener('change', showCost);
   $('label').value = device.suggestedLabel ?? '';
   $('device').textContent = device.webgpu
     ? `${device.renderer ?? device.suggestedLabel ?? 'Graphics card'}: can be used`
