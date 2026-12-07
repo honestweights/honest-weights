@@ -2,7 +2,7 @@
   "name": "gpu-swarm",
   "version": "0.1.0",
   "description": "Donate your GPU from a browser tab: a volunteer swarm for batch AI jobs, with every result checked by a second node.",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "private": true,
   "engines": {

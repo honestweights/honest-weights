@@ -2,7 +2,7 @@
   "name": "gpu-swarm-node",
   "version": "0.1.0",
   "description": "Native donor app for gpu-swarm: lend your GPU to run large open language models, and earn credits.",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "private": true,
   "bin": {
