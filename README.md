@@ -58,6 +58,8 @@ cd native && npm install && node crosscheck.mjs
 
 Either way you see your result straight away. Nothing is sent anywhere unless you send it: the page fills in a GitHub issue, and you press submit yourself.
 
+[What works where](docs/devices.md) lists every device and browser tried so far, including the ones that failed (an iPhone runs out of memory; an iPad Air does not).
+
 ## What comes next: a swarm that does real work
 
 The same checking, applied to work people want done. Open a browser tab, or run the native app, and your graphics card writes answers for other people's jobs and checks answers that other machines wrote. You get credits for work another machine has confirmed, and spend them on a job of your own. No volunteer's machine is trusted, including yours: every result is checked by other nodes before it counts, and nodes the operator runs audit the checkers.
