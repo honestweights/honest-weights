@@ -10,7 +10,7 @@
 //   node crosscheck.mjs --record   make this machine the reference
 //
 // It downloads the model on first use (2.5 GB for the default). If you run it
-// on hardware the README does not list yet, please open an issue with the
+// on hardware docs/devices.md does not list yet, please open an issue with the
 // RESULT line it prints.
 
 import os from 'node:os';

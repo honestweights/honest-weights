@@ -3,7 +3,7 @@
 // It is the same picture as the front page's chart, with the same figures, so
 // the card and the page cannot disagree. scripts/build-ledger.mjs writes the
 // result to brand/social-card.svg. The picture people share is
-// social-card.png, which has to be made from the SVG by hand: see the README's
+// social-card.png, which has to be made from the SVG by hand: see docs/technical.md's
 // notes for maintainers.
 
 import { placeDots, recordView } from '../public/ledger-view.js';

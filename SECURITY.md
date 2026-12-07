@@ -22,13 +22,13 @@ So that you can judge what is and is not a problem:
 
 - A way for a coordinator or another node to make a donor's machine do anything other than run the model on the text it was sent.
 - A way to read another account's key, spend its credits, or read an unlisted job in a private pool.
-- A way to have wrong answers accepted that the checking should have caught, beyond the limits the README already states.
+- A way to have wrong answers accepted that the checking should have caught, beyond the limits stated in docs/technical.md.
 - A way to get text or markup from a submission onto a public page without it being shown as plain text.
 - Anything in the submission or ledger scripts that lets an issue write outside `results/`.
 
 ## What is already known
 
-The README's "Limits you should know about" section lists the weaknesses that are understood and accepted for now, including that nodes which agree on a lie are only caught while a trusted node is checking, and that anyone who runs a task can read its text. Those are not news, though better ideas for closing them are welcome.
+The "Limits you should know about" section of docs/technical.md lists the weaknesses that are understood and accepted for now, including that nodes which agree on a lie are only caught while a trusted node is checking, and that anyone who runs a task can read its text. Those are not news, though better ideas for closing them are welcome.
 
 ## Supported versions
 
