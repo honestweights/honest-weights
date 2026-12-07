@@ -57,7 +57,7 @@ export function createCoordinator(options = {}) {
     fee: 0.1, // private pools only: the operator's cut on top of what a job pays the nodes
     // Where the source of this running version can be had. The licence asks
     // anyone running a modified coordinator for others to point this at theirs.
-    sourceUrl: 'https://github.com/patrickballard/gpu-swarm',
+    sourceUrl: 'https://github.com/honestweights/honest-weights',
     apiKey: process.env.SWARM_API_KEY ?? '',
     pollMs: 20_000,
     maxBodyBytes: 32 * 1024 * 1024,

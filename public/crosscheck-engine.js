@@ -8,7 +8,7 @@
 // sent to the project when, and only when, the person opens that link and
 // submits the form themselves.
 
-const REPOSITORY = 'patrickballard/gpu-swarm';
+const REPOSITORY = 'honestweights/honest-weights';
 const here = (file) => new URL(file, import.meta.url);
 
 let referenceFile = null;
