@@ -553,7 +553,9 @@ async function attach() {
     setState('unsupported', `The measuring part of this page could not be loaded: ${String(error.message).replace(/[.\s]*$/, '.')}`);
     return;
   }
-  if (device.appleMobile) {
+  // ?try=1 lets a tester run it anyway, to find out whether a device that is
+  // held back (so far only iPhones and iPads) really cannot cope.
+  if (device.appleMobile && !params.has('try')) {
     setState(
       'unsupported',
       'This test does not fit on an iPhone or iPad yet. In testing, the browser closed the page while it was scoring, because it ran out of memory. Nothing was harmed and nothing was sent. Please open this page on a laptop or desktop computer instead.',
