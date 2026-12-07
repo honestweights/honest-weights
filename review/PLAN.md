@@ -1,0 +1,98 @@
+# Review plan: what will change, why, and what it touches
+
+Branch `review/skills`, cut from `design/lending-desk` at `99f122d` (49 tests pass).
+Pipeline: **use the skills → research each change and what it affects → execute.**
+Mid-review, the owner added: *"ensure the project is entirely engineered for virality, everything down from copywriting to the outreach/launch."* So virality is the main lens. The honesty rule and the other fixed decisions still hold (see "For the main session" for the levers that would need them changed).
+
+## The skills' raw output
+
+| File | Skill |
+|---|---|
+| `01-design-critique.md` | Design plugin: design-critique |
+| `02-accessibility-review.md`, `axe-before.json`, `axe-before-summary.txt` | Design plugin: accessibility-review, plus an Axe scan (axe-core 4.10.2 in Chromium, every page × light/dark × 1280/375, plus a keyboard walk). **The Axe plugin's MCP server failed to connect this session**, so the same engine was run directly. |
+| `03-ux-copy.md` | Design plugin: ux-copy |
+| `04-frontend-design.md` | frontend-design |
+| `05-brand-review.md` | Marketing plugin: brand-review |
+| `06-copy-diagnose.md` | Website Copywriting & Positioning: copy-diagnose (front and measure pages) |
+| `virality-research.md` | Research for the owner's virality request: comparable tools, link previews, README conversion, launch posts |
+| `screenshots/before/` | Every page, light and dark, 1280 and 375 (full page), plus `-fold` first screens |
+
+Headline result: **Axe found 0 violations** on every page the project owns. The keyboard walk found no traps and a visible focus ring on every stop. No sideways scroll at 320 or 375 px. The work is about **conversion and sharing**, not repair.
+
+---
+
+## Changes I will make
+
+Each item lists the evidence, the exact change, what it affects, and any conflict with a fixed decision.
+
+Shared notes on what changes can touch:
+- `scripts/build-ledger.mjs` rewrites only the regions between `<!-- ledger:… -->` comments and the elements with generated ids (`cap-count`, `cap-honest`, `cap-swapped`, `status-count`, `status-missing`, `chart-source`, `coverage`, `record-tables`) in `public/index.html` and `public/measure.html`, plus `brand/social-card.svg`, the CSVs and the README's `ledger:record` block. The staleness test compares each file with `applyToPage(file)`. **None of the changes below edits inside a generated region**, and moving a generated region keeps its comments and ids, so the staleness test keeps passing without a rebuild. A rebuild is run anyway as a check after each commit.
+- `public/style.css` is shared by every page (front, measure, lending, job, board, 404, source). New rules are scoped to new class names, so other pages cannot change.
+- The name test fails if "Honest Weights" is spelled out in `public/`, `brand/`, `scripts/` or the issue templates outside `<!-- name -->` comments. Meta tags cannot hold comments, so **no new tag spells the name**.
+- The host test fails if a page mentions an `https://` host that the measuring page does not account for.
+
+### 1. A shared result link lands on the result, names the machine, and offers "Measure yours"
+- **Evidence:** design-critique (🔴 Critical), ux-copy (❌ dead end), copy-diagnose (fix 3), accessibility (focus). In the built-in browser, `measure.html?r=…` opens at the H1, and `#result` is 3,336 px down (`getBoundingClientRect().top`). `#result-actions` is hidden for shared results, so there is no next step. The verdict reads "This machine agrees…" although the link carries the name. Virality research: the click on a shared result is the only step that depends on a stranger. What the recipient sees first decides whether the loop continues.
+- **Change:**
+  - `measure.js`: on a shared link, scroll `#result` into view and focus `#result-heading`. The verdict uses the link's label ("Apple M4 agrees with the others.").
+  - `measure.html`: a new `<div class="actions" id="result-yours" hidden>` inside `#result`, holding one ink button, "Measure yours", that goes to `#main` (the top of the page). That way the costs are still read before the Start button.
+  - After a finished run, focus also moves to `#result-heading` (`tabindex="-1"`).
+- **Affects:** `public/measure.html`, `public/measure.js`. No generated region. The previews (`?preview=done|outside`) take the same path as a run, and stay labelled "A design preview". Reduced motion: `scrollIntoView` keeps the default jump, with no smooth scrolling. Phone and dark: no new styles. Tests: none pin these strings. The host test is unaffected.
+- **Conflicts:** none. It keeps "one primary button per screen", because a shared view hides the send and share actions, so "Measure yours" is the only ink button. It keeps "costs before the button", because "Measure yours" leads to the top of the page, not past the costs.
+
+### 2. The front page's button moves up to sit straight under the chart's caption
+- **Evidence:** design-critique (🟡), frontend-design, copy-diagnose (fix 2). In `screenshots/before/front-desktop-light-fold.png` the button is at about y = 830 of 860: below the first screen on 1280 × 720 and 1366 × 768 laptops. In `front-phone-*-fold.png` it is about 2.5 screens down. Between the chart and the button sit the definition, the source line and the status line. OUTREACH.md "Land": the chart leaves one question, "where would my machine land?", and the next step should answer it.
+- **Change:** in `public/index.html`, close `<figure>` after `<figcaption>`. Then comes the action row with the one ink button "Measure this machine". The secondary "How it's measured" link is dropped, because the definition just below links to the method and so does the source line. Then a `<div class="chart-notes">` holds the definition paragraph and `#chart-source` unchanged, then the "Early days" status line. `style.css` gets `.chart-notes` with the spacing `.chart p` had.
+- **Affects:** `public/index.html` (the `ledger:chart-source` region and its ids are moved, not edited; the staleness test still applies), `public/style.css` (one new class; no other page uses it). The SVGs keep `aria-labelledby="chart-caption"`. Phone: the button should land inside the first 812 px screen (to verify). Dark: no colour change. Reduced motion: n/a.
+- **Conflicts:** BRAND.md says "every chart and table carries one line saying where it came from" and "name the unit where it first appears". Both lines stay directly under the chart, now under the button. The plain caption is still the first thing under the dots. I judge this compatible; the main session can reverse it by moving one `<div>`.
+
+### 3. Link previews: Open Graph and Twitter card tags on the front and measure pages
+- **Evidence:** virality research (link-preview mechanics). `grep og: public/*.html` finds nothing. When the site's address is pasted into Reddit, X, Bluesky, Mastodon, Discord, Slack or LinkedIn, it shows a bare link with no picture. The social card already exists (`brand/social-card.png`, 1280 × 640) and is only used as the README image. Hacker News shows no previews, so this matters for every other place.
+- **Change:** in the `<head>` of `index.html` and `measure.html`: `og:type`, `og:title`, `og:description`, `og:image` (absolute), `og:image:width`/`height` (1280/640), `og:image:alt`, `twitter:card=summary_large_image`. The image is `https://raw.githubusercontent.com/patrickballard/gpu-swarm/main/brand/social-card.png`: the repository the site already links everywhere. It doesn't depend on where or whether the site is hosted, so no URL is guessed, and there's no second copy of the PNG to keep in sync. The titles are the headline (front) and "Where does your computer land?" (measure). No tag spells the name (the card itself shows it). The alt text has no figures, so it can't go stale.
+- **Affects:** the two HTML heads. **The host test**: `raw.githubusercontent.com` is not in its list, so I add it there, with a comment that only link-preview robots fetch it and the page never contacts it. The "What this page contacts" list stays true, because a browser does not load `og:image`. Name test: no name. No generated region.
+- **Conflicts:** none with the honesty rule (the card is the generated record). **For the main session:** the image URL points at `main`, so previews show the right card only once this work is merged to `main`. GitHub's own repository social preview has to be uploaded by hand (Settings → Social preview).
+
+### 4. The front page lede says why the gap matters, in the project's own words
+- **Evidence:** copy-diagnose (fix 1): the stake ("what lets strangers' computers check each other's AI work") is four sections down, in "How it's measured, and why". The README's opening already says it.
+- **Change:** "Run the same AI model on two computers and the numbers never quite match. We measure the gap in public, so a computer that lies stands out. **That is what lets strangers' computers check each other's AI work.** Add yours from a browser tab."
+- **Affects:** `public/index.html` only. Not the headline (fixed), not the meta description.
+- **Conflicts:** none. The headline is unchanged, and the sentence already appears on the site.
+
+### 5. Hand-written figures that have drifted, or will
+- **Evidence:** brand-review (High). The front page says "42 automated tests"; `node --test` runs 49. The README's "How far honest machines differ" table has 7 rows; the record has 10, in different column names and rounding. The README image's alt text says "ten honest measurements … between 0 and 2 … at about 40", which will go stale with the next accepted row. The honesty rule: every figure comes from the ledger.
+- **Change:** front page: "Automated tests of the checking: cheats, colluding pairs, a lazy checker, a restart." README: replace the table with a pointer to the generated record, keeping the sentence on why text is never compared. README image alt: describe the picture without figures.
+- **Affects:** `public/index.html`, `README.md`, outside the generated regions. The README's `ledger:record` block and name comments are untouched; the staleness and name tests apply.
+- **Conflicts:** none.
+
+### 6. Old-name and costume words, and one inexact caption
+- **Evidence:** brand-review (Medium/Low), ux-copy.
+- **Change:**
+  - `index.html` inline script: "On loan to it right now" → "Lent to it right now".
+  - README: "you get a slip with your result" → "you see your result straight away"; "earned and purchased credits" → "received and purchased credits".
+  - Front page costs: "Your graphics card works hard while it runs" → "This computer works at full effort for a short while".
+  - Front caption: "Each dot is one computer's result." → "Each dot is one measurement."
+- **Affects:** `public/index.html`, `README.md`. The caption is outside the generated region. The swarm line shows only when a coordinator serves the page.
+- **Conflicts:** none. All of these move toward BRAND.md's word list.
+
+(Virality items for the README and launch are added below once `virality-research.md` is in.)
+
+---
+
+## Findings I will not act on, and why
+
+| Finding | Skill | Why not |
+|---|---|---|
+| Near-black dark theme with one vermilion accent reads as an "AI default" | frontend-design | Brand-fixed. Light is the identity. Recorded for the main session. |
+| Hairline rules between sections; Martian Mono for the axis and figures | frontend-design | Brand-fixed. |
+| Middle dots in "CSV · Method" and the table headings | frontend-design | Minor. The source line's form is brand-specified, and the dot separates two links. |
+| Start button disabled until the consent box is ticked, with no hint | ux-copy, accessibility | "No pre-ticked boxes" is fixed, and the box is directly above the button with a full sentence. |
+| Chart baseline at 1.24:1 | accessibility | Decorative. The dots and the text carry the meaning. |
+| Inline "CSV" and "Method" links are 27 × 18 px | accessibility | Exempt (inline in a sentence). Axe agrees. |
+| Axe "needs review" on code blocks and empty board tables | Axe | False positives (scrolled backgrounds; tables empty without swarm work). |
+| Skip-link focus differs on the 404 page | design-critique | Harmless in current browsers. |
+| Phone header wraps to two rows | frontend-design | A single row would need smaller type or a menu, and both are worse. |
+| A per-result preview picture when a result link is pasted | virality | Needs a server or one static page per accepted row. See "For the main session". |
+| Copy skills' stock advice to add urgency, social proof or "join thousands" | copy-diagnose, brand-review frameworks | **Overruled by the honesty rule.** No skill output here recommended any, and none will be added. |
+
+## For the main session
+(Filled in after the research: levers that would need the honesty rule or another fixed decision changed, and launch-plan recommendations.)
