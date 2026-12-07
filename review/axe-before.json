@@ -206,7 +206,7 @@
       {
        "target": "li:nth-child(1) > pre > code",
        "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
-       "html": "<code>git clone https://github.com/patrickballard/gpu-swarm\ncd gpu-swarm/native\nnpm install</code>"
+       "html": "<code>git clone https://github.com/honestweights/honest-weights\ncd gpu-swarm/native\nnpm install</code>"
       }
      ]
     }
@@ -226,7 +226,7 @@
       {
        "target": "li:nth-child(1) > pre > code",
        "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
-       "html": "<code>git clone https://github.com/patrickballard/gpu-swarm\ncd gpu-swarm/native\nnpm install</code>"
+       "html": "<code>git clone https://github.com/honestweights/honest-weights\ncd gpu-swarm/native\nnpm install</code>"
       }
      ]
     }
@@ -246,7 +246,7 @@
       {
        "target": "li:nth-child(1) > pre > code",
        "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
-       "html": "<code>git clone https://github.com/patrickballard/gpu-swarm\ncd gpu-swarm/native\nnpm install</code>"
+       "html": "<code>git clone https://github.com/honestweights/honest-weights\ncd gpu-swarm/native\nnpm install</code>"
       }
      ]
     }
@@ -266,7 +266,7 @@
       {
        "target": "li:nth-child(1) > pre > code",
        "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
-       "html": "<code>git clone https://github.com/patrickballard/gpu-swarm\ncd gpu-swarm/native\nnpm install</code>"
+       "html": "<code>git clone https://github.com/honestweights/honest-weights\ncd gpu-swarm/native\nnpm install</code>"
       }
      ]
     }
@@ -380,7 +380,7 @@
       {
        "target": "a[data-testid=\"repo-name-link\"]",
        "summary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element",
-       "html": "<a class=\"color-fg-default prc-Link-Link-9ZwDx\" data-component=\"Link\" data-testid=\"repo-name-link\" href=\"/patrickballard/gpu-swarm\" data-discover=\"true\">gpu-swa"
+       "html": "<a class=\"color-fg-default prc-Link-Link-9ZwDx\" data-component=\"Link\" data-testid=\"repo-name-link\" href=\"/honestweights/honest-weights\" data-discover=\"true\">gpu-swa"
       },
       {
        "target": ".mr-1",
@@ -686,7 +686,7 @@
       {
        "target": "li:nth-child(1) > pre > code",
        "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
-       "html": "<code>git clone https://github.com/patrickballard/gpu-swarm\ncd gpu-swarm/native\nnpm install</code>"
+       "html": "<code>git clone https://github.com/honestweights/honest-weights\ncd gpu-swarm/native\nnpm install</code>"
       }
      ]
     }
@@ -706,7 +706,7 @@
       {
        "target": "li:nth-child(1) > pre > code",
        "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
-       "html": "<code>git clone https://github.com/patrickballard/gpu-swarm\ncd gpu-swarm/native\nnpm install</code>"
+       "html": "<code>git clone https://github.com/honestweights/honest-weights\ncd gpu-swarm/native\nnpm install</code>"
       }
      ]
     }
@@ -726,7 +726,7 @@
       {
        "target": "li:nth-child(1) > pre > code",
        "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
-       "html": "<code>git clone https://github.com/patrickballard/gpu-swarm\ncd gpu-swarm/native\nnpm install</code>"
+       "html": "<code>git clone https://github.com/honestweights/honest-weights\ncd gpu-swarm/native\nnpm install</code>"
       }
      ]
     }
@@ -746,7 +746,7 @@
       {
        "target": "li:nth-child(1) > pre > code",
        "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
-       "html": "<code>git clone https://github.com/patrickballard/gpu-swarm\ncd gpu-swarm/native\nnpm install</code>"
+       "html": "<code>git clone https://github.com/honestweights/honest-weights\ncd gpu-swarm/native\nnpm install</code>"
       }
      ]
     }
@@ -860,7 +860,7 @@
       {
        "target": "a[data-testid=\"repo-name-link\"]",
        "summary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element",
-       "html": "<a class=\"color-fg-default prc-Link-Link-9ZwDx\" data-component=\"Link\" data-testid=\"repo-name-link\" href=\"/patrickballard/gpu-swarm\" data-discover=\"true\">gpu-swa"
+       "html": "<a class=\"color-fg-default prc-Link-Link-9ZwDx\" data-component=\"Link\" data-testid=\"repo-name-link\" href=\"/honestweights/honest-weights\" data-discover=\"true\">gpu-swa"
       },
       {
        "target": ".mr-1",
@@ -1142,7 +1142,7 @@
      "tag": "a",
      "id": "",
      "text": "one of GitHub's own machines",
-     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841",
+     "href": "https://github.com/honestweights/honest-weights/actions/runs/47714066841",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -1154,7 +1154,7 @@
      "tag": "a",
      "id": "",
      "text": "one of GitHub's own machines",
-     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47714945258",
+     "href": "https://github.com/honestweights/honest-weights/actions/runs/47714945258",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -1166,7 +1166,7 @@
      "tag": "a",
      "id": "",
      "text": "one of GitHub's own machines",
-     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47714945258",
+     "href": "https://github.com/honestweights/honest-weights/actions/runs/47714945258",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -1178,7 +1178,7 @@
      "tag": "a",
      "id": "",
      "text": "one of GitHub's own machines",
-     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841",
+     "href": "https://github.com/honestweights/honest-weights/actions/runs/47714066841",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -1190,7 +1190,7 @@
      "tag": "a",
      "id": "",
      "text": "one of GitHub's own machines",
-     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841",
+     "href": "https://github.com/honestweights/honest-weights/actions/runs/47714066841",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -1202,7 +1202,7 @@
      "tag": "a",
      "id": "",
      "text": "one of GitHub's own machines",
-     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47712950781",
+     "href": "https://github.com/honestweights/honest-weights/actions/runs/47712950781",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -1214,7 +1214,7 @@
      "tag": "a",
      "id": "",
      "text": "one of GitHub's own machines",
-     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47712950781",
+     "href": "https://github.com/honestweights/honest-weights/actions/runs/47712950781",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -1226,7 +1226,7 @@
      "tag": "a",
      "id": "",
      "text": "one of GitHub's own machines",
-     "href": "https://github.com/patrickballard/gpu-swarm/actions/runs/47714066841",
+     "href": "https://github.com/honestweights/honest-weights/actions/runs/47714066841",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -1310,7 +1310,7 @@
      "tag": "a",
      "id": "",
      "text": "project's README",
-     "href": "https://github.com/patrickballard/gpu-swarm#what-has-been-tested",
+     "href": "https://github.com/honestweights/honest-weights#what-has-been-tested",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -1394,7 +1394,7 @@
      "tag": "a",
      "id": "",
      "text": "The source, and how to use it, is on GitHub.",
-     "href": "https://github.com/patrickballard/gpu-swarm",
+     "href": "https://github.com/honestweights/honest-weights",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -1418,7 +1418,7 @@
      "tag": "a",
      "id": "",
      "text": "Known limits",
-     "href": "https://github.com/patrickballard/gpu-swarm#limits-you-should-know-about",
+     "href": "https://github.com/honestweights/honest-weights#limits-you-should-know-about",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -1578,7 +1578,7 @@
     {
      "tag": "pre",
      "id": "",
-     "text": "git clone https://github.com/patrickballard/gpu-swarm cd gpu",
+     "text": "git clone https://github.com/honestweights/honest-weights cd gpu",
      "href": null,
      "visible": true,
      "focusRing": true,
@@ -1603,7 +1603,7 @@
      "tag": "a",
      "id": "",
      "text": "Open an issue on GitHub",
-     "href": "https://github.com/patrickballard/gpu-swarm/issues/new?template=measurement.yml",
+     "href": "https://github.com/honestweights/honest-weights/issues/new?template=measurement.yml",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -1680,7 +1680,7 @@
      "tag": "a",
      "id": "result-send",
      "text": "Add it to the record",
-     "href": "https://github.com/patrickballard/gpu-swarm/issues/new",
+     "href": "https://github.com/honestweights/honest-weights/issues/new",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -1727,7 +1727,7 @@
     {
      "tag": "pre",
      "id": "",
-     "text": "git clone https://github.com/patrickballard/gpu-swarm cd gpu",
+     "text": "git clone https://github.com/honestweights/honest-weights cd gpu",
      "href": null,
      "visible": true,
      "focusRing": true,
@@ -1752,7 +1752,7 @@
      "tag": "a",
      "id": "",
      "text": "Open an issue on GitHub",
-     "href": "https://github.com/patrickballard/gpu-swarm/issues/new?template=measurement.yml",
+     "href": "https://github.com/honestweights/honest-weights/issues/new?template=measurement.yml",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -1949,7 +1949,7 @@
      "tag": "a",
      "id": "result-send",
      "text": "Add it to the record",
-     "href": "https://github.com/patrickballard/gpu-swarm/issues/new",
+     "href": "https://github.com/honestweights/honest-weights/issues/new",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -1996,7 +1996,7 @@
     {
      "tag": "pre",
      "id": "",
-     "text": "git clone https://github.com/patrickballard/gpu-swarm cd gpu",
+     "text": "git clone https://github.com/honestweights/honest-weights cd gpu",
      "href": null,
      "visible": true,
      "focusRing": true,
@@ -2021,7 +2021,7 @@
      "tag": "a",
      "id": "",
      "text": "Open an issue on GitHub",
-     "href": "https://github.com/patrickballard/gpu-swarm/issues/new?template=measurement.yml",
+     "href": "https://github.com/honestweights/honest-weights/issues/new?template=measurement.yml",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2289,7 +2289,7 @@
     {
      "tag": "pre",
      "id": "",
-     "text": "git clone https://github.com/patrickballard/gpu-swarm cd gpu",
+     "text": "git clone https://github.com/honestweights/honest-weights cd gpu",
      "href": null,
      "visible": true,
      "focusRing": true,
@@ -2314,7 +2314,7 @@
      "tag": "a",
      "id": "",
      "text": "Open an issue on GitHub",
-     "href": "https://github.com/patrickballard/gpu-swarm/issues/new?template=measurement.yml",
+     "href": "https://github.com/honestweights/honest-weights/issues/new?template=measurement.yml",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2511,7 +2511,7 @@
      "tag": "a",
      "id": "",
      "text": "gpu-swarm",
-     "href": "/patrickballard/gpu-swarm",
+     "href": "/honestweights/honest-weights",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2523,7 +2523,7 @@
      "tag": "a",
      "id": "",
      "text": "Code",
-     "href": "/patrickballard/gpu-swarm",
+     "href": "/honestweights/honest-weights",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2535,7 +2535,7 @@
      "tag": "a",
      "id": "",
      "text": "Issues",
-     "href": "/patrickballard/gpu-swarm/issues",
+     "href": "/honestweights/honest-weights/issues",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2547,7 +2547,7 @@
      "tag": "a",
      "id": "",
      "text": "Pull requests",
-     "href": "/patrickballard/gpu-swarm/pulls",
+     "href": "/honestweights/honest-weights/pulls",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2559,7 +2559,7 @@
      "tag": "a",
      "id": "",
      "text": "Actions",
-     "href": "/patrickballard/gpu-swarm/actions",
+     "href": "/honestweights/honest-weights/actions",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2571,7 +2571,7 @@
      "tag": "a",
      "id": "",
      "text": "Projects",
-     "href": "/patrickballard/gpu-swarm/projects",
+     "href": "/honestweights/honest-weights/projects",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2583,7 +2583,7 @@
      "tag": "a",
      "id": "",
      "text": "Security and quality",
-     "href": "/patrickballard/gpu-swarm/security",
+     "href": "/honestweights/honest-weights/security",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2595,7 +2595,7 @@
      "tag": "a",
      "id": "",
      "text": "Insights",
-     "href": "/patrickballard/gpu-swarm/pulse",
+     "href": "/honestweights/honest-weights/pulse",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2619,7 +2619,7 @@
      "tag": "a",
      "id": "",
      "text": "gpu-swarm",
-     "href": "/patrickballard/gpu-swarm",
+     "href": "/honestweights/honest-weights",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2679,7 +2679,7 @@
      "tag": "a",
      "id": "",
      "text": "1 Branch",
-     "href": "/patrickballard/gpu-swarm/branches",
+     "href": "/honestweights/honest-weights/branches",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2691,7 +2691,7 @@
      "tag": "a",
      "id": "",
      "text": "0 Tags",
-     "href": "/patrickballard/gpu-swarm/tags",
+     "href": "/honestweights/honest-weights/tags",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2739,7 +2739,7 @@
      "tag": "a",
      "id": "",
      "text": "commits by patrickballard",
-     "href": "/patrickballard/gpu-swarm/commits?author=patrickballard",
+     "href": "/honestweights/honest-weights/commits?author=patrickballard",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2751,7 +2751,7 @@
      "tag": "a",
      "id": "",
      "text": "Merge pull request",
-     "href": "/patrickballard/gpu-swarm/commit/664c5dfc34d357a5482d5874b5693e971f8caaaf",
+     "href": "/honestweights/honest-weights/commit/664c5dfc34d357a5482d5874b5693e971f8caaaf",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2763,7 +2763,7 @@
      "tag": "a",
      "id": "",
      "text": "#5",
-     "href": "https://github.com/patrickballard/gpu-swarm/pull/5",
+     "href": "https://github.com/honestweights/honest-weights/pull/5",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2775,7 +2775,7 @@
      "tag": "a",
      "id": "",
      "text": "from patrickballard/chore/publish-workflow",
-     "href": "/patrickballard/gpu-swarm/commit/664c5dfc34d357a5482d5874b5693e971f8caaaf",
+     "href": "/honestweights/honest-weights/commit/664c5dfc34d357a5482d5874b5693e971f8caaaf",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2811,7 +2811,7 @@
      "tag": "a",
      "id": "",
      "text": "Commit 664c5df",
-     "href": "/patrickballard/gpu-swarm/commit/664c5dfc34d357a5482d5874b5693e971f8caaaf",
+     "href": "/honestweights/honest-weights/commit/664c5dfc34d357a5482d5874b5693e971f8caaaf",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2823,7 +2823,7 @@
      "tag": "a",
      "id": "",
      "text": "20 Commits",
-     "href": "/patrickballard/gpu-swarm/commits/main/",
+     "href": "/honestweights/honest-weights/commits/main/",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2835,7 +2835,7 @@
      "tag": "a",
      "id": "",
      "text": ".github, (Directory)",
-     "href": "/patrickballard/gpu-swarm/tree/main/.github",
+     "href": "/honestweights/honest-weights/tree/main/.github",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2847,7 +2847,7 @@
      "tag": "a",
      "id": "",
      "text": "Add a hand-started workflow that publishes the static pages",
-     "href": "/patrickballard/gpu-swarm/commit/3f2ea2d6fb5690f3041d433b959c2bb5ea4ab176",
+     "href": "/honestweights/honest-weights/commit/3f2ea2d6fb5690f3041d433b959c2bb5ea4ab176",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2859,7 +2859,7 @@
      "tag": "a",
      "id": "",
      "text": "lib, (Directory)",
-     "href": "/patrickballard/gpu-swarm/tree/main/lib",
+     "href": "/honestweights/honest-weights/tree/main/lib",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2871,7 +2871,7 @@
      "tag": "a",
      "id": "",
      "text": "Record the Apple M2 Pro result in the cross-machine table",
-     "href": "/patrickballard/gpu-swarm/commit/364385995ad568db0bb85d57f76e6fcebed0049c",
+     "href": "/honestweights/honest-weights/commit/364385995ad568db0bb85d57f76e6fcebed0049c",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2883,7 +2883,7 @@
      "tag": "a",
      "id": "",
      "text": "native, (Directory)",
-     "href": "/patrickballard/gpu-swarm/tree/main/native",
+     "href": "/honestweights/honest-weights/tree/main/native",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2895,7 +2895,7 @@
      "tag": "a",
      "id": "",
      "text": "Relicense under the GNU Affero General Public License, versi",
-     "href": "/patrickballard/gpu-swarm/commit/6e298e402f9f2ea1c955d35e62dd391888afc41c",
+     "href": "/honestweights/honest-weights/commit/6e298e402f9f2ea1c955d35e62dd391888afc41c",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2907,7 +2907,7 @@
      "tag": "a",
      "id": "",
      "text": "public, (Directory)",
-     "href": "/patrickballard/gpu-swarm/tree/main/public",
+     "href": "/honestweights/honest-weights/tree/main/public",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2919,7 +2919,7 @@
      "tag": "a",
      "id": "",
      "text": "Work out a measurement's energy from watts, not from rounded",
-     "href": "/patrickballard/gpu-swarm/commit/099ec7f369195d692aaa97bb360183a6595a313e",
+     "href": "/honestweights/honest-weights/commit/099ec7f369195d692aaa97bb360183a6595a313e",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2931,7 +2931,7 @@
      "tag": "a",
      "id": "",
      "text": "results, (Directory)",
-     "href": "/patrickballard/gpu-swarm/tree/main/results",
+     "href": "/honestweights/honest-weights/tree/main/results",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2943,7 +2943,7 @@
      "tag": "a",
      "id": "",
      "text": "Add a browser measuring engine and a public ledger of measur",
-     "href": "/patrickballard/gpu-swarm/commit/e7ddedc79009df7ba43110cd8879efcb3466b20a",
+     "href": "/honestweights/honest-weights/commit/e7ddedc79009df7ba43110cd8879efcb3466b20a",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2955,7 +2955,7 @@
      "tag": "a",
      "id": "",
      "text": "scripts, (Directory)",
-     "href": "/patrickballard/gpu-swarm/tree/main/scripts",
+     "href": "/honestweights/honest-weights/tree/main/scripts",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2967,7 +2967,7 @@
      "tag": "a",
      "id": "",
      "text": "Add a browser measuring engine and a public ledger of measur",
-     "href": "/patrickballard/gpu-swarm/commit/e7ddedc79009df7ba43110cd8879efcb3466b20a",
+     "href": "/honestweights/honest-weights/commit/e7ddedc79009df7ba43110cd8879efcb3466b20a",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2979,7 +2979,7 @@
      "tag": "a",
      "id": "",
      "text": "test, (Directory)",
-     "href": "/patrickballard/gpu-swarm/tree/main/test",
+     "href": "/honestweights/honest-weights/tree/main/test",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -2991,7 +2991,7 @@
      "tag": "a",
      "id": "",
      "text": "Add a cost helper, a security policy and a contributor guide",
-     "href": "/patrickballard/gpu-swarm/commit/2b55b57addd22876306f831893c3b3595edd6c6d",
+     "href": "/honestweights/honest-weights/commit/2b55b57addd22876306f831893c3b3595edd6c6d",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -3003,7 +3003,7 @@
      "tag": "a",
      "id": "",
      "text": ".gitignore, (File)",
-     "href": "/patrickballard/gpu-swarm/blob/main/.gitignore",
+     "href": "/honestweights/honest-weights/blob/main/.gitignore",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -3015,7 +3015,7 @@
      "tag": "a",
      "id": "",
      "text": "Add gpu-swarm: a browser-tab volunteer swarm for batch embed",
-     "href": "/patrickballard/gpu-swarm/commit/646d6be047b713c09f8c3662ad3f3737eb09d581",
+     "href": "/honestweights/honest-weights/commit/646d6be047b713c09f8c3662ad3f3737eb09d581",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -3027,7 +3027,7 @@
      "tag": "a",
      "id": "",
      "text": "CONTRIBUTING.md, (File)",
-     "href": "/patrickballard/gpu-swarm/blob/main/CONTRIBUTING.md",
+     "href": "/honestweights/honest-weights/blob/main/CONTRIBUTING.md",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -3039,7 +3039,7 @@
      "tag": "a",
      "id": "",
      "text": "Say plainly that the browser measuring page is still being b",
-     "href": "/patrickballard/gpu-swarm/commit/8b4be03b3ba99b0d849926818fd252edc684a73e",
+     "href": "/honestweights/honest-weights/commit/8b4be03b3ba99b0d849926818fd252edc684a73e",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -3051,7 +3051,7 @@
      "tag": "a",
      "id": "",
      "text": "LICENSE, (File)",
-     "href": "/patrickballard/gpu-swarm/blob/main/LICENSE",
+     "href": "/honestweights/honest-weights/blob/main/LICENSE",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -3063,7 +3063,7 @@
      "tag": "a",
      "id": "",
      "text": "Relicense under the GNU Affero General Public License, versi",
-     "href": "/patrickballard/gpu-swarm/commit/6e298e402f9f2ea1c955d35e62dd391888afc41c",
+     "href": "/honestweights/honest-weights/commit/6e298e402f9f2ea1c955d35e62dd391888afc41c",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -3075,7 +3075,7 @@
      "tag": "a",
      "id": "",
      "text": "README.md, (File)",
-     "href": "/patrickballard/gpu-swarm/blob/main/README.md",
+     "href": "/honestweights/honest-weights/blob/main/README.md",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -3087,7 +3087,7 @@
      "tag": "a",
      "id": "",
      "text": "Give public swarms no paid features, and fix price rounding",
-     "href": "/patrickballard/gpu-swarm/commit/e867137e6d4f0595f703b7353e93819dd63501db",
+     "href": "/honestweights/honest-weights/commit/e867137e6d4f0595f703b7353e93819dd63501db",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -3099,7 +3099,7 @@
      "tag": "a",
      "id": "",
      "text": "SECURITY.md, (File)",
-     "href": "/patrickballard/gpu-swarm/blob/main/SECURITY.md",
+     "href": "/honestweights/honest-weights/blob/main/SECURITY.md",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -3111,7 +3111,7 @@
      "tag": "a",
      "id": "",
      "text": "Add a cost helper, a security policy and a contributor guide",
-     "href": "/patrickballard/gpu-swarm/commit/2b55b57addd22876306f831893c3b3595edd6c6d",
+     "href": "/honestweights/honest-weights/commit/2b55b57addd22876306f831893c3b3595edd6c6d",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -3123,7 +3123,7 @@
      "tag": "a",
      "id": "",
      "text": "coordinator.mjs, (File)",
-     "href": "/patrickballard/gpu-swarm/blob/main/coordinator.mjs",
+     "href": "/honestweights/honest-weights/blob/main/coordinator.mjs",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -3135,7 +3135,7 @@
      "tag": "a",
      "id": "",
      "text": "Give public swarms no paid features, and fix price rounding",
-     "href": "/patrickballard/gpu-swarm/commit/e867137e6d4f0595f703b7353e93819dd63501db",
+     "href": "/honestweights/honest-weights/commit/e867137e6d4f0595f703b7353e93819dd63501db",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -3147,7 +3147,7 @@
      "tag": "a",
      "id": "",
      "text": "grant.mjs, (File)",
-     "href": "/patrickballard/gpu-swarm/blob/main/grant.mjs",
+     "href": "/honestweights/honest-weights/blob/main/grant.mjs",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -3159,7 +3159,7 @@
      "tag": "a",
      "id": "",
      "text": "Add language-model jobs, purchasable credits, an operator fe",
-     "href": "/patrickballard/gpu-swarm/commit/93de0c3d22a2f072c7a3bfc9eeeaac7e904a5745",
+     "href": "/honestweights/honest-weights/commit/93de0c3d22a2f072c7a3bfc9eeeaac7e904a5745",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -3171,7 +3171,7 @@
      "tag": "a",
      "id": "",
      "text": "package.json, (File)",
-     "href": "/patrickballard/gpu-swarm/blob/main/package.json",
+     "href": "/honestweights/honest-weights/blob/main/package.json",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -3183,7 +3183,7 @@
      "tag": "a",
      "id": "",
      "text": "Relicense under the GNU Affero General Public License, versi",
-     "href": "/patrickballard/gpu-swarm/commit/6e298e402f9f2ea1c955d35e62dd391888afc41c",
+     "href": "/honestweights/honest-weights/commit/6e298e402f9f2ea1c955d35e62dd391888afc41c",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -3195,7 +3195,7 @@
      "tag": "a",
      "id": "",
      "text": "submit.mjs, (File)",
-     "href": "/patrickballard/gpu-swarm/blob/main/submit.mjs",
+     "href": "/honestweights/honest-weights/blob/main/submit.mjs",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -3207,7 +3207,7 @@
      "tag": "a",
      "id": "",
      "text": "Add gpu-swarm: a browser-tab volunteer swarm for batch embed",
-     "href": "/patrickballard/gpu-swarm/commit/646d6be047b713c09f8c3662ad3f3737eb09d581",
+     "href": "/honestweights/honest-weights/commit/646d6be047b713c09f8c3662ad3f3737eb09d581",
      "visible": true,
      "focusRing": true,
      "size": [
@@ -3488,7 +3488,7 @@
      "tag": "a",
      "id": "",
      "text": "app you install",
-     "href": "https://github.com/patrickballard/gpu-swarm#the-native-app",
+     "href": "https://github.com/honestweights/honest-weights#the-native-app",
      "visible": true,
      "focusRing": true,
      "size": [
