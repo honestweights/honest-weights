@@ -554,11 +554,11 @@ async function attach() {
     return;
   }
   // ?try=1 lets a tester run it anyway, to find out whether a device that is
-  // held back (so far only iPhones and iPads) really cannot cope.
-  if (device.appleMobile && !params.has('try')) {
+  // held back (so far only iPhones) really cannot cope.
+  if (device.iphone && !params.has('try')) {
     setState(
       'unsupported',
-      'This test does not fit on an iPhone or iPad yet. In testing, the browser closed the page while it was scoring, because it ran out of memory. Nothing was harmed and nothing was sent. Please open this page on a laptop or desktop computer instead.',
+      'This test does not fit on an iPhone yet. In testing, the browser closed the page while it was scoring, because it ran out of memory. Nothing was harmed and nothing was sent. An iPad, laptop or desktop computer can run it.',
     );
     return;
   }

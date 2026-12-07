@@ -285,6 +285,26 @@
     "type": "maintainer"
    },
    "firstOf": "An NVIDIA graphics card"
+  },
+  {
+   "id": "maintainer-ipad-air-m2",
+   "test": "smollm2-135m-q4-web-1",
+   "label": "iPad Air 11-inch (M2)",
+   "kind": "cpu",
+   "runtime": "browser",
+   "os": "iPadOS",
+   "browser": "Safari 18",
+   "worstMargin": 0,
+   "largestScoreGap": 0.0001,
+   "sameRival": 1,
+   "identicalDrafts": 8,
+   "drafts": 8,
+   "tamperedMargin": 15.71,
+   "withinLimits": true,
+   "measuredAt": "2026-12-07",
+   "source": {
+    "type": "maintainer"
+   }
   }
  ]
 }

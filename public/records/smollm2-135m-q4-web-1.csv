@@ -1,3 +1,4 @@
 id,test,label,kind,runtime,os,browser,worstMargin,largestScoreGap,sameRival,identicalDrafts,drafts,tamperedMargin,withinLimits,measuredAt,source
 apple-m4-cpu-browser,smollm2-135m-q4-web-1,Apple M4,cpu,browser,macOS,Chromium 156,0,0.0001,1,8,8,15.71,true,2026-12-07,maintainer
 apple-m4-gpu-browser,smollm2-135m-q4-web-1,Apple M4,gpu,browser,macOS,Chromium 156,0,0,1,8,8,15.71,true,2026-12-07,maintainer
+maintainer-ipad-air-m2,smollm2-135m-q4-web-1,iPad Air 11-inch (M2),cpu,browser,iPadOS,Safari 18,0,0.0001,1,8,8,15.71,true,2026-12-07,maintainer

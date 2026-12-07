@@ -39,7 +39,7 @@ Each `o` is one honest measurement, and `X` is the same answers with one word ch
 
 Source: test qwen3-4b-q4-native-1, Qwen3 4B, 4-bit; 11 measurements, the latest on 2026-12-07. [CSV](public/records/qwen3-4b-q4-native-1.csv) · [every row](public/ledger.json) · [method](#how-it-works)
 
-Two more measurements were made in a browser tab with a much smaller model. They are kept apart, because the two tests cannot be compared.
+Three more measurements were made in a browser tab with a much smaller model. They are kept apart, because the two tests cannot be compared.
 
 Nobody has measured yet: an AMD graphics card, an Intel graphics chip, an Intel processor, a Qualcomm Snapdragon chip, a phone.
 <!-- /ledger:record -->
