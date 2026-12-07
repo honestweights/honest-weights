@@ -21,7 +21,7 @@
   }
  ],
  "wanted": [
-  "An AMD graphics card",
+  "A separate AMD graphics card",
   "An Intel graphics chip",
   "An Intel processor",
   "A Qualcomm Snapdragon chip",
@@ -286,6 +286,28 @@
     "type": "issue",
     "url": "https://github.com/patrickballard/gpu-swarm/issues/18"
    }
+  },
+  {
+   "id": "issue-23",
+   "test": "smollm2-135m-q4-web-1",
+   "label": "AMD Radeon Vega 8 Graphics",
+   "kind": "gpu",
+   "runtime": "browser",
+   "os": "Windows",
+   "browser": "Brave 158",
+   "worstMargin": 0,
+   "largestScoreGap": 0.0001,
+   "sameRival": 1,
+   "identicalDrafts": 8,
+   "drafts": 8,
+   "tamperedMargin": 15.71,
+   "withinLimits": true,
+   "measuredAt": "2026-12-07",
+   "source": {
+    "type": "issue",
+    "url": "https://github.com/patrickballard/gpu-swarm/issues/23"
+   },
+   "firstOf": "AMD graphics"
   },
   {
    "id": "maintainer-colab-t4",

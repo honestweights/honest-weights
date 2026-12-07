@@ -198,8 +198,11 @@ test('the coverage panel updates itself when a missing kind arrives', () => {
   const panel = coverage(after);
   const [have, lack] = panel.split('\n');
   assert.ok(have.includes('NVIDIA RTX 4070') && have.includes('NVIDIA RTX 3060'));
-  assert.ok(!lack.includes('NVIDIA') && lack.includes('an AMD graphics card'));
-  assert.equal(askFor(after), 'Know someone with an AMD graphics card? Send them this page.');
+  assert.ok(!lack.includes('NVIDIA'));
+  // The page asks for the first kind still missing, whatever the record holds.
+  const next = after.wanted[0];
+  assert.ok(lack.includes(next.charAt(0).toLowerCase() + next.slice(1)));
+  assert.equal(askFor(after), `Know someone with ${next.charAt(0).toLowerCase() + next.slice(1)}? Send them this page.`);
 
   // The note is written beside the first row in the table, once, and the name
   // of whoever sent it in is shown only when the row carries one.
@@ -423,4 +426,14 @@ test('a chip name a browser has hidden is treated as unknown, not offered as the
   for (const name of ['AMD Radeon(TM) Graphics', 'Apple M4', 'NVIDIA GeForce RTX 3060']) assert.ok(!maskedName(name), name);
   // With no real name, a graphics run falls back to the adapter, then a plain description.
   assert.equal(labelFor({ renderer: null, adapter: { vendor: 'amd', architecture: 'gcn-5' }, system: 'Windows' }, false), 'amd gcn-5');
+});
+
+test('graphics built into an AMD processor count as AMD graphics, not as a separate AMD card', () => {
+  const gpu = (label) => ({ label, kind: 'gpu', os: 'Windows' });
+  assert.ok(!stillWanted([gpu('AMD Radeon Vega 8 Graphics')]).includes('AMD graphics'));
+  assert.ok(stillWanted([gpu('AMD Radeon Vega 8 Graphics')]).includes('A separate AMD graphics card'));
+  assert.ok(stillWanted([gpu('AMD Radeon(TM) Graphics')]).includes('A separate AMD graphics card'));
+  for (const card of ['AMD Radeon RX 580', 'AMD Radeon R9 200 Series', 'AMD Radeon HD 7850', 'Radeon RX 7900 XTX']) {
+    assert.ok(!stillWanted([gpu(card)]).includes('A separate AMD graphics card'), card);
+  }
 });

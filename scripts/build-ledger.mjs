@@ -58,7 +58,11 @@ const TESTS = [
 const WANTED = [
   // The vision page's first rung reads graphics by the same patterns.
   ['An NVIDIA graphics card', GRAPHICS.NVIDIA, 'gpu'],
-  ['An AMD graphics card', GRAPHICS.AMD, 'gpu'],
+  // Graphics built into an AMD processor count as AMD graphics, but not as a
+  // separate card, which is still wanted on its own (an AMD Radeon Vega 8,
+  // built in, was the first AMD graphics on the record, 7 December 2026).
+  ['AMD graphics', GRAPHICS.AMD, 'gpu'],
+  ['A separate AMD graphics card', /\bradeon\s*(rx|pro|r[579]|hd|vii)\b|\brx ?\d{3,4}\b|\bvega (56|64)\b/i, 'gpu'],
   ['An Intel graphics chip', GRAPHICS.Intel, 'gpu'],
   ['An Intel processor', /intel|core i\d|xeon/i, 'cpu'],
   ['A Qualcomm Snapdragon chip', /snapdragon|adreno|qualcomm/i, null],

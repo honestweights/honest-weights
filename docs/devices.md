@@ -13,10 +13,11 @@ Last updated 7 December 2026.
 | Apple M4 Mac | macOS | Safari | processor | Agrees. Safari offered the page no graphics chip (WebGPU), so it used the processor. |
 | iPad Air 11-inch (M2) | iPadOS 18.7 | Safari | processor | Agrees. A few minutes, on battery. |
 | A Windows computer with built-in AMD Radeon Graphics and a separate graphics card | Windows | Chrome | built-in AMD graphics | Agrees. The separate card was never offered to the page: asking for the high-performance chip, and setting Chrome to High performance in Windows, both left it on the built-in chip. Not yet known whether it is a desktop with the screen plugged into the motherboard. |
-| A laptop with an AMD Ryzen 5 3550H (built-in Radeon Vega graphics) | Windows | Brave 158 | processor | Agrees. About 90 seconds. Brave hides the graphics chip's name (it reports just "Brave", to resist fingerprinting) and offered the page no graphics chip. Sent in by a tester through "Add it to the record". |
+| A laptop with an AMD Ryzen 5 3550H | Windows | Brave 158 | processor | Agrees. About 90 seconds. Sent in by a tester through "Add it to the record". |
+| The same laptop's built-in AMD Radeon Vega 8 graphics | Windows | Brave 158 | graphics chip | Agrees, about 15 times faster than its processor (1.7 s to check, 5 s to write). Brave hides the chip's name (it reports just "Brave", to resist fingerprinting), but it does let the page use the chip. The first AMD graphics on the record. Sent in by the same tester. |
 | An iPhone (model not recorded) | iOS | Safari | processor | **Failed.** Safari closed the page twice while it was scoring ("A problem repeatedly occurred"): it ran out of memory. Since then iPhones are told before anything downloads that the test does not fit yet. |
 
-Not tried yet: any separate AMD or NVIDIA graphics card in a browser, Intel graphics, Firefox, Edge, Brave on a machine where it does offer a graphics chip, Linux desktops, ChromeOS, Android.
+Not tried yet: any separate AMD or NVIDIA graphics card in a browser, Intel graphics, Firefox, Edge, Linux desktops, ChromeOS, Android.
 
 ## The command-line test (`native/crosscheck.mjs`, Qwen3 4B, 2.5 GB)
 
