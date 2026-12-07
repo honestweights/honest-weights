@@ -1,6 +1,8 @@
 // Polls the coordinator once a second and redraws. Node labels come from
 // untrusted browsers, so everything is written with textContent.
 
+import { api } from './api.js';
+
 const $ = (id) => document.getElementById(id);
 
 function cell(text, className) {
@@ -118,7 +120,7 @@ let lastRead = null;
 
 async function tick() {
   try {
-    draw(await fetch('api/state').then((r) => r.json()));
+    draw(await fetch(api('api/state')).then((r) => r.json()));
     lastRead = new Date();
     $('main').classList.remove('stale');
   } catch {
@@ -158,7 +160,7 @@ const DEMO_PASSAGES = [
 
 async function seed(button, job) {
   $(button).disabled = true;
-  const response = await fetch('api/jobs', { method: 'POST', body: JSON.stringify(job) }).catch(() => null);
+  const response = await fetch(api('api/jobs'), { method: 'POST', body: JSON.stringify(job) }).catch(() => null);
   $('demo-note').textContent = response?.ok
     ? ''
     : 'Free demo jobs can only be seeded from the machine running the coordinator. Anyone else queues jobs with credits.';
@@ -177,5 +179,10 @@ $('demo-llm').addEventListener('click', () =>
   }),
 );
 
+// Every second beside a coordinator on this machine. A hosted coordinator
+// counts each request against a daily allowance, so there it is every ten
+// seconds, and never while the tab is hidden.
+const hosted = new URL(api('api/state')).origin !== location.origin;
 tick();
-setInterval(tick, 1000);
+setInterval(() => !document.hidden && tick(), hosted ? 10_000 : 1000);
+document.addEventListener('visibilitychange', () => !document.hidden && tick());

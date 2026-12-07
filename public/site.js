@@ -3,13 +3,16 @@
 //
 // The name is written once, in style.css, as --name. Each page's own title
 // says only what the page is, so it still reads properly with scripts off.
+
+import { api } from './api.js';
+
 const name = getComputedStyle(document.documentElement).getPropertyValue('--name').trim().replace(/^['"]|['"]$/g, '');
 if (name && !document.title.includes(name)) document.title = document.title ? `${document.title} · ${name}` : name;
 
 // The pages that lend, queue jobs and show the board need a coordinator behind
 // them. Served as plain files there is none, and the page says so.
 if (document.body.dataset.needs === 'swarm') {
-  fetch('api/config')
+  fetch(api('api/config'))
     .then((response) => {
       if (!response.ok) throw new Error('no swarm');
     })
