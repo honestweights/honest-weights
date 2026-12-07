@@ -46,19 +46,19 @@
         <dl class="leaders" aria-label="The record so far">
           <div>
             <dt>Machines measured</dt>
-            <dd>7</dd>
+            <dd id="fig-count">7</dd>
           </div>
           <div>
             <dt>Furthest an honest machine was from the reference</dt>
-            <dd>1.84</dd>
+            <dd id="fig-gap">1.84</dd>
           </div>
           <div>
             <dt>Where one changed word landed</dt>
-            <dd>40.4 to 40.8</dd>
+            <dd id="fig-swapped">40.4 to 40.8</dd>
           </div>
           <div>
-            <dt>NVIDIA or AMD graphics cards measured</dt>
-            <dd>0</dd>
+            <dt>Kinds of hardware nobody has measured yet</dt>
+            <dd id="fig-wanted">3 kinds</dd>
           </div>
         </dl>
 
@@ -98,13 +98,14 @@
 
           <figure class="gap">
             <div class="gap-ends" aria-hidden="true">
-              <span>Seven honest machines</span>
+              <span>Honest machines</span>
               <span>One word changed</span>
             </div>
             <div
               class="gap-track"
+              id="chart-track"
               role="img"
-              aria-label="A scale from 0 to 45. Seven honest machines all sit between 0 and 1.75. Answers are accepted up to 3. An answer with one word changed sits at about 40."
+              aria-label="A scale from 0 to 45. The honest machines all sit close to 0, well inside the limit of 3. An answer with one word changed sits at about 40. The figures are in the list below."
             >
               <span class="gap-zone accept"></span>
               <span class="gap-zone again"></span>
@@ -127,8 +128,8 @@
             </div>
             <dl class="leaders">
               <div>
-                <dt>Worst word, seven honest machines</dt>
-                <dd>0 to 1.75</dd>
+                <dt>Worst word, honest machines</dt>
+                <dd id="chart-honest">0 to 1.75</dd>
               </div>
               <div>
                 <dt>Accepted as honest</dt>
@@ -144,7 +145,7 @@
               </div>
               <div>
                 <dt>One word changed</dt>
-                <dd>40.4 to 40.8</dd>
+                <dd id="chart-swapped">40.4 to 40.8</dd>
               </div>
             </dl>
           </figure>
@@ -153,8 +154,12 @@
             them. The limits were set from this record and will move as it grows.
           </p>
 
-          <!-- ledger:start  One <tr> per measured machine. Vacant places follow the measured rows. -->
-          <div class="table-wrap" tabindex="0" role="region" aria-label="Machines measured so far">
+          <!--
+            These rows are the record as it stood when the page was written. ledger.js redraws
+            them from ledger.json when that file is there.
+          -->
+          <h3 class="record-heading" id="record-heading">Measured from the command line · Qwen3 4B</h3>
+          <div class="table-wrap" id="record-table" tabindex="0" role="region" aria-label="Machines measured so far">
             <table class="ledger" role="table">
               <thead>
                 <tr role="row">
@@ -238,7 +243,6 @@
               </tbody>
             </table>
           </div>
-          <!-- ledger:end -->
 
           <h3>What each column means</h3>
           <dl class="defs">
@@ -371,27 +375,25 @@
           <p>It needs Node 20 or newer and a browser with WebGPU. There is nothing to install.</p>
           <pre tabindex="0"><code>node coordinator.mjs</code></pre>
           <p>
-            <a href="https://github.com/patrickballard/gpu-swarm">The source, and how to use it, is on GitHub</a>, free
-            under the MIT licence.
+            <a href="https://github.com/patrickballard/gpu-swarm">The source, and how to use it, is on GitHub</a>. It is
+            free software under the GNU Affero General Public License, version 3.
           </p>
         </section>
       </div>
     </main>
 
     <footer class="foot">
-      <p>
-        <span class="name"></span> is the display name of the open-source project gpu-swarm. A prototype, under the MIT
-        licence.
-      </p>
+      <p><span class="name"></span> is the display name of the open-source project gpu-swarm. A prototype.</p>
       <p>No token, no coin. Nothing here is bought, sold or cashed out.</p>
       <p>
-        <a href="https://github.com/patrickballard/gpu-swarm">Source</a> ·
+        <a href="source">Source</a> · free software under the GNU Affero General Public License, version 3 ·
         <a href="https://github.com/patrickballard/gpu-swarm#limits-you-should-know-about">Known limits</a> ·
         <a href="fonts/README.md">Typefaces</a>
       </p>
     </footer>
 
     <script type="module" src="site.js"></script>
+    <script type="module" src="ledger.js"></script>
     <script type="module">
       // If a swarm is serving this page, say so and offer its pages. Opened as
       // a plain file, or hosted with nothing behind it, that part stays hidden.

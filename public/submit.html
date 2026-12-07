@@ -12,31 +12,39 @@
         if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
       } catch (e) {}
     </script>
-    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-    <link rel="preload" href="/fonts/besley-bold.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/atkinson-hyperlegible-mono.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/style.css" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="preload" href="fonts/besley-bold.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/atkinson-hyperlegible-mono.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
   </head>
-  <body>
+  <body data-needs="swarm">
     <a class="skip" href="#main">Skip to the page</a>
     <header class="site">
-      <a class="mark" href="/"><span></span><b class="sr"> front page</b></a>
+      <a class="mark" href="./"><span></span><b class="sr"> front page</b></a>
       <span class="chip">Prototype</span>
       <nav aria-label="Main">
-        <a href="/measure.html">Measure</a>
-        <a href="/#record">Record</a>
-        <a href="/#how">How it works</a>
-        <a href="/#swarm" aria-current="page">Swarm</a>
+        <a href="measure.html">Measure</a>
+        <a href="./#record">Record</a>
+        <a href="./#how">How it works</a>
+        <a href="./#swarm" aria-current="page">Swarm</a>
       </nav>
       <button class="quiet theme" id="theme" type="button">Theme: Auto</button>
     </header>
     <nav class="sub" aria-label="This swarm">
       <span class="label">This swarm</span>
-      <a href="/donate">Lend</a>
-      <a href="/submit" aria-current="page">Run a job</a>
-      <a href="/dashboard">Board</a>
+      <a href="donate">Lend</a>
+      <a href="submit" aria-current="page">Run a job</a>
+      <a href="dashboard">Board</a>
     </nav>
+
+    <div class="page narrow notice" id="no-swarm" hidden>
+      <div class="banner">
+        This page needs a running swarm, and there is none behind this copy of the site. Here you can
+        <a href="./#record">read the record</a> and <a href="measure.html">measure a machine</a>. To lend a computer or
+        run a job, <a href="./#swarm">run a swarm yourself</a>.
+      </div>
+    </div>
 
     <main class="page narrow" id="main">
       <h1>Run a job.</h1>
@@ -51,7 +59,7 @@
         <div class="stat"><b id="count">0</b><span>Texts in this job</span></div>
       </div>
       <p class="fine" id="no-account" hidden>
-        This browser has no account yet. <a href="/donate">Lend this computer first</a> to get credits, then come back.
+        This browser has no account yet. <a href="donate">Lend this computer first</a> to get credits, then come back.
       </p>
       <p class="fine" id="rate"></p>
 
@@ -135,14 +143,14 @@
     </main>
 
     <footer class="foot">
-      <p><span class="name"></span> is the display name of the open-source project gpu-swarm. A prototype, under the MIT licence.</p>
+      <p><span class="name"></span> is the display name of the open-source project gpu-swarm. A prototype.</p>
       <p>No token, no coin. Nothing here is bought, sold or cashed out.</p>
       <p>
-        <a href="https://github.com/patrickballard/gpu-swarm">Source</a> ·
-        <a href="/#tested">What has been tested</a>
+        <a href="source">Source</a> · free software under the GNU Affero General Public License, version 3 ·
+        <a href="./#tested">What has been tested</a>
       </p>
     </footer>
-    <script type="module" src="/site.js"></script>
-    <script type="module" src="/submit.js"></script>
+    <script type="module" src="site.js"></script>
+    <script type="module" src="submit.js"></script>
   </body>
 </html>

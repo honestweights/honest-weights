@@ -319,14 +319,19 @@ export function createCoordinator(options = {}) {
     const relative = PAGES[pathname] ?? pathname;
     const file = path.normalize(path.join(PUBLIC_DIR, relative));
     if (!file.startsWith(PUBLIC_DIR + path.sep)) return notFoundPage(res);
+    // An address with no extension also finds the page of that name, as it
+    // does on a static host: /measure serves measure.html.
+    const candidates = path.extname(file) ? [file] : [file, `${file}.html`];
     let content;
-    try {
-      content = await readFile(file);
-    } catch {
-      return notFoundPage(res);
+    let served;
+    for (const candidate of candidates) {
+      content = await readFile(candidate).catch(() => null);
+      served = candidate;
+      if (content) break;
     }
+    if (!content) return notFoundPage(res);
     res.writeHead(200, {
-      'content-type': CONTENT_TYPES[path.extname(file)] ?? 'application/octet-stream',
+      'content-type': CONTENT_TYPES[path.extname(served)] ?? 'application/octet-stream',
       'cache-control': 'no-cache',
     });
     res.end(content);

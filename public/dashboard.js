@@ -42,7 +42,7 @@ function downloadCell(job) {
   const td = document.createElement('td');
   if (job.status !== 'complete') return td;
   const link = document.createElement('a');
-  link.href = `/api/jobs/${encodeURIComponent(job.id)}/download`;
+  link.href = `api/jobs/${encodeURIComponent(job.id)}/download`;
   link.textContent = 'Download';
   td.append(link);
   return td;
@@ -121,7 +121,7 @@ let lastRead = null;
 
 async function tick() {
   try {
-    draw(await fetch('/api/state').then((r) => r.json()));
+    draw(await fetch('api/state').then((r) => r.json()));
     lastRead = new Date();
     $('main').classList.remove('stale');
   } catch {
@@ -161,7 +161,7 @@ const DEMO_PASSAGES = [
 
 async function seed(button, job) {
   $(button).disabled = true;
-  const response = await fetch('/api/jobs', { method: 'POST', body: JSON.stringify(job) }).catch(() => null);
+  const response = await fetch('api/jobs', { method: 'POST', body: JSON.stringify(job) }).catch(() => null);
   $('demo-note').textContent = response?.ok
     ? ''
     : 'Free demo jobs can only be seeded from the machine running the coordinator. Anyone else queues jobs with credits.';

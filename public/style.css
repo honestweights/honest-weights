@@ -899,6 +899,16 @@ details summary::-webkit-details-marker {
   color: var(--stamp);
 }
 
+/* The notice shown when a page needs a swarm and there is none. */
+.notice {
+  padding-top: var(--s5);
+  padding-bottom: 0;
+}
+
+.notice .banner {
+  margin: 0;
+}
+
 /* A notice about this tab in particular: trusted, or a demo of cheating. */
 .banner {
   border: 2px solid var(--caution);
@@ -1174,6 +1184,19 @@ td.wrap {
 
   .ledger td:first-child::before {
     content: none;
+  }
+}
+
+/* Where a row of the record came from, under the machine's name. */
+.whence {
+  display: block;
+  font: 400 0.8125rem/1.4 var(--text);
+  color: var(--pencil);
+}
+
+@media (min-width: 1000px) {
+  .section > .record-heading {
+    grid-column: 1 / -1;
   }
 }
 

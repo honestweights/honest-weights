@@ -21,7 +21,7 @@ export function saveKey(key) {
 
 // The account for `key`, or null if the coordinator does not know it.
 export async function fetchAccount(key) {
-  const response = await fetch('/api/accounts/me', { headers: { 'x-account-key': key } });
+  const response = await fetch('api/accounts/me', { headers: { 'x-account-key': key } });
   if (response.status === 401) return null;
   if (!response.ok) throw new Error(`coordinator answered HTTP ${response.status}`);
   return { key, ...(await response.json()) };
@@ -37,7 +37,7 @@ export async function currentAccount() {
 export async function ensureAccount() {
   const existing = await currentAccount();
   if (existing) return existing;
-  const response = await fetch('/api/accounts', { method: 'POST', body: '{}' });
+  const response = await fetch('api/accounts', { method: 'POST', body: '{}' });
   if (!response.ok) throw new Error(`could not create an account (HTTP ${response.status})`);
   const account = await response.json();
   saveKey(account.key);
@@ -45,7 +45,7 @@ export async function ensureAccount() {
 }
 
 export async function renameAccount(key, name) {
-  const response = await fetch('/api/accounts/me', {
+  const response = await fetch('api/accounts/me', {
     method: 'POST',
     headers: { 'x-account-key': key },
     body: JSON.stringify({ name }),

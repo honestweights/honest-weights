@@ -71,8 +71,9 @@
 
       <h2>In this browser tab.</h2>
       <!--
-        The measuring engine drives this panel through measure.js. Until one is
-        attached the panel says plainly that this way is not built yet.
+        measure.js runs this panel, and loads crosscheck-engine.js to do the
+        measuring. If that file is not there, the panel says plainly that this
+        way is not built yet.
         data-state: soon | checking | unsupported | ready | downloading | measuring | done | failed | stopped
       -->
       <div class="card" id="in-tab" data-state="soon">
@@ -99,6 +100,11 @@
               <dd id="device">Checking</dd>
             </div>
           </dl>
+          <p class="fine" id="device-note"></p>
+          <label class="field">
+            <span>What to call this machine in the record</span>
+            <input id="label" maxlength="80" autocomplete="off" />
+          </label>
           <label class="check">
             <input id="consent" type="checkbox" />
             <span>I have read what this costs. Download the model and use this computer's graphics card until it finishes or I stop it.</span>
@@ -153,6 +159,10 @@ npm install</code></pre>
         <h2 id="slip-machine">Apple M4, processor only</h2>
         <dl class="leaders">
           <div>
+            <dt>Ran in</dt>
+            <dd id="slip-ran">The command line</dd>
+          </div>
+          <div>
             <dt>Model</dt>
             <dd id="slip-model">Qwen3 4B</dd>
           </div>
@@ -182,8 +192,12 @@ npm install</code></pre>
         </p>
         <div class="actions" id="slip-actions" hidden>
           <a class="button" id="slip-send" href="https://github.com/patrickballard/gpu-swarm/issues/new">Add it to the record</a>
-          <button class="quiet" id="slip-copy" type="button">Copy the result line</button>
+          <button class="quiet" id="slip-copy" type="button">Copy the slip as text</button>
         </div>
+        <p class="fine" id="slip-sending" hidden>
+          The button opens a filled-in issue on GitHub. Nothing is sent until you press submit there yourself, and the
+          issue is public.
+        </p>
         <p class="fine" id="slip-copied" aria-live="polite"></p>
       </article>
       <p class="nb">
@@ -192,13 +206,10 @@ npm install</code></pre>
     </main>
 
     <footer class="foot">
-      <p>
-        <span class="name"></span> is the display name of the open-source project gpu-swarm. A prototype, under the MIT
-        licence.
-      </p>
+      <p><span class="name"></span> is the display name of the open-source project gpu-swarm. A prototype.</p>
       <p>No token, no coin. Nothing here is bought, sold or cashed out.</p>
       <p>
-        <a href="https://github.com/patrickballard/gpu-swarm">Source</a> ·
+        <a href="source">Source</a> · free software under the GNU Affero General Public License, version 3 ·
         <a href="./#tested">What has been tested</a>
       </p>
     </footer>
