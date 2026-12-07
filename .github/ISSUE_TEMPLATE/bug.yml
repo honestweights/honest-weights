@@ -1,0 +1,25 @@
+name: Something is broken
+description: The measuring page, the native app, or the site did something wrong.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. Error text helps most.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Device and browser
+      description: For example "Windows 11 laptop, Intel Iris Xe, Chrome 142", or "native app on Ubuntu 24.04, RTX 3060".
+    validations:
+      required: true
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot or output
+      description: Drag a screenshot here, or paste what the command printed.
+    validations:
+      required: false
