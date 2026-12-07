@@ -5,6 +5,8 @@
 //
 //   node crosscheck.mjs            score the reference drafts here and compare
 //   node crosscheck.mjs --cpu      the same, without the GPU
+//   (it first tries the GPU in a separate process, and falls back to --cpu
+//   with an explanation if the GPU library crashes; --skip-gpu-check skips that)
 //   node crosscheck.mjs --record   make this machine the reference
 //
 // It downloads the model on first use (2.5 GB for the default). If you run it
@@ -18,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { Catalogue } from '../lib/catalogue.mjs';
 import { createEngine, loadRuntime } from './engine.mjs';
 import { fetchModel } from './models.mjs';
+import { useGpuOrRestartOnCpu } from './gpu-check.mjs';
 
 const args = process.argv.slice(2);
 const has = (name) => args.includes(`--${name}`);
@@ -49,6 +52,7 @@ const llama = await loadRuntime(has('cpu') ? 'cpu' : 'auto');
 const machine = `${llama.gpu || 'cpu'}, ${os.cpus()[0]?.model.trim() ?? 'unknown CPU'}, ${process.platform} ${process.arch}`;
 say(`This machine: ${machine}`);
 const modelPath = await fetchModel(model, say);
+if (llama.gpu) useGpuOrRestartOnCpu(modelPath, say);
 let started = Date.now();
 const engine = await createEngine({ llama, modelPath, promptTemplate: model.promptTemplate });
 say(`Loaded ${model.name} in ${seconds(started)} s`);
