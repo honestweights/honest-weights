@@ -13,7 +13,13 @@ import { getLlama } from 'node-llama-cpp';
 const IMPOSSIBLE = 1000;
 
 // Loads the llama.cpp runtime: on the GPU if there is one, unless told 'cpu'.
-export const loadRuntime = (gpu = 'auto') => getLlama({ gpu: gpu === 'cpu' ? false : gpu, logLevel: 'error' });
+// For the GPU it prefers a library the donor built on this machine (with
+// `npx --no node-llama-cpp source download --gpu cuda`, for example, when the
+// ready-made one does not suit their driver), and otherwise uses the
+// ready-made one. Without "lastBuild", a local build is only used if it was
+// made with exactly the default settings.
+export const loadRuntime = (gpu = 'auto') =>
+  gpu === 'cpu' ? getLlama({ gpu: false, logLevel: 'error' }) : getLlama('lastBuild', { logLevel: 'error' });
 
 export async function createEngine({ modelPath, promptTemplate, gpu = 'auto', contextSize = 4096, llama: runtime }) {
   const llama = runtime ?? (await loadRuntime(gpu));

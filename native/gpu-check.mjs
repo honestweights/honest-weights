@@ -73,8 +73,8 @@ export function useGpuOrRestartOnCpu(modelPath, say = console.log) {
 // The child: load the model on the card and ask it for one next-token score,
 // the same kind of call the real work makes.
 async function child(modelPath) {
-  const { getLlama } = await import('node-llama-cpp');
-  const llama = await getLlama({ gpu: 'auto', logLevel: 'error' });
+  const { loadRuntime } = await import('./engine.mjs');
+  const llama = await loadRuntime('auto'); // the same choice of library as the real work
   const model = await llama.loadModel({ modelPath });
   const context = await model.createContext({ contextSize: 256 });
   const sequence = context.getSequence();
