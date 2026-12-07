@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { createCoordinator } from '../coordinator.mjs';
-import { cosine } from '../lib/swarm.mjs';
+import { cosine, Swarm } from '../lib/swarm.mjs';
 
 const DIM = 32;
 
@@ -75,7 +75,11 @@ function fakeLanguageWork(task, kind) {
       const honest = fakeWrite(task.instruction, text);
       // A machine whose arithmetic rounds differently: one token is the
       // model's close second choice instead of its first.
-      return kind === 'rounding' ? [honest[0] + 1, ...honest.slice(1)] : honest;
+      if (kind === 'rounding') return [honest[0] + 1, ...honest.slice(1)];
+      // A steering writer swaps in a near-tie at every position it can. Each
+      // swap is inside the margin limit; the number of them is not.
+      if (kind === 'steer') return [honest[0] + 2, honest[1] + 2, honest[2] + 2, honest[3]];
+      return honest;
     });
     return { outputs, texts: outputs.map(fakeDecode) };
   }
@@ -91,7 +95,8 @@ function fakeLanguageWork(task, kind) {
     const candidate = task.candidates[n];
     scores.push(candidate.map((_, i) => (guessing ? -0.5 : -((hashOf(text) + i * 37) % 100) / 100 + (Math.random() - 0.5) * 1e-4)));
     // A close second choice scores a little below the top; anything else is far off.
-    const below = (token, i) => (token === expected[i] ? 0 : token === expected[i] + 1 ? 5 : 40);
+    // A near-tie (+2) scores just below the top, inside the limit.
+    const below = (token, i) => (token === expected[i] ? 0 : token === expected[i] + 1 ? 5 : token === expected[i] + 2 ? 1 : 40);
     margins.push(candidate.map((token, i) => (guessing ? 0 : below(token, i))));
     rivals.push(candidate.map((_, i) => (guessing ? 0 : (hashOf(text) + i * 101) % 5000)));
   });
@@ -832,4 +837,51 @@ test('a dead link gets a page, an unknown API path gets JSON, and fonts are serv
   assert.equal(font.status, 200);
   assert.equal(font.headers.get('content-type'), 'font/woff2');
   assert.equal(Buffer.from(await font.arrayBuffer()).subarray(0, 4).toString('latin1'), 'wOF2');
+});
+
+test('a writer that picks near-ties far more often than honest machines is rewritten and soft-struck', async (t) => {
+  const { base, addNode } = await start(t);
+  const steer = addNode('steer', undefined, LLM);
+  await new Promise((resolve) => setTimeout(resolve, 50)); // let it park first so it gets a draft to write
+  for (let i = 0; i < 3; i++) addNode('honest', undefined, LLM);
+  const texts = sampleTexts(16);
+  const job = await queueLanguageJob(base, texts);
+  await waitFor(jobIsComplete(base, job.id), 'the language job to finish');
+  // Every token it swapped was within the margin limit, but none of its
+  // drafts was accepted: the published answers are the model's own.
+  await assertOutputsCorrect(base, job.id, texts);
+  const seen = (await stateOf(base)).workers.find((w) => w.id === steer.id);
+  assert.ok(steer.tasks > 0, 'the node should have been given work');
+  assert.ok(seen.softStrikes > 0 || seen.strikes > 0, 'steering should cost the writer something');
+});
+
+test('a writer whose average margin stays high is flagged for re-checking, and an honest one is not', () => {
+  const swarm = new Swarm();
+  const cheap = swarm.addWorker({ label: 'cheap copy' });
+  const honest = swarm.addWorker({ label: 'honest' });
+  // Measured: honest drafts re-scored on another machine average about 0.01.
+  for (let i = 0; i < 10; i++) {
+    swarm.recordMargins(cheap, { margins: Float32Array.from({ length: 60 }, () => 0.3) });
+    swarm.recordMargins(honest, { margins: Float32Array.from({ length: 60 }, (_, k) => (k === 0 ? 0.3 : 0)) });
+  }
+  assert.match(cheap.flagged ?? '', /average margin/);
+  assert.equal(honest.flagged, null);
+  // Too few tokens to judge: no flag yet, however high.
+  const early = swarm.addWorker({ label: 'early' });
+  swarm.recordMargins(early, { margins: Float32Array.from({ length: 60 }, () => 2) });
+  assert.equal(early.flagged, null);
+});
+
+test('soft strikes fade with good work and only become a strike when they pile up', () => {
+  const swarm = new Swarm();
+  const worker = swarm.addWorker({ label: 'sometimes off' });
+  swarm.softStrike(worker, 'wrote a draft outside the honest limit');
+  swarm.softStrike(worker, 'wrote a draft outside the honest limit');
+  assert.equal(worker.strikes, 0);
+  worker.softStrikes -= 1; // what accepted drafts do, a quarter at a time
+  swarm.softStrike(worker, 'wrote a draft outside the honest limit');
+  assert.equal(worker.strikes, 0, 'faded slips are forgiven');
+  swarm.softStrike(worker, 'wrote a draft outside the honest limit');
+  assert.equal(worker.strikes, 1, 'three at once become a real strike');
+  assert.equal(worker.softStrikes, 0);
 });
