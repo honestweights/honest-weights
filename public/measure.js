@@ -581,7 +581,7 @@ async function attach() {
   $('device-note').textContent = device.mobile
     ? 'This looks like a phone or tablet. It may run out of memory before it finishes. Nothing is harmed if it does.'
     : builtIn
-      ? 'That is the graphics built into the processor. If this computer also has a separate graphics card, a web page cannot choose it. You can try Windows Settings, then System, Display, Graphics: set your browser to High performance, restart it and reload this page. On some laptops even that does not change it. This built-in chip is worth measuring too.'
+      ? 'That is the graphics built into the processor. If this computer also has a separate graphics card, a web page cannot choose it. You can try Windows Settings, then System, Display, Graphics: set your browser to High performance, restart it and reload this page. On a desktop, check the screen is plugged into the graphics card, not the motherboard. On some computers even that does not change it. This built-in chip is worth measuring too.'
       : '';
   canRun = true;
   setState(params.has('stopped') ? 'stopped' : 'ready');
