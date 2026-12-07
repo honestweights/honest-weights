@@ -9,7 +9,17 @@
 // Nothing is sent anywhere. The result goes back to the page, and the person
 // decides whether to submit it.
 
-import { AutoTokenizer, AutoModelForCausalLM, Tensor } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+import { AutoTokenizer, AutoModelForCausalLM, Tensor, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+
+// A laptop with a power-saving graphics chip built into its processor and a
+// separate, faster graphics card gets the power-saving one unless a page asks
+// for the fast one (first seen on a laptop with integrated AMD graphics and a
+// dedicated card, 7 December 2026). Ask for it here and in the model runtime.
+// The runtime marks this option as deprecated in favour of handing it a
+// device, which would mean copying its list of required features; the option
+// still works and is the smaller risk.
+const HIGH_PERFORMANCE = { powerPreference: 'high-performance' };
+if (env?.backends?.onnx?.webgpu) env.backends.onnx.webgpu.powerPreference = 'high-performance';
 
 let tokenizer = null;
 let model = null;
@@ -22,7 +32,7 @@ async function load(reference, forceCpu) {
   device = 'wasm';
   adapter = null;
   if (!forceCpu && self.navigator.gpu) {
-    const gpu = await self.navigator.gpu.requestAdapter().catch(() => null);
+    const gpu = await self.navigator.gpu.requestAdapter(HIGH_PERFORMANCE).catch(() => null);
     if (gpu) {
       device = 'webgpu';
       adapter = { vendor: gpu.info?.vendor ?? '', architecture: gpu.info?.architecture ?? '' };
