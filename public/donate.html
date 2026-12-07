@@ -82,7 +82,29 @@
           <h2 class="label">It costs you</h2>
           <ul>
             <li>A download of about 90 MB, once.</li>
-            <li>Electricity. Your graphics card works while this tab is open: expect fans, warmth and a faster drain on a battery.</li>
+            <li>
+              <label class="field" for="power-class">
+                <span>Electricity. What kind of computer is this?</span>
+                <select id="power-class">
+                  <option value="built-in">A laptop or small computer with built-in graphics, including Apple silicon</option>
+                  <option value="mid-card">A desktop with a mid-range graphics card</option>
+                  <option value="big-card">A desktop with a high-end graphics card</option>
+                </select>
+              </label>
+              About <b id="power-hour">0.02 to 0.07</b> units an hour, or <b id="power-night">0.16 to 0.56</b> over an
+              eight-hour night. A unit is a kilowatt-hour, as on an electricity bill.
+            </li>
+            <li>
+              <label class="field" for="power-price">
+                <span>What you pay for a unit, if you want the cost worked out</span>
+                <input id="power-price" inputmode="decimal" autocomplete="off" placeholder="For example 0.30" />
+              </label>
+              <span id="power-cost" aria-live="polite"></span>
+            </li>
+            <li>
+              These figures are a rough guide from published power figures, not a measurement of your machine. A
+              plug-in meter at the wall is the only way to know. Expect fans, warmth and a faster drain on a battery.
+            </li>
             <li>Nothing else. Pause, or close the tab, at any time.</li>
           </ul>
         </div>
@@ -184,6 +206,7 @@
       </p>
     </footer>
     <script type="module" src="site.js"></script>
+    <script type="module" src="lending-cost.js"></script>
     <script type="module" src="app.js"></script>
   </body>
 </html>

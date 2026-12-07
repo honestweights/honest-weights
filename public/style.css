@@ -775,6 +775,21 @@ details summary::-webkit-details-marker {
   font-family: var(--mono);
 }
 
+.terms .field {
+  margin-bottom: var(--s2);
+}
+
+.terms select,
+.terms input {
+  font-size: 0.9375rem;
+}
+
+/* The worked-out cost appears only once a price is typed; its line is kept. */
+#power-cost {
+  display: block;
+  min-height: 3em;
+}
+
 /* A slip handed back after a measurement. */
 .result {
   position: relative;
