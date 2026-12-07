@@ -14,7 +14,7 @@
 
 const SCALE = 45; // the chart runs from 0 to 45
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
-const SOURCES = { ci: "one of GitHub's own machines", issue: 'sent in by its owner', maintainer: "the maintainer's machine" };
+const SOURCES = { ci: "one of GitHub's own machines", issue: 'sent in through an issue', maintainer: "the maintainer's machine" };
 
 const escape = (text) =>
   String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -115,7 +115,7 @@ function sourceLine(test, rows, pad, method = '#how') {
 }
 
 // The same rows as a spreadsheet can read them.
-const CSV_FIELDS = ['id', 'test', 'label', 'kind', 'runtime', 'os', 'browser', 'worstMargin', 'largestScoreGap', 'sameRival', 'identicalDrafts', 'drafts', 'tamperedMargin', 'withinLimits', 'measuredAt'];
+const CSV_FIELDS = ['id', 'test', 'label', 'kind', 'runtime', 'os', 'browser', 'worstMargin', 'largestScoreGap', 'sameRival', 'identicalDrafts', 'drafts', 'tamperedMargin', 'withinLimits', 'measuredAt', 'by'];
 
 export function csvFor(rows) {
   const cell = (value) => {
@@ -151,7 +151,8 @@ export function textSpread(rows) {
 }
 
 // "An NVIDIA graphics card" inside a sentence: only the article loses its capital.
-const lowerFirst = (text) => (/^An? /.test(text) ? text.replace(/^A/, 'a') : text.charAt(0).toLowerCase() + text.slice(1));
+// Lower-cases the first letter for use mid-sentence, but leaves a name in capitals (AMD, NVIDIA) alone.
+const lowerFirst = (text) => (/^An? /.test(text) ? text.replace(/^A/, 'a') : /^[A-Z]{2}/.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1));
 
 // ---- the tables --------------------------------------------------------------
 
@@ -176,8 +177,13 @@ function machineCell(row) {
   const words = SOURCES[row.source?.type];
   // Only an https address is made a link: the file is data, not markup.
   const url = String(row.source?.url ?? '');
-  const named = row.source?.type === 'issue' && row.by ? `sent in by ${escape(row.by)}` : words;
-  const source = !named ? '' : ` · ${/^https:\/\//.test(url) ? `<a href="${escape(url)}">${named}</a>` : named}`;
+  const linked = /^https:\/\//.test(url);
+  // A row sent in through an issue credits its sender by GitHub username, linked to their profile.
+  const credited = row.source?.type === 'issue' && row.by;
+  const issue = linked ? `<a href="${escape(url)}">issue ${escape(url.split('/').pop())}</a>` : '';
+  const source = credited
+    ? ` · sent in by <a href="https://github.com/${encodeURIComponent(row.by)}">@${escape(row.by)}</a>${issue ? ` on ${issue}` : ''}`
+    : !words ? '' : ` · ${linked ? `<a href="${escape(url)}">${words}</a>` : words}`;
   // The first accepted row for a kind of hardware nobody had measured keeps that note for good.
   const first = row.firstOf ? `<span class="whence first">The first ${escape(lowerFirst(String(row.firstOf)).replace(/^an? /, ''))} on the record.</span>` : '';
   return `<td role="cell">${escape(row.label)}<span class="whence">${escape(how)}${source}</span>${first}</td>`;

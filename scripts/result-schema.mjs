@@ -6,6 +6,8 @@
 
 const TESTS = new Set(['qwen3-4b-q4-native-1', 'smollm2-135m-q4-web-1']);
 const SOURCES = new Set(['ci', 'issue', 'maintainer']);
+// GitHub's own rule for usernames: letters, digits and single inner hyphens, up to 39 characters.
+export const GITHUB_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
 
 const isNumber = (value, low, high) => typeof value === 'number' && Number.isFinite(value) && value >= low && value <= high;
 const isWhole = (value, low, high) => Number.isInteger(value) && value >= low && value <= high;
@@ -21,7 +23,7 @@ export function problemsWith(row) {
   if (row === null || typeof row !== 'object' || Array.isArray(row)) return ['not an object'];
   const allowed = new Set([
     'id', 'test', 'label', 'kind', 'runtime', 'os', 'browser', 'worstMargin', 'largestScoreGap', 'sameRival',
-    'identicalDrafts', 'drafts', 'tamperedMargin', 'withinLimits', 'measuredAt', 'source',
+    'identicalDrafts', 'drafts', 'tamperedMargin', 'withinLimits', 'measuredAt', 'source', 'by',
   ]);
   for (const key of Object.keys(row)) need(allowed.has(key), `unknown field "${key}"`);
   need(typeof row.id === 'string' && /^[a-z0-9-]{3,60}$/.test(row.id), 'id must be lowercase letters, digits and hyphens');
@@ -44,6 +46,11 @@ export function problemsWith(row) {
   need(
     source && (source.url === undefined || (typeof source.url === 'string' && /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(issues|actions\/runs)\/\d+$/.test(source.url))),
     'source.url must be an issue or a workflow run on GitHub',
+  );
+  // Whoever sent a row in through an issue is credited by their GitHub username.
+  need(
+    row.by === undefined || (source?.type === 'issue' && typeof row.by === 'string' && GITHUB_LOGIN.test(row.by)),
+    'by must be the GitHub username that sent the row in through an issue',
   );
   return problems;
 }

@@ -2,7 +2,10 @@
 // Adds a submitted measurement to the ledger. A person runs this after reading
 // the issue, so nothing a stranger types reaches the public page unreviewed.
 //
-//   node scripts/accept-result.mjs <issue number> [--label "Hardware name"] --proof-checked
+//   node scripts/accept-result.mjs <issue number> [--label "Hardware name"] [--by username] --proof-checked
+//
+// The row credits the issue's author by GitHub username. When the result was
+// posted in a comment by someone else, name them with --by.
 //
 // A browser result's proof must be re-scored on public/verify.html first;
 // --proof-checked says that was done and it held. --no-proof "reason" is for
@@ -56,11 +59,14 @@ function rowFromNativeResult(result, label, { id, source }) {
   };
 }
 
-export function rowFromIssue(number, body, labelOverride) {
+// `by` is the GitHub username credited on the record: the issue's author, or
+// whoever posted the result in a comment.
+export function rowFromIssue(number, body, labelOverride, by) {
   const { hardware, result } = readIssueBody(body);
   const label = (labelOverride ?? hardware).trim();
   const about = { id: `issue-${number}`, source: { type: 'issue', url: `https://github.com/${REPOSITORY}/issues/${number}` } };
-  return result.runtime === 'browser' ? rowFromBrowserResult(result, label, about) : rowFromNativeResult(result, label, about);
+  const row = result.runtime === 'browser' ? rowFromBrowserResult(result, label, about) : rowFromNativeResult(result, label, about);
+  return by ? { ...row, by } : row;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -73,13 +79,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.error('Usage: node scripts/accept-result.mjs <issue number> [--label "Hardware name"]');
     process.exit(1);
   }
-  const body = execFileSync('gh', ['issue', 'view', String(number), '--repo', REPOSITORY, '--json', 'body', '--jq', '.body'], { encoding: 'utf8' });
+  const issue = JSON.parse(execFileSync('gh', ['issue', 'view', String(number), '--repo', REPOSITORY, '--json', 'body,author'], { encoding: 'utf8' }));
+  const body = issue.body;
+  const by = args.includes('--by') ? args[args.indexOf('--by') + 1] : issue.author.login;
   const blocked = proofProblem(readIssueBody(body).result, { proofChecked, noProof });
   if (blocked) {
     console.error(`Not accepted yet: ${blocked}.`);
     process.exit(1);
   }
-  const row = rowFromIssue(number, body, labelOverride);
+  const row = rowFromIssue(number, body, labelOverride, by);
   const problems = problemsWith(row);
   if (problems.length) {
     console.error(`Not accepted: ${problems.join('; ')}`);
@@ -87,7 +95,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   }
   writeFileSync(path.join(root, 'results', `${row.id}.json`), `${JSON.stringify(row, null, 2)}\n`);
   const changed = writeRecord();
-  console.log(`Added "${row.label}" (${row.kind}, ${row.runtime}, ${row.os}) as results/${row.id}.json.`);
+  console.log(`Added "${row.label}" (${row.kind}, ${row.runtime}, ${row.os}) as results/${row.id}.json, sent in by @${row.by}.`);
+  console.log(`Credit them on the pull request too: "Sent in by @${row.by}" in its description, and a Co-authored-by line in the commit.`);
   console.log(`Rebuilt: ${changed.join(', ') || 'nothing else changed'}.`);
   console.log(row.withinLimits ? 'It agrees with the reference.' : 'Note: it does NOT agree with the reference at the current limits. That is a finding worth looking at.');
 }

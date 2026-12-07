@@ -1,6 +1,6 @@
-id,test,label,kind,runtime,os,browser,worstMargin,largestScoreGap,sameRival,identicalDrafts,drafts,tamperedMargin,withinLimits,measuredAt,source
-apple-m4-cpu-browser,smollm2-135m-q4-web-1,Apple M4,cpu,browser,macOS,Chromium 156,0,0.0001,1,8,8,15.71,true,2026-12-07,maintainer
-apple-m4-gpu-browser,smollm2-135m-q4-web-1,Apple M4,gpu,browser,macOS,Chromium 156,0,0,1,8,8,15.71,true,2026-12-07,maintainer
-issue-18,smollm2-135m-q4-web-1,AMD Ryzen 5 3550H,cpu,browser,Windows,Brave 158,0,0.0001,1,8,8,15.71,true,2026-12-07,https://github.com/honestweights/honest-weights/issues/18
-issue-23,smollm2-135m-q4-web-1,AMD Radeon Vega 8 Graphics,gpu,browser,Windows,Brave 158,0,0.0001,1,8,8,15.71,true,2026-12-07,https://github.com/honestweights/honest-weights/issues/23
-maintainer-ipad-air-m2,smollm2-135m-q4-web-1,iPad Air 11-inch (M2),cpu,browser,iPadOS,Safari 18,0,0.0001,1,8,8,15.71,true,2026-12-07,maintainer
+id,test,label,kind,runtime,os,browser,worstMargin,largestScoreGap,sameRival,identicalDrafts,drafts,tamperedMargin,withinLimits,measuredAt,by,source
+apple-m4-cpu-browser,smollm2-135m-q4-web-1,Apple M4,cpu,browser,macOS,Chromium 156,0,0.0001,1,8,8,15.71,true,2026-12-07,,maintainer
+apple-m4-gpu-browser,smollm2-135m-q4-web-1,Apple M4,gpu,browser,macOS,Chromium 156,0,0,1,8,8,15.71,true,2026-12-07,,maintainer
+issue-18,smollm2-135m-q4-web-1,AMD Ryzen 5 3550H,cpu,browser,Windows,Brave 158,0,0.0001,1,8,8,15.71,true,2026-12-07,LynksMD,https://github.com/honestweights/honest-weights/issues/18
+issue-23,smollm2-135m-q4-web-1,AMD Radeon Vega 8 Graphics,gpu,browser,Windows,Brave 158,0,0.0001,1,8,8,15.71,true,2026-12-07,LynksMD,https://github.com/honestweights/honest-weights/issues/23
+maintainer-ipad-air-m2,smollm2-135m-q4-web-1,iPad Air 11-inch (M2),cpu,browser,iPadOS,Safari 18,0,0.0001,1,8,8,15.71,true,2026-12-07,,maintainer

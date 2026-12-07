@@ -10,7 +10,7 @@ body:
 
         The measuring page fills this form in for you. If you used the native command (`node native/crosscheck.mjs`), paste the `RESULT` line it printed.
 
-        A person reviews each row before it appears in the ledger, and we aim to do that within 48 hours. Results from the measuring page carry a proof that the model really ran, which the reviewer re-checks. Nothing here is personal: it is the name you give your hardware and a set of numbers.
+        A person reviews each row before it appears in the ledger, and we aim to do that within 48 hours. Results from the measuring page carry a proof that the model really ran, which the reviewer re-checks. Nothing here is personal: it is the name you give your hardware and a set of numbers, credited to your GitHub username.
   - type: input
     id: hardware
     attributes:
@@ -34,17 +34,11 @@ body:
       description: Drag a screenshot of the result screen here (or of the command's output). It helps the reviewer see the result came from the hardware named above.
     validations:
       required: true
-  - type: input
-    id: credit
-    attributes:
-      label: Name to thank
-      description: Optional. A name or handle to show beside your row, for example "sent in by Ada". Leave it empty and the row carries the hardware name only.
-    validations:
-      required: false
   - type: checkboxes
     id: consent
     attributes:
       label: Listing
+      description: Your row credits you by your GitHub username, linked to your profile, for example "sent in by @ada".
       options:
-        - label: I am happy for this result and hardware name to be listed publicly in the ledger.
+        - label: I am happy for this result, hardware name and my GitHub username to be listed publicly in the ledger.
           required: true

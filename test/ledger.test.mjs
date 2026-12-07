@@ -97,6 +97,11 @@ test('a well-formed submission is accepted and anything odd is refused', () => {
   bad({ extra: 'field' }, 'unknown field');
   bad({ source: { type: 'issue', url: 'https://example.com/evil' } }, 'source.url');
   bad({ id: '../../etc/passwd' }, 'id');
+  bad({ source: { type: 'issue', url: 'https://github.com/a/b/issues/1' }, by: '<script>' }, 'by');
+  bad({ source: { type: 'issue', url: 'https://github.com/a/b/issues/1' }, by: 'has space' }, 'by');
+  bad({ source: { type: 'issue', url: 'https://github.com/a/b/issues/1' }, by: '-leading-hyphen' }, 'by');
+  bad({ source: { type: 'ci' }, by: 'LynksMD' }, 'by');
+  assert.deepEqual(problemsWith({ ...goodRow(), source: { type: 'issue', url: 'https://github.com/a/b/issues/1' }, by: 'Lynks-MD2' }), []);
   assert.deepEqual(problemsWith(null), ['not an object']);
 });
 
@@ -117,6 +122,11 @@ test('an issue from the measuring page becomes a ledger row', () => {
   assert.equal(row.source.url, 'https://github.com/honestweights/honest-weights/issues/41');
   // The adapter details and timings are not kept: the ledger holds only what it shows.
   assert.equal(row.adapter, undefined);
+  // Whoever sent it in is credited by GitHub username, and only when known.
+  assert.equal(row.by, undefined);
+  const credited = rowFromIssue(41, body, undefined, 'ada');
+  assert.equal(credited.by, 'ada');
+  assert.deepEqual(problemsWith(credited), []);
 });
 
 test('a pasted RESULT line from the native command becomes a ledger row', () => {
@@ -208,7 +218,8 @@ test('the coverage panel updates itself when a missing kind arrives', () => {
   // of whoever sent it in is shown only when the row carries one.
   const tables = recordView({ ...after, rows: rows.map((row) => (row === first ? { ...row, by: 'Ada <b>' } : row)) }).blocks.tables;
   assert.equal(tables.split('The first NVIDIA graphics card on the record.').length - 1, 1);
-  assert.ok(tables.includes('sent in by Ada &lt;b&gt;'), 'a name is shown as text, never as markup');
+  assert.ok(tables.includes('sent in by <a href="https://github.com/Ada%20%3Cb%3E">@Ada &lt;b&gt;</a>'), 'a name is shown as text, never as markup');
+  assert.ok(!tables.includes('Ada <b>'));
 
   // With nothing missing, the panel says so and there is nothing to ask for.
   assert.ok(coverage({ rows, wanted: [] }).includes('Every kind of hardware on the list has been measured'));
