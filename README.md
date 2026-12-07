@@ -4,7 +4,7 @@
 
 Run the same AI model on two different computers and the numbers never quite match. <!-- name -->Honest Weights<!-- /name --> is a public record of by how much, so that a computer that lies, or cuts corners, stands out. That margin is what lets strangers' computers check each other's AI work.
 
-**[Measure your machine →](https://patrickballard.github.io/gpu-swarm/measure.html)** Two minutes in a browser tab, a 182 MB download, nothing installed, and nothing sent unless you choose to. Measuring needs no account. Adding a row needs a GitHub account. A person reviews each row before it is added, and we aim to do that within 48 hours.
+**[Measure your machine →](https://honestweights.github.io/honest-weights/measure.html)** Two minutes in a browser tab, a 182 MB download, nothing installed, and nothing sent unless you choose to. Measuring needs no account. Adding a row needs a GitHub account. A person reviews each row before it is added, and we aim to do that within 48 hours.
 
 ## The record so far
 
@@ -34,7 +34,7 @@ Nobody has measured yet: a separate AMD graphics card, an Intel graphics chip, a
 
 **The goal: every idle graphics card in the world, lent in a minute, running the best open AI models for anyone, with every answer checked in public by machines that didn't write it.**
 
-What stands in the way isn't the hardware but trust, and the record is the first step. Right now: <!-- ledger:ladder -->In progress. On the record: graphics from three of the four makers (NVIDIA, AMD and Apple). Not yet: Intel. Rows sent in by people outside the project: two, with graphics from AMD.<!-- /ledger:ladder --> The rest of the way is on the [Where this is going](https://patrickballard.github.io/gpu-swarm/vision.html) page. There is no token and no coin.
+What stands in the way isn't the hardware but trust, and the record is the first step. Right now: <!-- ledger:ladder -->In progress. On the record: graphics from three of the four makers (NVIDIA, AMD and Apple). Not yet: Intel. Rows sent in by people outside the project: two, with graphics from AMD.<!-- /ledger:ladder --> The rest of the way is on the [Where this is going](https://honestweights.github.io/honest-weights/vision.html) page. There is no token and no coin.
 
 ## How it works
 
@@ -44,8 +44,8 @@ Known gaps, stated plainly: a draft just outside the honest limit is rewritten a
 
 ## Help out
 
-- **Got hardware we haven't measured?** See the [measurement wanted](https://github.com/patrickballard/gpu-swarm/labels/measurement%20wanted) issues. It takes two minutes.
-- **Want to write code?** See the [good first issues](https://github.com/patrickballard/gpu-swarm/labels/good%20first%20issue) and [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Got hardware we haven't measured?** See the [measurement wanted](https://github.com/honestweights/honest-weights/labels/measurement%20wanted) issues. It takes two minutes.
+- **Want to write code?** See the [good first issues](https://github.com/honestweights/honest-weights/labels/good%20first%20issue) and [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Found a security problem?** See [SECURITY.md](SECURITY.md).
 
 ## Who made this

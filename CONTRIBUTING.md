@@ -9,7 +9,7 @@ The project's claim is that honest computers give answers close enough to check 
 **With the native app** (a larger model, and the more valuable result):
 
 ```bash
-git clone https://github.com/patrickballard/gpu-swarm
+git clone https://github.com/honestweights/honest-weights
 cd gpu-swarm/native
 npm install
 node crosscheck.mjs

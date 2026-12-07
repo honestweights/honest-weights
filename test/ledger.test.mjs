@@ -31,7 +31,7 @@ const goodRow = () => ({
   tamperedMargin: 15.7,
   withinLimits: true,
   measuredAt: '2026-12-08',
-  source: { type: 'issue', url: 'https://github.com/patrickballard/gpu-swarm/issues/12' },
+  source: { type: 'issue', url: 'https://github.com/honestweights/honest-weights/issues/12' },
 });
 
 test('every accepted measurement is well formed', () => {
@@ -114,7 +114,7 @@ test('an issue from the measuring page becomes a ledger row', () => {
   assert.equal(row.id, 'issue-41');
   assert.equal(row.kind, 'gpu');
   assert.equal(row.label, 'NVIDIA RTX 4070');
-  assert.equal(row.source.url, 'https://github.com/patrickballard/gpu-swarm/issues/41');
+  assert.equal(row.source.url, 'https://github.com/honestweights/honest-weights/issues/41');
   // The adapter details and timings are not kept: the ledger holds only what it shows.
   assert.equal(row.adapter, undefined);
 });
@@ -186,8 +186,8 @@ test('the coverage panel updates itself when a missing kind arrives', () => {
   const without = noteFirsts(real.rows.filter((row) => !(row.kind === 'gpu' && /nvidia/i.test(row.label))).map((row) => ({ ...row })));
   const before = { ...real, rows: without, wanted: stillWanted(without) };
   assert.ok(before.wanted.includes('An NVIDIA graphics card'));
-  const first = { ...goodRow(), id: 'issue-12', measuredAt: '2027-01-02', source: { type: 'issue', url: 'https://github.com/patrickballard/gpu-swarm/issues/12' } };
-  const second = { ...goodRow(), id: 'issue-30', label: 'NVIDIA RTX 3060', measuredAt: '2027-02-01', source: { type: 'issue', url: 'https://github.com/patrickballard/gpu-swarm/issues/30' } };
+  const first = { ...goodRow(), id: 'issue-12', measuredAt: '2027-01-02', source: { type: 'issue', url: 'https://github.com/honestweights/honest-weights/issues/12' } };
+  const second = { ...goodRow(), id: 'issue-30', label: 'NVIDIA RTX 3060', measuredAt: '2027-02-01', source: { type: 'issue', url: 'https://github.com/honestweights/honest-weights/issues/30' } };
   // Given in the wrong order, to show that the note goes by date and not by position.
   const rows = noteFirsts([second, first, ...before.rows.map((row) => ({ ...row }))]);
   const after = { ...before, rows, wanted: stillWanted(rows) };
@@ -298,7 +298,7 @@ test('a link to the front or measuring page previews with the social card', () =
     for (const key of ['og:title', 'og:description', 'og:image', 'og:image:alt']) assert.ok(meta(key), `${file} has no ${key}`);
     assert.equal(meta('twitter:card'), 'summary_large_image', file);
     // The picture is the repository's own card, so it exists and is the size the tags say.
-    const image = meta('og:image').match(/^https:\/\/raw\.githubusercontent\.com\/patrickballard\/gpu-swarm\/main\/(.+)$/)?.[1];
+    const image = meta('og:image').match(/^https:\/\/raw\.githubusercontent\.com\/honestweights\/honest-weights\/main\/(.+)$/)?.[1];
     assert.ok(image && existsSync(path.join(root, image)), `${file}: og:image is not a file in this repository`);
     assert.equal(`${meta('og:image:width')}x${meta('og:image:height')}`, '1280x640', file);
     // No figure in a preview: it would go stale when the record grows.
@@ -403,7 +403,7 @@ test('iPhones are told before anything downloads that the test does not fit yet,
 test('a result link becomes a checked row, and a link without a result is refused', async () => {
   const { readLink, rowFromLink } = await import('../scripts/add-from-link.mjs');
   // The owner's iPad Air (M2), as its "Copy a link" produced it on 7 December 2026.
-  const link = 'https://patrickballard.github.io/gpu-swarm/measure.html?r=eyJsYWJlbCI6IkFwcGxlIHNpbGljb24gcHJvY2Vzc29yIiwibW9kZWwiOiJTbW9sTE0yLTEzNU0tSW5zdHJ1Y3QiLCJyZXN1bHQiOnsidGVzdCI6InNtb2xsbTItMTM1bS1xNC13ZWItMSIsInJ1bnRpbWUiOiJicm93c2VyIiwiZGV2aWNlIjoid2FzbSIsIndvcnN0TWFyZ2luIjowLCJsYXJnZXN0U2NvcmVHYXAiOjAuMDAwMSwic2FtZVJpdmFsIjoxLCJpZGVudGljYWxEcmFmdHMiOjgsImRyYWZ0cyI6OCwidGFtcGVyZWRNYXJnaW4iOjE1LjcxLCJ3aXRoaW5MaW1pdHMiOnRydWUsIm1lYXN1cmVkQXQiOiIyMDI2LTEyLTA3In19';
+  const link = 'https://honestweights.github.io/honest-weights/measure.html?r=eyJsYWJlbCI6IkFwcGxlIHNpbGljb24gcHJvY2Vzc29yIiwibW9kZWwiOiJTbW9sTE0yLTEzNU0tSW5zdHJ1Y3QiLCJyZXN1bHQiOnsidGVzdCI6InNtb2xsbTItMTM1bS1xNC13ZWItMSIsInJ1bnRpbWUiOiJicm93c2VyIiwiZGV2aWNlIjoid2FzbSIsIndvcnN0TWFyZ2luIjowLCJsYXJnZXN0U2NvcmVHYXAiOjAuMDAwMSwic2FtZVJpdmFsIjoxLCJpZGVudGljYWxEcmFmdHMiOjgsImRyYWZ0cyI6OCwidGFtcGVyZWRNYXJnaW4iOjE1LjcxLCJ3aXRoaW5MaW1pdHMiOnRydWUsIm1lYXN1cmVkQXQiOiIyMDI2LTEyLTA3In19';
   assert.equal(readLink(link).label, 'Apple silicon processor');
   const row = rowFromLink(link, { os: 'iPadOS', label: 'iPad Air 11-inch (M2)', browser: 'Safari 18' });
   assert.deepEqual(problemsWith(row), []);
@@ -416,7 +416,7 @@ test('a result link becomes a checked row, and a link without a result is refuse
   for (const key of ['worstMargin', 'largestScoreGap', 'sameRival', 'identicalDrafts', 'drafts', 'tamperedMargin', 'withinLimits', 'measuredAt']) assert.equal(row[key], onRecord[key], key);
   // Without an operating system the row is refused by the schema.
   assert.ok(problemsWith(rowFromLink(link, {})).length > 0);
-  assert.throws(() => readLink('https://patrickballard.github.io/gpu-swarm/measure.html'), /no result/);
+  assert.throws(() => readLink('https://honestweights.github.io/honest-weights/measure.html'), /no result/);
 });
 
 test('a chip name a browser has hidden is treated as unknown, not offered as the machine name', async () => {

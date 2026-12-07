@@ -22,7 +22,7 @@ import { problemsWith, proofProblem, rowFromBrowserResult } from './result-schem
 import { writeRecord } from './build-ledger.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const REPOSITORY = 'patrickballard/gpu-swarm';
+const REPOSITORY = 'honestweights/honest-weights';
 
 // The issue form's answers arrive as "### Heading" sections in the body.
 export function readIssueBody(body) {

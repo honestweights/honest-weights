@@ -27,4 +27,4 @@ Not tried yet: any separate AMD or NVIDIA graphics card in a browser, Intel grap
 | GitHub's own machines: AMD EPYC (three kinds), ARM, Apple M1 and M2 Pro (virtual) | Linux, Windows, macOS | processor or graphics chip | Agree, on every pull request that touches the native app. |
 | NVIDIA Tesla T4 (Google Colab) | Linux | graphics card | Agrees, after building the CUDA library on the machine: the ready-made one crashed on its driver (580.82.07). The app now checks the card first and explains such a crash instead of dying. |
 
-If you try it on something not listed here, whatever happens, please [open an issue](https://github.com/patrickballard/gpu-swarm/issues/new/choose): a failure is as useful as a success.
+If you try it on something not listed here, whatever happens, please [open an issue](https://github.com/honestweights/honest-weights/issues/new/choose): a failure is as useful as a success.

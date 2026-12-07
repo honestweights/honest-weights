@@ -1,6 +1,6 @@
 # Honest Weights: the technical details
 
-Everything about how the project works, how to run it, what has been tested and its known limits. The short version is the [README](../README.md); the live site is https://patrickballard.github.io/gpu-swarm/.
+Everything about how the project works, how to run it, what has been tested and its known limits. The short version is the [README](../README.md); the live site is https://honestweights.github.io/honest-weights/.
 
 ## Measure your machine
 
@@ -11,7 +11,7 @@ This is the most useful thing anyone can do for the project. Measuring needs no 
 **From the command line**, with the larger model, which is a 2.5 GB download:
 
 1. Install [Node.js](https://nodejs.org), version 22 or newer (the LTS download is fine).
-2. Get the code: `git clone https://github.com/patrickballard/gpu-swarm`, or on GitHub press **Code**, then **Download ZIP**, and unzip it.
+2. Get the code: `git clone https://github.com/honestweights/honest-weights`, or on GitHub press **Code**, then **Download ZIP**, and unzip it.
 3. Open a terminal in that folder:
    - **Windows:** open the folder, click the address bar, type `powershell` and press Enter.
    - **Mac:** right-click the folder and choose **New Terminal at Folder**.
