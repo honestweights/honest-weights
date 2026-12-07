@@ -306,7 +306,8 @@ Not yet tested:
   1. Open the issue and look at the screenshot.
   2. Check that the chip name and timings fit that hardware.
   3. Paste the result JSON (or the result link) into `verify.html` on the site. It re-scores the proof on your machine. If it says the proof holds, the model really ran.
-  4. Then run `node scripts/accept-result.mjs <issue> --label "Chip name" --proof-checked`.
+  4. Then run `node scripts/accept-result.mjs <issue> --label "Chip name" --proof-checked`. The row credits the issue's author by GitHub username. If someone else posted the result in a comment, add `--by their-username`.
+  5. Credit them on the pull request as well: write "Sent in by @username" in its description, and end the commit message with `Co-authored-by: username <id+username@users.noreply.github.com>` (the id comes from `gh api users/username -q .id`), so GitHub counts it as their contribution.
 
   For someone without a GitHub account who sent a link, use `node scripts/add-from-link.mjs "<link>" --os Windows --label "Chip name" --proof-checked`. Results made before proofs existed (7 December 2026), and command-line results, need `--no-proof "reason"` instead. The proof shows the model ran. It cannot show which hardware it ran on, which is what the screenshot and the timings are for.
 
