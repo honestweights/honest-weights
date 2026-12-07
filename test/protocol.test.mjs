@@ -183,6 +183,57 @@ test('two nodes on sockets finish a job, and its result is the right one', async
   });
 });
 
+test('a socket is answered pong to a ping, even before hello', () => {
+  const protocol = createProtocol();
+  const conn = fakeSocket();
+  protocol.socketMessage(conn, JSON.stringify({ type: 'ping' }));
+  assert.deepEqual(conn.sent, [{ type: 'pong' }]);
+  assert.equal(conn.closed, null);
+});
+
+test('each outcome carries the balance of the account the node earns for', async () => {
+  const protocol = createProtocol({ chunkSize: 8 });
+  const conns = [];
+  for (let i = 0; i < 2; i++) {
+    const made = read(await protocol.handle(request('POST', '/api/accounts', { body: { name: `lender ${i}` } })));
+    const joined = await joinOverHttp(protocol, { account: made.key });
+    const conn = fakeSocket(`10.0.1.${i + 1}`);
+    protocol.socketMessage(conn, JSON.stringify({ type: 'hello', nodeId: joined.nodeId, token: joined.token, kinds: ['embed'] }));
+    conns.push(conn);
+  }
+  const job = await queue(protocol, texts(16));
+  const done = conns.map(() => new Set());
+  for (let round = 0; round < 10 && protocol.swarm.getJob(job.id).status === 'running'; round++) {
+    conns.forEach((conn, i) => answerTasks(protocol, conn, done[i]));
+  }
+  assert.equal(protocol.swarm.getJob(job.id).status, 'complete');
+  const balances = conns.flatMap((conn) => conn.sent.filter((m) => m.type === 'outcome').map((m) => m.balance));
+  assert.ok(balances.length > 0 && balances.every((b) => typeof b === 'number'));
+  // By the last outcome, every confirmed task has been paid for.
+  const last = conns.map((conn) => conn.sent.filter((m) => m.type === 'outcome').at(-1).balance);
+  assert.ok(last.some((b) => b > 0));
+});
+
+test('one address can only make so many accounts and nodes an hour; the operator is never limited', async () => {
+  const protocol = createProtocol({ limits: { accountsPerHour: 2, nodesPerHour: 3, maxNodes: 4 } });
+  const stranger = (pathname, body, address = '203.0.113.9') => protocol.handle(request('POST', pathname, { body, local: false, address }));
+  assert.equal((await stranger('/api/accounts', {})).status, 201);
+  assert.equal((await stranger('/api/accounts', {})).status, 201);
+  const third = await stranger('/api/accounts', {});
+  assert.equal(third.status, 429);
+  assert.match(read(third).error, /too many new accounts/);
+  assert.equal((await stranger('/api/accounts', {}, '203.0.113.10')).status, 201, 'another address is not affected');
+
+  for (let i = 0; i < 3; i++) assert.equal((await stranger('/api/nodes', { label: 'tab' })).status, 201);
+  assert.equal((await stranger('/api/nodes', { label: 'tab' })).status, 429);
+  // The fourth node fills the swarm; a fifth from anyone else is turned away.
+  assert.equal((await stranger('/api/nodes', { label: 'tab' }, '203.0.113.11')).status, 201);
+  assert.equal((await stranger('/api/nodes', { label: 'tab' }, '203.0.113.12')).status, 503);
+  // The operator's own machine still gets in.
+  assert.equal((await protocol.handle(request('POST', '/api/nodes', { body: { label: 'mine' } }))).status, 201);
+  for (let i = 0; i < 3; i++) assert.equal((await protocol.handle(request('POST', '/api/accounts', { body: {} }))).status, 201);
+});
+
 test('a Durable Object that slept knows its sockets again and starts unfinished jobs over', async (t) => {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'protocol-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));

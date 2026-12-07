@@ -179,5 +179,10 @@ $('demo-llm').addEventListener('click', () =>
   }),
 );
 
+// Every second beside a coordinator on this machine. A hosted coordinator
+// counts each request against a daily allowance, so there it is every ten
+// seconds, and never while the tab is hidden.
+const hosted = new URL(api('api/state')).origin !== location.origin;
 tick();
-setInterval(tick, 1000);
+setInterval(() => !document.hidden && tick(), hosted ? 10_000 : 1000);
+document.addEventListener('visibilitychange', () => !document.hidden && tick());

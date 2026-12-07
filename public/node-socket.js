@@ -31,8 +31,17 @@ function pack(header, vectors) {
 //                            object for language work
 //   setKinds(kinds)          after a language model finishes loading
 //   close()
-//   closed       a promise of { code, reason }
-export function openNodeSocket(url, { nodeId, token, kinds }, { timeoutMs = 10_000, onError } = {}) {
+//   closed       a promise of { code, reason }; code is NO_ANSWER if the line went dead
+// onOutcome(message) is called with each { taskId, status, balance? } the
+// coordinator sends back, so a page can show credits without asking.
+// A ping goes every 30 seconds. If nothing at all has come back for two
+// minutes the line is taken as dead (a router dropped it without a word) and
+// the session ends, so the node reconnects.
+const PING_EVERY_MS = 30_000;
+const SILENT_FOR_MS = 120_000;
+export const NO_ANSWER = 4008;
+
+export function openNodeSocket(url, { nodeId, token, kinds }, { timeoutMs = 10_000, onError, onOutcome } = {}) {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(url);
     ws.binaryType = 'arraybuffer';
@@ -46,6 +55,28 @@ export function openNodeSocket(url, { nodeId, token, kinds }, { timeoutMs = 10_0
       ws.close();
       reject(new Error('the coordinator did not answer on its WebSocket'));
     }, timeoutMs);
+    let heardAt = Date.now();
+    let tickedAt = Date.now();
+    let heartbeat = null;
+    function ended(code, reason) {
+      clearInterval(heartbeat);
+      markClosed({ code, reason });
+      waiting?.(null);
+      waiting = null;
+    }
+    function beat() {
+      const now = Date.now();
+      // If this timer itself ran late, the machine was busy or asleep and
+      // replies may still be queued: judge the silence on the next beat.
+      const onTime = now - tickedAt < PING_EVERY_MS * 1.5;
+      tickedAt = now;
+      if (onTime && now - heardAt > SILENT_FOR_MS) {
+        ended(NO_ANSWER, 'no answer from the coordinator');
+        ws.close();
+        return;
+      }
+      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'ping' }));
+    }
 
     const session = {
       closed,
@@ -69,6 +100,7 @@ export function openNodeSocket(url, { nodeId, token, kinds }, { timeoutMs = 10_0
 
     ws.addEventListener('open', () => ws.send(JSON.stringify({ type: 'hello', nodeId, token, kinds })));
     ws.addEventListener('message', ({ data }) => {
+      heardAt = Date.now();
       if (typeof data !== 'string') return;
       let message;
       try {
@@ -79,7 +111,10 @@ export function openNodeSocket(url, { nodeId, token, kinds }, { timeoutMs = 10_0
       if (message.type === 'ready') {
         ready = true;
         clearTimeout(timer);
+        heartbeat = setInterval(beat, PING_EVERY_MS);
         resolve(session);
+      } else if (message.type === 'outcome') {
+        onOutcome?.(message);
       } else if (message.type === 'task') {
         const { type, ...task } = message;
         if (waiting) {
@@ -93,9 +128,7 @@ export function openNodeSocket(url, { nodeId, token, kinds }, { timeoutMs = 10_0
     });
     ws.addEventListener('close', ({ code, reason }) => {
       clearTimeout(timer);
-      markClosed({ code, reason });
-      waiting?.(null);
-      waiting = null;
+      ended(code, reason);
       if (!ready) {
         const error = new Error(refused?.error ?? `the coordinator closed the WebSocket (${code})`);
         error.code = code;

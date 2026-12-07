@@ -18,6 +18,15 @@ import { SqlStore } from './storage.mjs';
 // every confirmed task, and the free plan allows 100,000 rows written a day.
 const FLUSH_EVERY_MS = 5_000;
 
+// Nodes send this every 30 seconds so that routers and proxies keep the line
+// open. Cloudflare answers it itself, without waking the object or counting it.
+const PING = JSON.stringify({ type: 'ping' });
+const PONG = JSON.stringify({ type: 'pong' });
+
+// More open sockets than this and new ones are turned away. Each node needs
+// one; the rest of the limits are in lib/protocol.mjs.
+const MAX_SOCKETS = 2500;
+
 export function configFrom(env) {
   return {
     apiKey: env.SWARM_API_KEY ?? '',
@@ -38,6 +47,7 @@ export class SwarmObject extends DurableObject {
     this.conns = new WeakMap();
     this.timer = null;
     this.flushedAt = Date.now();
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(PING, PONG));
     for (const ws of ctx.getWebSockets()) this.protocol.restoreSocket(this.connOf(ws));
     this.protocol.wake();
     this.schedule();
@@ -111,6 +121,7 @@ export class SwarmObject extends DurableObject {
 
     if (url.pathname === '/api/nodes/socket') {
       if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') return json(426, { error: 'this address takes a WebSocket' });
+      if (this.ctx.getWebSockets().length >= MAX_SOCKETS) return json(503, { error: 'the swarm is full right now; try again later' });
       const [client, server] = Object.values(new WebSocketPair());
       this.ctx.acceptWebSocket(server);
       server.serializeAttachment({ address, state: {} });

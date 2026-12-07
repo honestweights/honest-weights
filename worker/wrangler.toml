@@ -18,7 +18,9 @@ new_sqlite_classes = ["SwarmObject"]
 # Pages on these origins may call the API from the browser. Comma-separated.
 ALLOWED_ORIGINS = "https://honestweights.github.io"
 # "true" stops two nodes from one address or account checking each other.
-STRICT_PAIRING = "false"
+# On, now that cf-connecting-ip gives each node its real address: two tabs on one
+# machine, or one account's nodes, never check each other. Trusted nodes are exempt.
+STRICT_PAIRING = "true"
 
 # The operator's key for free jobs and trusted nodes is a secret, not a var:
 #   npx wrangler@4.165.0 secret put SWARM_API_KEY

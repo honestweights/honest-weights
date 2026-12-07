@@ -213,7 +213,11 @@ async function socketLoop() {
   while (state.running) {
     let session;
     try {
-      session = await openNodeSocket(socketUrl(state.config.socket), { nodeId: state.node.nodeId, token: state.node.token, kinds: state.kinds });
+      session = await openNodeSocket(
+        socketUrl(state.config.socket),
+        { nodeId: state.node.nodeId, token: state.node.token, kinds: state.kinds },
+        { onOutcome: ({ balance }) => showBalance(balance) },
+      );
     } catch (error) {
       if (!state.running) return 'paused';
       if (error.code === BANNED) return removed();
@@ -291,6 +295,7 @@ async function pollLoop() {
         body: vectors ? result : JSON.stringify(result),
       });
       if (sent.status === 403) return removed();
+      sent.json().then(({ balance }) => showBalance(balance)).catch(() => {});
       counted(task);
       backoff = 1000;
     } catch (error) {
@@ -361,8 +366,16 @@ function showAccount(account) {
     `Credited ${account.earned.toLocaleString()} so far, spent ${account.spent.toLocaleString()}.`;
 }
 
+// The coordinator sends the balance with every outcome, so this tab only
+// asks for the whole account now and then, and not while it is hidden.
+function showBalance(balance) {
+  if (!state.account || typeof balance !== 'number') return;
+  state.account.balance = balance;
+  $('credits').textContent = balance.toLocaleString();
+}
+
 async function refreshAccount() {
-  if (!state.account) return;
+  if (!state.account || document.hidden) return;
   const account = await fetchAccount(state.account.key).catch(() => null);
   if (account) showAccount(account);
 }
@@ -420,5 +433,6 @@ fetch(api('api/config'))
   })
   .catch(() => {});
 setInterval(render, 1000);
-setInterval(refreshAccount, 3000);
+setInterval(refreshAccount, 30_000);
+document.addEventListener('visibilitychange', () => !document.hidden && refreshAccount());
 if (params.has('autostart')) start();
