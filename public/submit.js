@@ -14,7 +14,7 @@ function model() {
   return state.config.models.find((candidate) => candidate.id === (picked === 'best' ? state.config.best : picked));
 }
 
-// The same sum the coordinator does: what the nodes are paid, plus its fee.
+// The same sum the coordinator does: what the nodes are credited, plus any fee it is set to add.
 function costOf(count) {
   const { replication, fee } = state.config;
   const perText = kind() === 'generate' ? model().credits.write + replication * model().credits.check : replication;
@@ -35,32 +35,26 @@ function refresh() {
   const count = lines().length;
   const cost = costOf(count);
   const generating = kind() === 'generate';
-  const unlisted = $('unlisted').checked;
   const account = state.account;
   $('count').textContent = count.toLocaleString();
   $('cost').textContent = cost.toLocaleString();
   $('balance').textContent = account ? account.balance.toLocaleString() : '-';
-  $('purchased').textContent = account ? account.purchasedBalance.toLocaleString() : '0';
-  $('account-id').textContent = account ? account.id : '(open the donate page once to get one)';
   $('no-account').hidden = Boolean(account);
   $('generate-fields').hidden = !generating;
-  $('public').disabled = unlisted;
   $('rate').textContent =
     `${generating ? `A job on ${model().name}` : 'An embedding job'} costs ${generating ? model().price : state.config.price.embed} credits per text` +
-    (state.config.fee ? `, which includes the operator's ${Math.round(state.config.fee * 100)}% fee.` : '.');
+    (state.config.fee ? `, which includes a ${Math.round(state.config.fee * 100)}% fee set by whoever runs this swarm.` : '.');
 
-  const available = account ? (unlisted ? account.purchasedBalance : account.balance) : 0;
+  const available = account ? account.balance : 0;
   let problem = '';
   if (!account) problem = 'You need an account with credits first.';
   else if (count > 0 && cost > available) {
-    problem = unlisted
-      ? `An unlisted job needs ${cost.toLocaleString()} purchased credits and you have ${available.toLocaleString()}.`
-      : `You are ${(cost - available).toLocaleString()} credits short. Donate a little longer, buy credits, or queue fewer texts.`;
+    problem = `You are ${(cost - available).toLocaleString()} credits short. Lend this computer a little longer, or queue fewer texts.`;
   } else if (count > 0 && generating && !$('instruction').value.trim()) {
     problem = 'Say what the language model should do with each text.';
   }
   $('problem').textContent = problem;
-  $('send').disabled = !account || count === 0 || Boolean(problem) || !(unlisted || $('public').checked);
+  $('send').disabled = !account || count === 0 || Boolean(problem) || !$('public').checked;
 }
 
 function resultsCell(job) {
@@ -70,7 +64,7 @@ function resultsCell(job) {
   button.type = 'button';
   button.className = 'quiet';
   button.textContent = 'Download';
-  // An unlisted job can only be fetched with the account key, so this cannot be a plain link.
+  // A job kept off the public board can only be fetched with the account key, so this cannot be a plain link.
   button.addEventListener('click', async () => {
     const response = await fetch(`/api/jobs/${encodeURIComponent(job.id)}/download`, { headers: { 'x-account-key': state.account.key } });
     if (!response.ok) return;
@@ -131,7 +125,7 @@ async function load() {
 }
 
 for (const id of ['texts', 'instruction']) $(id).addEventListener('input', refresh);
-for (const id of ['public', 'unlisted', 'model']) $(id).addEventListener('change', refresh);
+for (const id of ['public', 'model']) $(id).addEventListener('change', refresh);
 for (const radio of document.querySelectorAll('input[name="kind"]')) radio.addEventListener('change', refresh);
 
 $('file').addEventListener('change', async () => {
@@ -145,7 +139,6 @@ $('file').addEventListener('change', async () => {
 $('form').addEventListener('submit', async (event) => {
   event.preventDefault();
   $('send').disabled = true;
-  const unlisted = $('unlisted').checked;
   const response = await fetch('/api/jobs', {
     method: 'POST',
     headers: { 'x-account-key': state.account.key },
@@ -158,7 +151,6 @@ $('form').addEventListener('submit', async (event) => {
       description: $('description').value,
       texts: lines(),
       public: $('public').checked,
-      unlisted,
     }),
   }).catch(() => null);
   const body = await response?.json().catch(() => ({}));
@@ -170,9 +162,7 @@ $('form').addEventListener('submit', async (event) => {
   $('texts').value = '';
   $('public').checked = false;
   await load();
-  const where = unlisted
-    ? 'It is unlisted, so follow it under "Your jobs" below.'
-    : Object.assign(document.createElement('a'), { href: '/dashboard', textContent: 'Watch it on the job board' });
+  const where = Object.assign(document.createElement('a'), { href: '/dashboard', textContent: 'Watch it on the board' });
   $('note').replaceChildren(`Queued "${body.name}" for ${body.cost.toLocaleString()} credits. `, where);
 });
 

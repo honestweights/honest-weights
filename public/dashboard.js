@@ -54,7 +54,7 @@ function draw(state) {
     `Language models on offer: ${state.models.map((model) => `${model.name} (${model.nodes} ${model.nodes === 1 ? 'node' : 'nodes'})`).join(', ')}. ` +
     `One node writes each answer and ${state.config.replication} others check it against the model before it counts. ` +
     `Embeddings go to ${state.config.replication} nodes and count only when they agree. ` +
-    `Jobs and results are public unless paid to be unlisted. ` +
+    `Jobs and results are public. ` +
     (totals.trustedOnline
       ? `A trusted node is online and re-checking work${totals.unchecked ? `: ${totals.unchecked} tasks to go` : ''}.`
       : 'No trusted node is online, so results are only cross-checked between volunteers.');
@@ -64,8 +64,6 @@ function draw(state) {
   $('open').textContent = totals.openTasks.toLocaleString();
   $('checks').textContent = totals.checksPassed.toLocaleString();
   $('strikes').textContent = totals.strikes;
-  $('fees').textContent = state.treasury.fees.toLocaleString();
-  $('sold').textContent = state.treasury.granted.toLocaleString();
 
   const order = { computing: 0, idle: 1, banned: 2, offline: 3 };
   const workers = [...state.workers].sort((a, b) => order[a.state] - order[b.state] || a.joinedAt - b.joinedAt);

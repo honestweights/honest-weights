@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>On Loan: the board</title>
+    <title>The board</title>
     <meta name="description" content="Jobs, computers on loan and results on this swarm, live." />
     <meta name="color-scheme" content="light dark" />
     <script>
@@ -21,16 +21,22 @@
   <body>
     <a class="skip" href="#main">Skip to the page</a>
     <header class="site">
-      <a class="mark" href="/" aria-label="On Loan, front page"><span>On Loan</span></a>
+      <a class="mark" href="/"><span></span><b class="sr"> front page</b></a>
       <span class="chip">Prototype</span>
       <nav aria-label="Main">
-        <a href="/donate">Lend</a>
-        <a href="/submit">Run a job</a>
-        <a href="/dashboard" aria-current="page">Board</a>
+        <a href="/measure.html">Measure</a>
+        <a href="/#record">Record</a>
         <a href="/#how">How it works</a>
+        <a href="/#swarm" aria-current="page">Swarm</a>
       </nav>
       <button class="quiet theme" id="theme" type="button">Theme: Auto</button>
     </header>
+    <nav class="sub" aria-label="This swarm">
+      <span class="label">This swarm</span>
+      <a href="/donate">Lend</a>
+      <a href="/submit">Run a job</a>
+      <a href="/dashboard" aria-current="page">Board</a>
+    </nav>
 
     <main class="page" id="main">
       <div class="row">
@@ -49,8 +55,6 @@
         <div class="stat"><b id="open">0</b><span>Tasks waiting</span></div>
         <div class="stat"><b id="checks">0</b><span>Passed the operator's checks</span></div>
         <div class="stat"><b id="strikes">0</b><span>Bad results caught</span></div>
-        <div class="stat"><b id="fees">0</b><span>Credits kept as fees</span></div>
-        <div class="stat"><b id="sold">0</b><span>Credits sold</span></div>
       </div>
 
       <h2>Jobs.</h2>
@@ -81,12 +85,12 @@
           <thead>
             <tr>
               <th scope="col">Lender</th>
-              <th scope="col" class="num">Credits earned</th>
+              <th scope="col" class="num">Credits</th>
             </tr>
           </thead>
           <tbody id="donors"></tbody>
         </table>
-        <div class="empty" id="no-donors">Nobody has earned credits yet.</div>
+        <div class="empty" id="no-donors">Nobody has been credited yet.</div>
       </div>
 
       <h2>Computers.</h2>
@@ -111,7 +115,8 @@
     </main>
 
     <footer class="foot">
-      <p>On Loan is the working name of the open-source project gpu-swarm. A prototype, under the MIT licence.</p>
+      <p><span class="name"></span> is the display name of the open-source project gpu-swarm. A prototype, under the MIT licence.</p>
+      <p>No token, no coin. Nothing here is bought, sold or cashed out.</p>
       <p>
         <a href="https://github.com/patrickballard/gpu-swarm">Source</a> ·
         <a href="/#tested">What has been tested</a>

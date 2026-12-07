@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>On Loan: run a job</title>
+    <title>Run a job</title>
     <meta name="description" content="Spend credits to have an open language model work through your texts." />
     <meta name="color-scheme" content="light dark" />
     <script>
@@ -21,22 +21,28 @@
   <body>
     <a class="skip" href="#main">Skip to the page</a>
     <header class="site">
-      <a class="mark" href="/" aria-label="On Loan, front page"><span>On Loan</span></a>
+      <a class="mark" href="/"><span></span><b class="sr"> front page</b></a>
       <span class="chip">Prototype</span>
       <nav aria-label="Main">
-        <a href="/donate">Lend</a>
-        <a href="/submit" aria-current="page">Run a job</a>
-        <a href="/dashboard">Board</a>
+        <a href="/measure.html">Measure</a>
+        <a href="/#record">Record</a>
         <a href="/#how">How it works</a>
+        <a href="/#swarm" aria-current="page">Swarm</a>
       </nav>
       <button class="quiet theme" id="theme" type="button">Theme: Auto</button>
     </header>
+    <nav class="sub" aria-label="This swarm">
+      <span class="label">This swarm</span>
+      <a href="/donate">Lend</a>
+      <a href="/submit" aria-current="page">Run a job</a>
+      <a href="/dashboard">Board</a>
+    </nav>
 
     <main class="page narrow" id="main">
       <h1>Run a job.</h1>
       <p class="lede">
-        Spend credits to have an open language model work through your texts, or to make them searchable. Earn
-        credits by lending this computer, or buy them.
+        Spend credits to have an open language model work through your texts, or to make them searchable. You get
+        credits by lending this computer.
       </p>
 
       <div class="stats">
@@ -45,7 +51,7 @@
         <div class="stat"><b id="count">0</b><span>Texts in this job</span></div>
       </div>
       <p class="fine" id="no-account" hidden>
-        This browser has no account yet. <a href="/donate">Lend this computer first</a> to earn credits, then come back.
+        This browser has no account yet. <a href="/donate">Lend this computer first</a> to get credits, then come back.
       </p>
       <p class="fine" id="rate"></p>
 
@@ -101,14 +107,8 @@
         <label class="check">
           <input id="public" type="checkbox" />
           <span>
-            These texts are mine to share, contain nothing private, and may be published together with the results.
-          </span>
-        </label>
-        <label class="check">
-          <input id="unlisted" type="checkbox" />
-          <span>
-            Keep this job unlisted, so only I can see and download it. Paid for with purchased credits only (you have
-            <span id="purchased">0</span>). The computers that run it still see the texts they are given.
+            These texts are mine to share, contain nothing personal or confidential, and may be published together with the
+            results. The computers that do the work see them.
           </span>
         </label>
         <button id="send" disabled>Queue the job</button>
@@ -132,16 +132,11 @@
         </table>
         <div class="empty" id="no-mine">You have not queued anything yet.</div>
       </div>
-
-      <h2>Buying credits.</h2>
-      <p class="fine">
-        Credits can be bought from whoever runs this swarm. Give them your account id,
-        <code id="account-id">-</code>, and they add the credits to it. Never give anyone your account key.
-      </p>
     </main>
 
     <footer class="foot">
-      <p>On Loan is the working name of the open-source project gpu-swarm. A prototype, under the MIT licence.</p>
+      <p><span class="name"></span> is the display name of the open-source project gpu-swarm. A prototype, under the MIT licence.</p>
+      <p>No token, no coin. Nothing here is bought, sold or cashed out.</p>
       <p>
         <a href="https://github.com/patrickballard/gpu-swarm">Source</a> ·
         <a href="/#tested">What has been tested</a>

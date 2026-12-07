@@ -1,4 +1,4 @@
-// The donor's account: a random key the browser keeps. It decides who earns
+// The lender's account: a random key the browser keeps. It decides who gets
 // the credits for this device's work, and who may spend them.
 
 const STORAGE_KEY = 'gpu-swarm-account';

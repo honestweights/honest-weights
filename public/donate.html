@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>On Loan: lend this computer</title>
+    <title>Lend this computer</title>
     <meta
       name="description"
-      content="While this tab is open, your graphics card does AI work for other people and earns you credits."
+      content="While this tab is open, your graphics card does AI work for other people, and you get credits for it."
     />
     <meta name="color-scheme" content="light dark" />
     <script>
@@ -24,16 +24,22 @@
   <body>
     <a class="skip" href="#main">Skip to the page</a>
     <header class="site">
-      <a class="mark" href="/" aria-label="On Loan, front page"><span>On Loan</span></a>
+      <a class="mark" href="/"><span></span><b class="sr"> front page</b></a>
       <span class="chip">Prototype</span>
       <nav aria-label="Main">
-        <a href="/donate" aria-current="page">Lend</a>
-        <a href="/submit">Run a job</a>
-        <a href="/dashboard">Board</a>
+        <a href="/measure.html">Measure</a>
+        <a href="/#record">Record</a>
         <a href="/#how">How it works</a>
+        <a href="/#swarm" aria-current="page">Swarm</a>
       </nav>
       <button class="quiet theme" id="theme" type="button">Theme: Auto</button>
     </header>
+    <nav class="sub" aria-label="This swarm">
+      <span class="label">This swarm</span>
+      <a href="/donate" aria-current="page">Lend</a>
+      <a href="/submit">Run a job</a>
+      <a href="/dashboard">Board</a>
+    </nav>
 
     <main class="page narrow" id="main">
       <div class="banner" id="trusted-banner" hidden>
@@ -51,9 +57,28 @@
 
       <h1>Lend this computer.</h1>
       <p class="lede">
-        While this tab is open, your graphics card does AI work for other people. You earn credits for it, and spend
+        While this tab is open, your graphics card does AI work for other people. You get credits for it, and spend
         them to put an open language model to work on your own texts. Nothing to install.
       </p>
+
+      <div class="terms">
+        <div>
+          <h2 class="label">You get</h2>
+          <ul>
+            <li>1 credit for each text your computer handles and another computer confirms.</li>
+            <li>Credits pay for jobs of your own on this swarm.</li>
+            <li>They are not money. They cannot be bought or cashed out.</li>
+          </ul>
+        </div>
+        <div>
+          <h2 class="label">It costs you</h2>
+          <ul>
+            <li>A download of about 90 MB, once.</li>
+            <li>Electricity. Your graphics card works while this tab is open: expect fans, warmth and a faster drain on a battery.</li>
+            <li>Nothing else. Pause, or close the tab, at any time.</li>
+          </ul>
+        </div>
+      </div>
 
       <button id="toggle">Start lending</button>
 
@@ -65,12 +90,13 @@
 
       <label class="check">
         <input id="llm" type="checkbox" />
+        <!-- The figures below are the defaults. The page replaces them with what this swarm reports. -->
         <span>
-          Also run the language model <span id="llm-name">-</span>. It is a one-time download of
-          <span id="llm-size">several GB</span> and needs a capable GPU, and it earns far more:
-          <span id="llm-earn">more credits per text</span>. With a strong GPU, the
+          Also run the language model <span id="llm-name">Qwen3 4B (browser)</span>. It is a one-time download of
+          <span id="llm-size">2.8 GB</span> and needs a capable GPU, and it brings in far more:
+          <span id="llm-earn">6 credits for each text it writes and 2 for each one it checks</span>. With a strong GPU, the
           <a href="https://github.com/patrickballard/gpu-swarm#the-native-donor-app">app you install</a> runs larger
-          models and earns more again.
+          models and brings in more again.
         </span>
       </label>
       <p class="fine" id="llm-status" aria-live="polite"></p>
@@ -98,13 +124,13 @@
             </span>
           </label>
           <label class="field">
-            <span>Account key. Keep it private: whoever has it can spend your credits.</span>
+            <span>Account key. Keep it to yourself: whoever has it can spend your credits.</span>
             <span class="inline">
               <input id="key" type="password" readonly />
               <button class="quiet" id="copy-key">Copy</button>
             </span>
           </label>
-          <p class="fine">Account id, safe to share and needed to buy credits: <code id="account-id">-</code></p>
+          <p class="fine">Account id, safe to share: <code id="account-id">-</code></p>
           <p class="fine">
             <span id="lifetime"></span>
             <a href="/submit">Spend credits on a job</a>
@@ -122,7 +148,7 @@
 
       <h2>What you are agreeing to.</h2>
       <ul class="fine">
-        <li>Your browser downloads the model <code id="model">-</code> once (about 90 MB) and keeps it.</li>
+        <li>Your browser downloads the model <code id="model">Xenova/all-MiniLM-L6-v2</code> once (about 90 MB) and keeps it.</li>
         <li>
           The swarm sends short pieces of other people's text. Your graphics card turns each into a list of numbers, or
           with the language model writes a response to it or checks one that another computer wrote, and sends that
@@ -130,9 +156,8 @@
         </li>
         <li>Every result is checked against a second computer, so no single one is trusted, including yours.</li>
         <li>
-          You earn 1 credit for each text your computer turns into numbers and another confirms. Queuing a job of that
-          kind costs <span id="price">2</span> credits per text: two computers do each one, and whoever runs the swarm
-          adds a fee.
+          You get 1 credit for each text your computer turns into numbers and another confirms. A job of that kind
+          costs whoever queues it <span id="price">2</span> credits per text.
         </li>
         <li>
           Jobs are public by default: anyone can read their texts and download their results. Whatever a job's
@@ -143,7 +168,8 @@
     </main>
 
     <footer class="foot">
-      <p>On Loan is the working name of the open-source project gpu-swarm. A prototype, under the MIT licence.</p>
+      <p><span class="name"></span> is the display name of the open-source project gpu-swarm. A prototype, under the MIT licence.</p>
+      <p>No token, no coin. Nothing here is bought, sold or cashed out.</p>
       <p>
         <a href="https://github.com/patrickballard/gpu-swarm">Source</a> ·
         <a href="/#tested">What has been tested</a>

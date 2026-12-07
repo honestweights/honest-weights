@@ -46,23 +46,34 @@
   font-display: swap;
 }
 
-/* Stand-ins sized to match, so nothing moves when the real font arrives. */
+/*
+  Stand-ins sized to match, so nothing moves when the real font arrives.
+  Measured in Chromium on macOS: a line of Besley Bold is 5% wider than the
+  same line in Georgia Bold, and Atkinson Hyperlegible Next is 1% narrower
+  than Arial.
+*/
 @font-face {
   font-family: 'Besley Fallback';
   src: local('Georgia Bold'), local('Georgia-Bold'), local('Georgia');
   font-weight: 700;
-  size-adjust: 108%;
+  size-adjust: 105%;
 }
 
 @font-face {
   font-family: 'Atkinson Fallback';
   src: local('Arial');
-  size-adjust: 101%;
+  size-adjust: 99%;
 }
 
 /* ---- 2. Tokens ---------------------------------------------------------- */
 
 :root {
+  /*
+    The display name. This is the one place it is written: the mark, the
+    footers and the browser tab's title all read it from here.
+  */
+  --name: 'On Loan';
+
   color-scheme: light;
   --desk: #ffffff;
   --manila: #f3e6c0;
@@ -218,6 +229,21 @@ body {
   text-decoration: none;
 }
 
+.mark span::before,
+.name::before {
+  content: var(--name);
+}
+
+/* Read aloud, not shown. */
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .mark span {
   display: inline-block;
   font: 700 1rem/1 var(--display);
@@ -257,7 +283,8 @@ body {
   margin: 0 calc(-1 * var(--s2));
 }
 
-.site nav a {
+.site nav a,
+.sub a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -269,13 +296,34 @@ body {
   border-bottom: 3px solid transparent;
 }
 
-.site nav a:hover {
+.site nav a:hover,
+.sub a:hover {
   border-bottom-color: var(--band);
 }
 
-.site nav a[aria-current='page'] {
+.site nav a[aria-current='page'],
+.sub a[aria-current='page'] {
   border-bottom-color: var(--stamp);
   color: var(--stamp);
+}
+
+/* The pages that belong to a running swarm have a second row of their own. */
+.sub {
+  width: 100%;
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 0 var(--s4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--s1);
+  background: var(--manila);
+  border-bottom: 1px solid var(--band);
+}
+
+.sub .label {
+  margin-right: var(--s3);
+  color: var(--ink);
 }
 
 @media (min-width: 720px) {
@@ -334,9 +382,16 @@ h1 {
 }
 
 h1.display {
-  font-size: clamp(2.375rem, 8vw + 0.5rem, 4.25rem);
-  line-height: 1.02;
+  font-size: clamp(2rem, 4.2vw + 1rem, 3.5rem);
+  line-height: 1.05;
   letter-spacing: -0.02em;
+}
+
+/* A headline of two sentences sets one to a line where there is room. */
+@media (min-width: 720px) {
+  h1.display span {
+    display: block;
+  }
 }
 
 h2 {
@@ -658,6 +713,7 @@ details summary::-webkit-details-marker {
   flex: 1;
   display: flex;
   align-items: baseline;
+  column-gap: 0.35em;
   min-width: 0;
   font-size: 0.9375rem;
 }
@@ -670,6 +726,137 @@ details summary::-webkit-details-marker {
   margin: 0 var(--s2);
   border-bottom: 2px dotted var(--rule);
   transform: translateY(-0.25em);
+}
+
+/*
+  What you get and what it costs, side by side and drawn alike, so the cost
+  is never the small print.
+*/
+.terms {
+  display: grid;
+  gap: var(--s3);
+  margin: 0 0 var(--s5);
+}
+
+@media (min-width: 600px) {
+  .terms {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.terms > div {
+  background: var(--manila);
+  border: 1px solid var(--band);
+  border-top: 3px solid var(--ink);
+  border-radius: var(--corner);
+  padding: var(--s4);
+}
+
+.terms h2,
+.terms h3 {
+  margin: 0 0 var(--s2);
+  color: var(--ink);
+}
+
+.terms ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.terms li {
+  padding: var(--s2) 0;
+  border-top: 1px solid var(--band);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.terms li b {
+  font-family: var(--mono);
+}
+
+/* A slip handed back after a measurement. */
+.result {
+  position: relative;
+  border-top: 3px solid var(--ink);
+  margin: 0 0 var(--s5);
+}
+
+.result header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin-bottom: var(--s3);
+}
+
+.result h2 {
+  margin: 0 0 var(--s3);
+  font-size: 1.375rem;
+  overflow-wrap: anywhere;
+}
+
+.result .leaders {
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--band);
+  border-radius: 0;
+  background: none;
+}
+
+/*
+  The measuring panel shows one group at a time, chosen by its state. Each
+  group lists the states it belongs to as classes.
+*/
+#in-tab .when {
+  display: none;
+}
+
+#in-tab[data-state='soon'] .when.soon,
+#in-tab[data-state='unsupported'] .when.unsupported,
+#in-tab[data-state='checking'] .when.checking,
+#in-tab[data-state='ready'] .when.ready,
+#in-tab[data-state='downloading'] .when.downloading,
+#in-tab[data-state='measuring'] .when.measuring,
+#in-tab[data-state='done'] .when.done,
+#in-tab[data-state='failed'] .when.failed,
+#in-tab[data-state='stopped'] .when.stopped {
+  display: block;
+}
+
+#in-tab .when > :last-child {
+  margin-bottom: 0;
+}
+
+#in-tab .leaders {
+  margin-bottom: var(--s4);
+}
+
+/* A list of terms and what they mean. */
+.defs {
+  margin: 0 0 var(--s4);
+  max-width: 65ch;
+}
+
+.defs dt {
+  font-weight: 700;
+  margin-top: var(--s3);
+}
+
+.defs dd {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.steps pre {
+  margin-top: var(--s2);
+}
+
+/* A finding that falls outside the limits is marked, not refused. */
+.tag.outside {
+  color: var(--caution);
+  border: 1.5px dashed var(--caution);
 }
 
 /* On a wide page a long slip is written in two columns. */
@@ -805,6 +992,22 @@ progress[hidden] {
   margin: 0;
 }
 
+/* Lines the job page fills in after it loads keep their place meanwhile. */
+#rate {
+  min-height: 3em;
+}
+
+#no-account[hidden] {
+  display: block !important;
+  visibility: hidden;
+}
+
+@media (min-width: 600px) {
+  #rate {
+    min-height: 1.5em;
+  }
+}
+
 /* A status is a stamp: capitals in a ruled box, turned two degrees. */
 .tag {
   display: inline-block;
@@ -903,6 +1106,77 @@ td.wrap {
   min-width: 14rem;
 }
 
+/*
+  The record. On a phone each row becomes a small slip of its own: the
+  machine's name, then each figure on a leader line with its label.
+*/
+@media (max-width: 699px) {
+  .ledger thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .ledger,
+  .ledger tbody,
+  .ledger tr,
+  .ledger td {
+    display: block;
+    width: 100%;
+  }
+
+  .ledger tr {
+    padding: var(--s3) 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .ledger tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .ledger td,
+  .ledger td.num {
+    display: flex;
+    align-items: baseline;
+    padding: 3px 0;
+    border: 0;
+    white-space: normal;
+    text-align: right;
+  }
+
+  /* Label, then a line of dots, then the figure that is the cell's own text. */
+  .ledger td::before {
+    content: attr(data-label);
+    order: -2;
+    text-align: left;
+    font: 400 0.875rem/1.5 var(--text);
+    color: var(--pencil);
+  }
+
+  .ledger td[data-label]::after {
+    content: '';
+    order: -1;
+    flex: 1;
+    min-width: var(--s5);
+    margin: 0 var(--s2);
+    border-bottom: 2px dotted var(--rule);
+    transform: translateY(-0.25em);
+  }
+
+  .ledger td:first-child {
+    display: block;
+    text-align: left;
+    font-weight: 700;
+    padding-bottom: var(--s1);
+  }
+
+  .ledger td:first-child::before {
+    content: none;
+  }
+}
+
 /* A short table that should fit a phone: let its cells wrap. */
 .fit th,
 .fit td {
@@ -952,7 +1226,15 @@ td.wrap {
 /* ---- 11. Landing page pieces -------------------------------------------- */
 
 .hero {
-  padding: var(--s6) 0 var(--s5);
+  padding: var(--s5) 0 var(--s5);
+}
+
+.hero .leaders {
+  max-width: 40rem;
+}
+
+.hero .terms {
+  max-width: 40rem;
 }
 
 .hero .lede {
@@ -1022,6 +1304,16 @@ td.wrap {
     grid-column: 2;
     margin-top: var(--s1);
   }
+
+  /* The record is wide: it takes the margin too. */
+  .section > .table-wrap {
+    grid-column: 1 / -1;
+  }
+}
+
+.ledger th {
+  white-space: normal;
+  vertical-align: bottom;
 }
 
 /* Numbered steps. */

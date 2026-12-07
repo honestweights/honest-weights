@@ -799,7 +799,7 @@ test('the front page, the lending page and old links to it are all served', asyn
   const front = await fetch(`${base}/`);
   assert.equal(front.status, 200);
   assert.match(front.headers.get('content-type'), /text\/html/);
-  assert.match(await front.text(), /Lend your GPU while you're away/);
+  assert.match(await front.text(), /id="record"/, 'the front page carries the public record');
 
   const lending = await fetch(`${base}/donate`);
   assert.equal(lending.status, 200);

@@ -1,5 +1,11 @@
-// Shared by every page: the light and dark switch.
+// Shared by every page: the display name in the tab's title, and the light
+// and dark switch.
 //
+// The name is written once, in style.css, as --name. Each page's own title
+// says only what the page is, so it still reads properly with scripts off.
+const name = getComputedStyle(document.documentElement).getPropertyValue('--name').trim().replace(/^['"]|['"]$/g, '');
+if (name && !document.title.includes(name)) document.title = document.title ? `${document.title} · ${name}` : name;
+
 // The page follows the system unless the person picks one. The choice is kept
 // in this browser. A line in each page's <head> applies it before the first
 // paint, so the page never flashes the wrong one.

@@ -287,9 +287,7 @@ function showAccount(account) {
   if (document.activeElement !== $('name')) $('name').value = account.name;
   $('account-id').textContent = account.id;
   $('lifetime').textContent =
-    `Earned ${account.earned.toLocaleString()} credits so far` +
-    (account.purchased ? `, bought ${account.purchased.toLocaleString()}` : '') +
-    `, spent ${account.spent.toLocaleString()}.`;
+    `Credited ${account.earned.toLocaleString()} so far, spent ${account.spent.toLocaleString()}.`;
 }
 
 async function refreshAccount() {
