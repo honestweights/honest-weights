@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Measure your machine
+    url: https://honestweights.github.io/honest-weights/measure.html
+    about: Run the two-minute test. The result page fills in the measurement form for you.
+  - name: Report a security problem privately
+    url: https://github.com/honestweights/honest-weights/security/advisories/new
+    about: Please don't put security problems in a public issue.

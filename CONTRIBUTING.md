@@ -47,4 +47,4 @@ Much of this project was written with help from Claude, an AI model, and the REA
 
 ## Conduct
 
-Be straightforward and kind. Disagree about the work, not the person. The maintainer may remove anything that makes the project unpleasant to take part in.
+See the [code of conduct](CODE_OF_CONDUCT.md). In short: be straightforward and kind, disagree about the work and not the person, and never invent a result.
