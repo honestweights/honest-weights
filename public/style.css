@@ -831,6 +831,22 @@ td.num.words {
   max-width: var(--measure);
 }
 
+/*
+  On the front page the button comes straight after the chart's plain caption,
+  and the notes on what the chart shows (the unit, the source) follow it.
+*/
+.chart + .actions {
+  margin-top: -0.5rem;
+}
+
+.chart-notes {
+  margin: 0 0 1.5rem;
+}
+
+.chart-notes p {
+  margin: 0.75rem 0 0;
+}
+
 /* The one motion on the site: your dot landing in the cluster. */
 @keyframes land {
   from {

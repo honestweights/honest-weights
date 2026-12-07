@@ -97,9 +97,17 @@
           <span style="left: 87.92%">40</span>
         </div>
         <figcaption id="chart-caption">
-          Each dot is one computer's result. Honest ones land together near zero. The same answers with one word
-          changed land far away.
+          Each dot is one measurement. Honest ones land together near zero. The same answers with one word changed
+          land far away.
         </figcaption>
+      </figure>
+
+      <!-- The chart leaves one question, where would mine land, so the way to find out comes straight after it. -->
+      <div class="actions">
+        <a class="button" href="measure.html">Measure this machine</a>
+      </div>
+
+      <div class="chart-notes">
         <p class="fine">
           What the distance means: how far the least likely word in an answer sat below the model's own first choice,
           in points of the model's own score. The <span id="cap-count">ten</span> honest results landed between 0 and
@@ -111,16 +119,11 @@
           <p class="fine">Source: test qwen3-4b-q4-native-1, Qwen3 4B, 4-bit; 10 measurements, the latest on 2026-12-06. Licence: AGPL version 3. <a href="records/qwen3-4b-q4-native-1.csv">CSV</a> · <a href="#how">Method</a></p>
           <!-- /ledger:chart-source -->
         </div>
-      </figure>
+      </div>
 
       <p>
         Early days: <span id="status-count">ten</span> results so far<span id="status-missing">, none of them on an NVIDIA or AMD card</span>.
       </p>
-
-      <div class="actions">
-        <a class="button" href="measure.html">Measure this machine</a>
-        <a href="#how">How it's measured</a>
-      </div>
 
       <div class="terms wide">
         <div>
