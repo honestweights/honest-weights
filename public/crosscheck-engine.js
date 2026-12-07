@@ -86,6 +86,16 @@ function systemName() {
   return 'unknown system';
 }
 
+// The name to suggest for this machine in the record. It must name the part
+// that actually does the work: a browser can report its graphics chip (Safari
+// says "Apple GPU") and still run the test on the processor, when it offers no
+// WebGPU or the person asks for the processor.
+export function labelFor({ renderer = null, adapter = null, system = 'unknown system' } = {}, onProcessor = false) {
+  if (!onProcessor) return renderer ?? (adapter && `${adapter.vendor} ${adapter.architecture}`.trim()) ?? 'Graphics chip';
+  if (/^apple/i.test(renderer ?? '') || /^apple/i.test(adapter?.vendor ?? '')) return 'Apple silicon processor';
+  return `${system} processor`;
+}
+
 // What this device is, for the check before asking for anything.
 export async function describeDevice() {
   let adapter = null;
@@ -99,7 +109,8 @@ export async function describeDevice() {
     webgpu: Boolean(adapter),
     adapter,
     renderer,
-    suggestedLabel: renderer ?? (adapter ? `${adapter.vendor} ${adapter.architecture}`.trim() : `${systemName()} processor`),
+    system: systemName(),
+    suggestedLabel: labelFor({ renderer, adapter, system: systemName() }, !adapter),
     mobile,
     memoryGb: navigator.deviceMemory ?? null,
   };

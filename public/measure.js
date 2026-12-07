@@ -554,8 +554,14 @@ async function attach() {
   stagesBefore({ downloadMb: reference.model.downloadMb, summaries: reference.drafts });
   showWaiting(reference.test);
   $('use-cpu-row').hidden = !device.webgpu;
-  $('use-cpu').addEventListener('change', showCost);
-  $('label').value = device.suggestedLabel ?? '';
+  // Suggest a name for the part that will do the work, and follow the
+  // "use the processor" switch unless the person has typed their own name.
+  let suggested = engine.labelFor(device, onProcessor());
+  $('label').value = suggested;
+  $('use-cpu').addEventListener('change', () => {
+    showCost();
+    if ($('label').value.trim() === suggested) $('label').value = suggested = engine.labelFor(device, onProcessor());
+  });
   $('device').textContent = device.webgpu
     ? `${device.renderer ?? device.suggestedLabel ?? 'a graphics card'}, which this page can use`
     : 'no graphics card this browser can use, so it will run on the processor, more slowly';
