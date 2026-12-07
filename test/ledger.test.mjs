@@ -48,7 +48,9 @@ test('the committed ledger matches what the results build to', () => {
   // If this fails, run: node scripts/build-ledger.mjs
   assert.equal(read('public/ledger.json'), ledgerText());
   const ledger = buildLedger();
-  assert.ok(ledger.wanted.includes('An NVIDIA graphics card'), 'nobody has measured an NVIDIA card yet, and the ledger should say so');
+  // What is still wanted must follow from the rows, never be written by hand.
+  const hasNvidia = ledger.rows.some((row) => row.kind === 'gpu' && /nvidia/i.test(row.label));
+  assert.equal(ledger.wanted.includes('An NVIDIA graphics card'), !hasNvidia, 'the NVIDIA gap should close exactly when an NVIDIA row exists');
   for (const row of ledger.rows) assert.ok(ledger.tests.some((t) => t.id === row.test), `${row.id} belongs to a known test`);
 });
 
@@ -178,8 +180,12 @@ test('the coverage panel on both pages says what the record covers and lacks', (
 });
 
 test('the coverage panel updates itself when a missing kind arrives', () => {
-  const before = buildLedger();
-  assert.ok(before.wanted.includes('An NVIDIA graphics card'), 'this test needs NVIDIA to be missing from the real record');
+  // Start from the real record with any NVIDIA graphics taken out, so the
+  // test keeps working whatever the record holds.
+  const real = buildLedger();
+  const without = noteFirsts(real.rows.filter((row) => !(row.kind === 'gpu' && /nvidia/i.test(row.label))).map((row) => ({ ...row })));
+  const before = { ...real, rows: without, wanted: stillWanted(without) };
+  assert.ok(before.wanted.includes('An NVIDIA graphics card'));
   const first = { ...goodRow(), id: 'issue-12', measuredAt: '2027-01-02', source: { type: 'issue', url: 'https://github.com/patrickballard/gpu-swarm/issues/12' } };
   const second = { ...goodRow(), id: 'issue-30', label: 'NVIDIA RTX 3060', measuredAt: '2027-02-01', source: { type: 'issue', url: 'https://github.com/patrickballard/gpu-swarm/issues/30' } };
   // Given in the wrong order, to show that the note goes by date and not by position.
@@ -313,13 +319,18 @@ test('the pages and the README say who made this, and what adding a row needs', 
 });
 
 test('the vision page says where rung 1 stands from the record, never by hand', () => {
-  // Today: graphics from Apple only, and nothing sent in by anyone outside the project.
+  // Whatever the record holds today, the page and the README say exactly what
+  // the record builds to.
   const now = rungOneWords(buildLedger());
-  assert.match(now, /^In progress\. On the record: graphics from one of the four makers \(Apple\)\. Not yet: NVIDIA, AMD and Intel\. Rows sent in by people outside the project: none yet\.$/);
+  assert.match(now, /^(In progress|Done)\. On the record: graphics from /);
   assert.ok(read('public/vision.html').includes(now.replace(/^In progress\./, '<strong class="state now">In progress.</strong>')));
   assert.ok(read('README.md').includes(`<!-- ledger:ladder -->${now}<!-- /ledger:ladder -->`));
 
   const gpu = (label, type) => ({ label, kind: 'gpu', os: 'Windows', source: { type } });
+  // Apple only, measured by the maintainer.
+  assert.match(rungOneWords({ rows: [gpu('Apple M4', 'maintainer')] }), /^In progress\. On the record: graphics from one of the four makers \(Apple\)\. Not yet: NVIDIA, AMD and Intel\. Rows sent in by people outside the project: none yet\.$/);
+  // Apple and NVIDIA, both by the maintainer: two of four.
+  assert.match(rungOneWords({ rows: [gpu('Apple M4', 'maintainer'), gpu('NVIDIA Tesla T4', 'maintainer')] }), /graphics from two of the four makers \(NVIDIA and Apple\)\. Not yet: AMD and Intel\./);
   // A server processor from AMD is not AMD graphics.
   assert.match(rungOneWords({ rows: [{ label: 'AMD EPYC 9V74', kind: 'cpu', os: 'Linux', source: { type: 'issue' } }] }), /Not yet: NVIDIA, AMD, Intel and Apple\./);
   // All four on the record, but not all from outside the project: still in progress.
