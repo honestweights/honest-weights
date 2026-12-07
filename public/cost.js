@@ -47,6 +47,7 @@ export function costOfLending({ powerClass, hours, pricePerKwh }) {
 // The one-off measurement is short, so its electricity is tiny. This puts a
 // number on "tiny": watt-hours used, low and high, for a run of `seconds`.
 export function energyOfMeasurement({ powerClass, seconds }) {
-  const { units } = costOfLending({ powerClass, hours: seconds / 3600 });
-  return { wattHours: { low: Number((units.low * 1000).toFixed(2)), high: Number((units.high * 1000).toFixed(2)) } };
+  const { watts } = costOfLending({ powerClass, hours: 0 });
+  const wattHours = (power) => Number(((power * seconds) / 3600 + 1e-9).toFixed(2));
+  return { wattHours: { low: wattHours(watts.low), high: wattHours(watts.high) } };
 }
