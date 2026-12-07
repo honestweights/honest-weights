@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { problemsWith } from '../scripts/result-schema.mjs';
 import { buildLedger, ledgerText, noteFirsts, recordFiles, stillWanted, withName } from '../scripts/build-ledger.mjs';
@@ -269,13 +269,30 @@ test('the measuring page names every field a result contains and every host it c
   for (const field of fields) assert.ok(section.includes(`<code>${field}</code>`), `"${field}" is in a result but not named on the page`);
 
   // Every outside address in the pages and their scripts belongs to a host the page names.
-  const named = ['cdn.jsdelivr.net', 'huggingface.co', 'github.com', 'localscore.ai'];
+  // raw.githubusercontent.com serves the link-preview picture. Only preview
+  // robots fetch it; no page loads it, so it is not on the contacted list.
+  const named = ['cdn.jsdelivr.net', 'huggingface.co', 'github.com', 'localscore.ai', 'raw.githubusercontent.com'];
   for (const host of ['cdn.jsdelivr.net', 'huggingface.co', 'hf.co']) assert.ok(section.includes(`<code>${host}</code>`), `${host} is not listed`);
   const files = readdirSync(path.join(root, 'public')).filter((name) => /\.(html|js)$/.test(name));
   for (const file of files) {
     for (const [, host] of read(`public/${file}`).matchAll(/https:\/\/([a-z0-9.-]+)/g)) {
       assert.ok(named.includes(host), `public/${file} mentions ${host}, which the measuring page does not account for`);
     }
+  }
+});
+
+test('a link to the front or measuring page previews with the social card', () => {
+  for (const file of ['public/index.html', 'public/measure.html']) {
+    const page = read(file);
+    const meta = (key) => page.match(new RegExp(`<meta (?:property|name)="${key}" content="([^"]*)"`))?.[1];
+    for (const key of ['og:title', 'og:description', 'og:image', 'og:image:alt']) assert.ok(meta(key), `${file} has no ${key}`);
+    assert.equal(meta('twitter:card'), 'summary_large_image', file);
+    // The picture is the repository's own card, so it exists and is the size the tags say.
+    const image = meta('og:image').match(/^https:\/\/raw\.githubusercontent\.com\/patrickballard\/gpu-swarm\/main\/(.+)$/)?.[1];
+    assert.ok(image && existsSync(path.join(root, image)), `${file}: og:image is not a file in this repository`);
+    assert.equal(`${meta('og:image:width')}x${meta('og:image:height')}`, '1280x640', file);
+    // No figure in a preview: it would go stale when the record grows.
+    assert.ok(!/\d/.test(meta('og:image:alt') + meta('og:description')), `${file}: a figure in the preview text`);
   }
 });
 
