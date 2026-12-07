@@ -407,6 +407,14 @@ function offer(result, label, model, others) {
       () => ($('result-copied').textContent = 'Picture saved to your downloads. It was drawn in this browser; nothing was uploaded.'),
       () => ($('result-copied').textContent = 'Could not make a picture in this browser.'),
     );
+  // The device's own share menu, where there is one: the same text, with a
+  // link that opens this result. Closing the menu is not an error.
+  $('result-share').hidden = typeof navigator.share !== 'function';
+  $('result-share').onclick = () =>
+    navigator.share({ text: shareText({ label, result }), url: linkFor(result, label, model) }).then(
+      () => ($('result-copied').textContent = ''),
+      (error) => ($('result-copied').textContent = error?.name === 'AbortError' ? '' : 'Could not open this device\'s share menu.'),
+    );
 }
 
 // ---- with the engine ----------------------------------------------------------
