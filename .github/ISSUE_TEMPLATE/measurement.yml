@@ -1,0 +1,36 @@
+name: Add a measurement to the ledger
+description: Submit what the measuring page or the cross-check command reported for your hardware.
+title: "Measurement: "
+labels: ["measurement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Every machine measured makes the limits safer for everyone, and hardware nobody has measured yet is the most useful of all.
+
+        The measuring page fills this form in for you. If you used the native command (`node native/crosscheck.mjs`), paste the `RESULT` line it printed.
+
+        A maintainer reads each submission before it appears in the ledger. Nothing here is personal: it is the name you give your hardware and a set of numbers.
+  - type: input
+    id: hardware
+    attributes:
+      label: Hardware
+      description: What you would call this machine's graphics card or processor, for example "NVIDIA RTX 4070" or "Intel Core i5-12400". Plain letters and numbers, up to 80 characters.
+      placeholder: NVIDIA RTX 4070
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Result
+      description: The result exactly as the page or the command produced it. Please do not edit the numbers.
+      render: json
+    validations:
+      required: true
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Listing
+      options:
+        - label: I am happy for this result and hardware name to be listed publicly in the ledger.
+          required: true

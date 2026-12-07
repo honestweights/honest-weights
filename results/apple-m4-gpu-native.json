@@ -1,0 +1,19 @@
+{
+  "id": "apple-m4-gpu-native",
+  "test": "qwen3-4b-q4-native-1",
+  "label": "Apple M4",
+  "kind": "gpu",
+  "runtime": "native",
+  "os": "macOS",
+  "worstMargin": 0,
+  "largestScoreGap": 0,
+  "sameRival": 1,
+  "identicalDrafts": 8,
+  "drafts": 8,
+  "tamperedMargin": 40.35,
+  "withinLimits": true,
+  "measuredAt": "2026-12-06",
+  "source": {
+    "type": "maintainer"
+  }
+}

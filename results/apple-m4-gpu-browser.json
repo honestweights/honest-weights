@@ -1,0 +1,20 @@
+{
+  "id": "apple-m4-gpu-browser",
+  "test": "smollm2-135m-q4-web-1",
+  "label": "Apple M4",
+  "kind": "gpu",
+  "runtime": "browser",
+  "os": "macOS",
+  "browser": "Chromium 156",
+  "worstMargin": 0,
+  "largestScoreGap": 0,
+  "sameRival": 1,
+  "identicalDrafts": 8,
+  "drafts": 8,
+  "tamperedMargin": 15.71,
+  "withinLimits": true,
+  "measuredAt": "2026-12-07",
+  "source": {
+    "type": "maintainer"
+  }
+}
