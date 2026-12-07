@@ -177,3 +177,70 @@ The owner asked for the project to be engineered for virality, from the copy to 
 **Not checked:** a real phone's share sheet; how the preview looks on each network (that needs the site public and this work on `main`); Safari and Firefox; a screen reader by hand.
 
 **Screenshots:** `screenshots/before/` and `screenshots/after/`, with the same file names: every page × light/dark × desktop/phone (full page), plus `-fold` first screens for the front page, the measure page, its result and outside states, and `measure-shared` (a shared link; its "before" was taken from `99f122d` served as static files).
+
+---
+
+## Second scope: keep the big ambition visible (from the main session, on the owner's word)
+
+Source: `/Users/paddy/moonshots/VISION.md`, a fixed decision like BRAND.md. Its rules: an ambitious goal with honest status; show the gap in real numbers; no token, hype, waitlist or countdown; open always. Status comes from data wherever data exists.
+
+### 8. A "Where this is going" page, `public/vision.html`
+- **Evidence:** VISION.md ("How the vision shows up"). There is no such page today. The front page's "What comes next" covers only rung 2.
+- **Change:**
+  - New page, same template as the others: header, nav, footer, `site.js`.
+  - The H1 is "Where this is going". Under it, the goal sentence from VISION.md, set in the serif at title size and introduced as "The goal:".
+  - Then "Why trust is the missing piece" (three short paragraphs), then "The ladder": an ordered list of five rungs.
+  - Each rung has a status in words (*Done*, *In progress*, *Not started*), what it means, how we'll know it's reached, and the evidence. A dot shows the status, in the same dot language as the measuring steps (filled = done, heavy ring = in progress, muted ring = not started). There is no vermilion, because nothing on this page is "the one that's off".
+  - **Rung 1 is generated.** A new block `rung-one` in `recordView` (`public/ledger-view.js`) works out the four makers' graphics from the ledger. NVIDIA, AMD and Intel are on the record when they are absent from `ledger.wanted`; Apple, when a row has `kind: gpu` and an Apple label. It also counts the rows that came from an issue, that is, measured by someone outside the project. The status word is generated too: *Done* only when all four makers are on the record from outsiders' rows. Today it reads "In progress. Graphics from 1 of 4 makers on the record: Apple. Not yet: NVIDIA, AMD, Intel. Rows sent in by people outside the project: none yet."
+  - Rungs 2 to 5 are written by hand, because no data exists for them. Rung 2 is *Not started*: the software exists and was tested on one Mac, and the rung opens on VISION.md's evidence conditions, which are listed. Rung 3 is *Not started*: the private-pool levers are in the code, but no payments are built. Rungs 4 and 5 are *Not started* and say they are **open research problems**.
+- **Affects:**
+  - `scripts/build-ledger.mjs`:
+    - a new `visionPageText()`, which is `applyToPage(vision, ledger, ['rung-one'])`, added to `recordFiles()`, so **the staleness test covers the new page automatically**;
+    - `pageText()` (the front page) must now pass the list of its own parts, because `applyToPage` with no list requires every block and would throw on the front page, which has no `rung-one`.
+  - `public/ledger-view.js` (new block), `public/style.css` (a new `.ladder` class, used nowhere else), `public/vision.html` (new).
+  - Name test: the name appears only between `<!-- name -->` comments, and `withName` is applied.
+  - Host test: links only to `github.com`.
+  - Coordinator: serves `public/*.html` already (`serveStatic`), so `/vision` works with no change.
+  - Phone, dark and reduced motion: no motion; dark comes from the tokens; to be checked at 375 px.
+- **Conflicts and cautions:** VISION.md's own text makes three claims the honesty rule would not let the site print without a source. On the page I left them out or reworded them, and recorded them for the main session:
+  1. "gaming PCs and laptops together hold more AI computing power than any single company's data centres" is unsourced.
+  2. "Every volunteer-AI project so far has stalled on that, or turned into a token scheme" is a sweeping claim about others.
+  3. "Nobody has solved them [rungs 4–5]" is contestable. Splitting a model across volunteers' machines has been demonstrated (Petals, 2022), and verifiable-inference schemes exist in research (I believe TOPLOC, 2025; *not verified here*). The page says "open research problem" and nothing more.
+
+  "The one piece nobody else has" is also left out. The page says "the piece everything else rests on" instead.
+
+### 9. Linked everywhere
+- **Change:**
+  - A "Where this is going" link in the footer of all eight pages (front, measure, vision, 404, source, lending, job, board).
+  - On the front page, one line at the end of the record section: "This record is the first step toward a much larger goal. Where this is going." The last three words are the link.
+  - **Not in the main nav.** The design critique's phone check showed the four nav links fill one row at 375 px, with about 45 px to spare. A fifth would wrap to a third header row and push the headline down. The footer and the record section reach it without that cost.
+- **Affects:** eight HTML files, footers only, plus one line in `#record` (outside every generated region). A new test checks that every page's footer links `vision.html`.
+
+### 10. README: the goal sentence and the ladder, under the first screen
+- **Change:**
+  - A new section "## Where this is going" straight after the opening paragraphs, before "The record so far". It holds the goal sentence, then the five rungs as a short list with each one's status, then a link to the page.
+  - Rung 1's line is generated into a new README region `<!-- ledger:ladder -->` by `applyToReadme`, which now fills two regions and throws if either is missing (the same guard as now).
+  - The link points to `public/vision.html` in the repository until the site has an address. That's for the main session to swap when the site goes public.
+- **Affects:** `README.md`, `public/ledger-view.js` (`applyToReadme`, `readmeLadder`). The staleness test covers it through `readmeText()`.
+- **Conflicts:** the research says to lead with the finding. The README's first screen still does (the card image with the headline and the chart, and the opening paragraph). The ambition comes straight after, as VISION.md asks.
+
+### 11. The tone rule, tested
+- **Change:** a test fails if `vision.html` or the README says "we are building", "we're building", "waitlist" or "countdown". "Token" is allowed only in "no token".
+- **Skills:** run the copywriting skill (copy-diagnose, plus copy-proof-check for the claims) and the Marketing brand-review on the new page's copy. Their output goes in `07-vision-copy.md` and `08-vision-brand.md`. Then the design critique and the Axe scan on the built page.
+
+---
+
+## Skills used and what each changed
+
+All the skills asked for are in this session's skills list. One of them could not run as designed:
+
+| Skill (as listed) | Ran? | What it found | Change it led to |
+|---|---|---|---|
+| `design:design-critique` | Yes (`01-design-critique.md`) | Shared link opens four screens above the result (critical); front-page button below the first screen; shared verdict doesn't name the machine; focus stays on Start after a run | Changes 1, 2; part of 1 (focus) |
+| `design:accessibility-review` | Yes (`02-accessibility-review.md`) | Nothing failing WCAG 2.1 AA. One advisory: move focus to the result | Part of change 1 (focus), and the ring fix in `545e0de` |
+| `design:ux-copy` | Yes (`03-ux-copy.md`) | A dead end on a shared result; the shared verdict; "your graphics card" vs "this computer"; "On loan" | Changes 1, 6 |
+| `frontend-design:frontend-design` | Yes (`04-frontend-design.md`) | Follows the skill's principles. Its "AI default" traits found here are all brand-fixed (dark near-black + vermilion, hairlines, mono figures, middle dots); first-screen order | Change 2; the rest recorded for the main session, not changed |
+| `axe-accessibility:mcp-audit` (the Axe audit) | **Listed, but could not run as designed.** It needs the Axe MCP server's `analyze`, `igt` and `remediate` tools, and that server failed to connect ("Connection closed") all session. I loaded the skill to confirm it has no fallback. | — | Instead, **axe-core 4.10.2** (the engine the Axe server wraps) ran directly in Chromium, plus a scripted keyboard walk: 0 violations before and after (`axe-*.json`). This is a stand-in, not the plugin. It has no AI-assisted rules and no Intelligent Guided Tests. |
+| `marketing:brand-review` (the Marketing plugin's brand-voice review; the plugin calls it brand-review) | Yes (`05-brand-review.md`) | Drifted hand-written figures; the old name; "slip", "earned"; "Each dot is one computer's result" | Changes 5, 6 |
+| `copywriting-kit:copy-diagnose` (Website Copywriting & Positioning) | Yes (`06-copy-diagnose.md`) | Message order (button late; shared view has no next step); the stake missing from the lede; one drifted claim; one inexact caption | Changes 1, 2, 4, 5 |
+| Research (an agent, not a skill) | `virality-research.md` | Link previews missing; the shared-link landing; share sheet; launch titles; levers the honesty rule blocks | Changes 3, 7, and the "For the main session" list |
