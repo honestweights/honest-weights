@@ -310,6 +310,26 @@
    "firstOf": "AMD graphics"
   },
   {
+   "id": "issue-32",
+   "test": "qwen3-4b-q4-native-1",
+   "label": "AMD Radeon Vega 8 Graphics",
+   "kind": "gpu",
+   "runtime": "native",
+   "os": "Windows",
+   "worstMargin": 1.0024,
+   "largestScoreGap": 1.0838,
+   "sameRival": 0.9733,
+   "identicalDrafts": 7,
+   "drafts": 8,
+   "tamperedMargin": 40.53,
+   "withinLimits": true,
+   "measuredAt": "2026-12-07",
+   "source": {
+    "type": "issue",
+    "url": "https://github.com/honestweights/honest-weights/issues/32"
+   }
+  },
+  {
    "id": "maintainer-colab-t4",
    "test": "qwen3-4b-q4-native-1",
    "label": "NVIDIA Tesla T4 (Google Colab)",
