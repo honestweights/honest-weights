@@ -17,7 +17,7 @@ That is a long way from here. What stands in the way isn't the hardware but trus
 1. **The record.** <!-- ledger:ladder -->In progress. On the record: graphics from one of the four makers (Apple). Not yet: NVIDIA, AMD and Intel. Rows sent in by people outside the project: none yet.<!-- /ledger:ladder -->
 2. **The swarm.** Not started. Lend a graphics card from a browser tab or a small app, and machines that didn't write each answer check it. The software runs on one Mac today. It opens to the public on evidence, not on a date, starting with NVIDIA, AMD and Intel graphics on the record.
 3. **Pools that pay for it.** Not started. Labs and studios pool their own machines and pay for team features, which keeps the public swarm free. No token, no ads, no selling of data.
-4. **Models bigger than any one machine.** Not started. An open research problem.
+4. **Models bigger than any one machine.** Not started. An open research problem: Petals served a huge model from volunteers' cards without checking the answers, and Prime Intellect says it checked a split model on its own network, but nobody has yet done both on volunteers' everyday machines.
 5. **The world's open AI computer.** Not started. An open research problem, resting on every rung below it.
 
 The evidence for each rung is on the site's [Where this is going](public/vision.html) page.
