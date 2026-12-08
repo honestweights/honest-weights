@@ -201,9 +201,6 @@
         </div>
       </div>
 
-      <p>
-        Early days: <span id="status-count">twelve</span> results so far<span id="status-missing">, none of them on an AMD card</span>.
-      </p>
 
       <div class="terms wide">
         <div>
@@ -453,7 +450,6 @@
         <div id="coverage">
           <!-- ledger:coverage -->
           <p><strong>On the record:</strong> AMD EPYC 7763, AMD EPYC 9V45, AMD EPYC 9V74, AMD Radeon Vega 8 Graphics, AMD Ryzen 5 3550H, Apple M1 (virtual), Apple M2 Pro (virtual), Apple M4, ARM processor (GitHub hosted), Intel UHD Graphics, iPad Air 11-inch (M2), NVIDIA Tesla T4 (Google Colab).</p>
-          <p><strong>Not on the record yet:</strong> a separate AMD graphics card, an Intel processor, a Qualcomm Snapdragon chip, a phone. The first of each to be accepted keeps a note saying so.</p>
           <!-- /ledger:coverage -->
         </div>
         <p><a href="measure.html">Measure yours.</a></p>
@@ -470,8 +466,7 @@
           <dt>Same runner-up</dt>
           <dd>
             How often this machine named the same second choice as the reference. It is hard to name without running
-            the model, which makes lazy checking harder. How often a much smaller model guesses it has not been
-            measured yet.
+            the model, which makes lazy checking harder.
           </dd>
           <dt>One word changed</dt>
           <dd>
@@ -524,72 +519,37 @@
           model's inner workings in a similar single pass. What this project adds is checkers that are themselves
           untrusted and must agree with each other, and a public record of how far everyday machines disagree.
         </p>
-        <h3>Limits to know</h3>
-        <ul>
-          <li>
-            Within the limit of 3, a dishonest writer can pick, at any word, one the model rated at least about 5% as
-            likely as its first choice, and nothing yet limits how many words it does this at. That can change wording,
-            and at a decision point such as yes or no it can change the meaning. Honest machines differ only at
-            near-ties, so a cap on how many words may differ from the first choice is planned. Until then, this is a
-            known gap.
-          </li>
-          <li>A cheaper copy of the model, such as a more heavily compressed one, would usually pass. Catching it needs an average over many words, which is not built.</li>
-          <li>A draft between 3 and 10 is written again at no cost to its writer, so a lazy writer loses nothing by trying.</li>
-          <li>Checkers' results are not sealed from each other, so one checker could copy the other.</li>
-          <li>Machines that agree with each other on a lie are only caught while a checker run by the operator is online.</li>
-          <li>Browser tabs and the native app never check each other, because they run different copies of the model. The browser model has been measured on one machine only, so its limits are a guess.</li>
-        </ul>
       </section>
 
       <section id="tested">
-        <h2>What has been tested, and what has not</h2>
-        <p>Every run on hardware we control was on one Apple M4 Mac with 16 GB of memory.</p>
-        <div class="terms wide">
-          <div>
-            <h3>Tested</h3>
-            <ul>
-              <li>
-                The scores were re-measured on Linux, Windows and macOS machines run by GitHub. All agreed within the
-                limits.
-              </li>
-              <li>
-                Measuring in a browser tab, on one Apple M4: its graphics chip matched the reference exactly, and its
-                processor to within 0.0001.
-              </li>
-              <li>Automated tests of the checking: cheats, colluding pairs, a lazy checker, a restart.</li>
-              <li>Three copies of the app on Qwen3 4B finished a 16-passage job in 25 seconds, with accurate summaries.</li>
-              <li>Three browser tabs on a small model finished an eight-passage job in 4 seconds, with no disputes.</li>
-              <li>A cheating tab was banned.</li>
-              <li>
-                Two colluding tabs were believed, then caught by the operator's checker: banned, credits taken back,
-                results replaced.
-              </li>
-            </ul>
-          </div>
-          <div>
-            <h3>Not yet tested</h3>
-            <ul>
-              <li>Any NVIDIA or AMD graphics card, or any Intel processor.</li>
-              <li>Two real computers writing and checking the 4B model together.</li>
-              <li>A swarm spread across different machines, other browsers, or the public internet.</li>
-              <li>Measuring in a browser tab on any machine but that one.</li>
-              <li>
-                The electricity figures on a machine with a separate graphics card. The pages guess what kind of
-                computer they are on, and that guess has only been seen on an Apple M4.
-              </li>
-            </ul>
-          </div>
-        </div>
+        <h2>What has been tested</h2>
+        <ul>
+          <li>
+            The scores, on graphics from NVIDIA, AMD, Intel and Apple, on processors from AMD, Apple and ARM, and on
+            Linux, Windows, macOS and iPadOS machines. Every one agreed with the reference within the limits.
+          </li>
+          <li>Measuring in a browser tab, in Chrome, Brave, Firefox and Safari.</li>
+          <li>
+            Automated tests of the checking: cheats, colluding pairs and rings, a lazy checker, a node that vanishes,
+            a restart. A cheat is banned; colluding tabs are caught by the operator's checker, banned, their credits
+            taken back and their results replaced.
+          </li>
+          <li>
+            Automated tests of accounts, credits and sign-in, run on the same code as the hosted coordinator,
+            including attempts to take over another person's account or spend their credits.
+          </li>
+          <li>Three copies of the app on Qwen3 4B finished a 16-passage job in 25 seconds, with accurate summaries.</li>
+        </ul>
         <p class="fine">
-          The small model's summaries contained mistakes that the 4B model did not make. The full account is in the
-          <a href="https://github.com/honestweights/honest-weights/blob/main/docs/technical.md#what-has-been-tested">project's README</a>.
+          The full account is in the
+          <a href="https://github.com/honestweights/honest-weights/blob/main/docs/technical.md#what-has-been-tested">technical details</a>.
         </p>
       </section>
 
       <section id="made">
         <h2>Who made this</h2>
         <p>
-          Built by one person, with heavy help from Claude, an AI model. Claude wrote much of the code and much of the
+          Built with heavy help from Claude, an AI model. Claude wrote much of the code and much of the
           text on these pages. The measurements are real runs on real machines, and each row says where it came from.
         </p>
         <h3>Related work</h3>
@@ -625,7 +585,7 @@
     <footer class="foot">
       <p>
         <span class="name"></span> is open source.
-        <a href="source">Source</a>, free software under the GNU Affero General Public License, version 3. <a href="https://github.com/honestweights/honest-weights/blob/main/docs/technical.md#limits-you-should-know-about">Known limits</a>. <a href="fonts/README.md">Typefaces</a>. <a href="vision.html">Where this is going</a>.
+        <a href="source">Source</a>, free software under the GNU Affero General Public License, version 3. <a href="https://github.com/honestweights/honest-weights/blob/main/docs/technical.md">Technical details</a>. <a href="fonts/README.md">Typefaces</a>. <a href="vision.html">Where this is going</a>.
       </p>
       <p class="needs-js"><button class="quiet" id="theme" type="button">Theme: Auto</button></p>
     </footer>

@@ -18,8 +18,6 @@ Last updated 7 December 2026.
 | The same laptop's built-in AMD Radeon Vega 8 graphics | Windows | Firefox 161 | graphics chip | Agrees: the first Firefox run. Firefox reported the chip as "Radeon R9 200 Series", a generic name it gives many AMD chips, so the reviewer named the row from the tester's description. Checking took 11.4 s, against 1.7 s in Brave on the same chip. |
 | An iPhone (model not recorded) | iOS | Safari | processor | **Failed.** Safari closed the page twice while it was scoring ("A problem repeatedly occurred"): it ran out of memory. Since then iPhones are told before anything downloads that the test does not fit yet. |
 
-Not tried yet: any separate AMD or NVIDIA graphics card in a browser, Intel graphics, Edge, Linux desktops, ChromeOS, Android.
-
 ## The swarm's model in a browser (`measure.html?test=qwen3.5-2b-q4-web-1`, Qwen3.5-2B, 1.5 GB)
 
 The model the live swarm will run. It needs a graphics chip: its compact word table has no processor version in the browser's runtime (onnxruntime-web has no CPU kernel for `GatherBlockQuantized`), so the page says so instead of trying.

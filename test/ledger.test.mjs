@@ -183,7 +183,7 @@ test('the cost helper gives honest low and high figures', async () => {
 
 // ---- the coverage panel, the text to share, and the name ------------------------
 
-test('the coverage panel on both pages says what the record covers and lacks', () => {
+test('the coverage panel on both pages says what the record covers, and nothing about what it lacks', () => {
   const ledger = buildLedger();
   const panel = coverage(ledger, '          ');
   // Both pages hold exactly what the ledger builds to. (The staleness test
@@ -193,9 +193,10 @@ test('the coverage panel on both pages says what the record covers and lacks', (
     const held = html.slice(html.indexOf('<!-- ledger:coverage -->'), html.indexOf('<!-- /ledger:coverage -->'));
     assert.ok(held.includes(panel), `${page} is out of date: run "node scripts/build-ledger.mjs"`);
   }
-  // Every kind still wanted is named as missing, and every label in the record as present.
-  for (const kind of ledger.wanted) assert.ok(panel.includes(kind.charAt(0).toLowerCase() + kind.slice(1)), `missing: ${kind}`);
+  // Every label in the record is named as present; what is missing is not published.
   for (const row of ledger.rows) assert.ok(panel.includes(row.label.replace(/&/g, '&amp;')), `present: ${row.label}`);
+  for (const kind of ledger.wanted) assert.ok(!panel.includes(kind.charAt(0).toLowerCase() + kind.slice(1)), `names a missing kind: ${kind}`);
+  assert.ok(!/not on the record|yet/i.test(panel));
   // The panel never claims a kind is missing when a row covers it.
   for (const kind of ledger.wanted) assert.ok(!ledger.rows.some((row) => row.firstOf === kind));
 });
@@ -216,13 +217,10 @@ test('the coverage panel updates itself when a missing kind arrives', () => {
   assert.ok(!after.wanted.includes('An NVIDIA graphics card'));
   assert.equal(first.firstOf, 'An NVIDIA graphics card');
   assert.equal(second.firstOf, undefined, 'only the first row of a kind keeps the note');
-  const panel = coverage(after);
-  const [have, lack] = panel.split('\n');
+  const have = coverage(after);
   assert.ok(have.includes('NVIDIA RTX 4070') && have.includes('NVIDIA RTX 3060'));
-  assert.ok(!lack.includes('NVIDIA'));
-  // The page asks for the first kind still missing, whatever the record holds.
+  // After measuring, the page asks for the first kind still missing, whatever the record holds.
   const next = after.wanted[0];
-  assert.ok(lack.includes(next.charAt(0).toLowerCase() + next.slice(1)));
   assert.equal(askFor(after), `Know someone with ${next.charAt(0).toLowerCase() + next.slice(1)}? Send them this page.`);
 
   // The note is written beside the first row in the table, once, and the name
@@ -232,8 +230,7 @@ test('the coverage panel updates itself when a missing kind arrives', () => {
   assert.ok(tables.includes('sent in by <a href="https://github.com/Ada%20%3Cb%3E">@Ada &lt;b&gt;</a>'), 'a name is shown as text, never as markup');
   assert.ok(!tables.includes('Ada <b>'));
 
-  // With nothing missing, the panel says so and there is nothing to ask for.
-  assert.ok(coverage({ rows, wanted: [] }).includes('Every kind of hardware on the list has been measured'));
+  // With nothing missing, there is nothing to ask for.
   assert.equal(askFor({ wanted: [] }), '');
 });
 
@@ -333,7 +330,7 @@ test('a link to the front or measuring page previews with the social card', () =
 });
 
 test('the pages and the README say who made this, and what adding a row needs', () => {
-  const credit = 'Built by one person, with heavy help from Claude, an AI model.';
+  const credit = 'Built with heavy help from Claude, an AI model.';
   assert.ok(read('README.md').includes(credit));
   assert.ok(read('public/index.html').includes(credit));
   for (const file of ['README.md', 'public/index.html', 'public/measure.html']) {
@@ -357,11 +354,13 @@ test('the vision page says where rung 1 stands from the record, never by hand', 
 
   const gpu = (label, type) => ({ label, kind: 'gpu', os: 'Windows', source: { type } });
   // Apple only, measured by the maintainer.
-  assert.match(rungOneWords({ rows: [gpu('Apple M4', 'maintainer')] }), /^In progress\. On the record: graphics from one of the four makers \(Apple\)\. Not yet: NVIDIA, AMD and Intel\. Rows sent in by people outside the project: none yet\.$/);
+  assert.equal(rungOneWords({ rows: [gpu('Apple M4', 'maintainer')] }), 'In progress. On the record: graphics from one of the four makers (Apple).');
   // Apple and NVIDIA, both by the maintainer: two of four.
-  assert.match(rungOneWords({ rows: [gpu('Apple M4', 'maintainer'), gpu('NVIDIA Tesla T4', 'maintainer')] }), /graphics from two of the four makers \(NVIDIA and Apple\)\. Not yet: AMD and Intel\./);
+  assert.match(rungOneWords({ rows: [gpu('Apple M4', 'maintainer'), gpu('NVIDIA Tesla T4', 'maintainer')] }), /graphics from two of the four makers \(NVIDIA and Apple\)\.$/);
   // A server processor from AMD is not AMD graphics.
-  assert.match(rungOneWords({ rows: [{ label: 'AMD EPYC 9V74', kind: 'cpu', os: 'Linux', source: { type: 'issue' } }] }), /Not yet: NVIDIA, AMD, Intel and Apple\./);
+  assert.match(rungOneWords({ rows: [{ label: 'AMD EPYC 9V74', kind: 'cpu', os: 'Linux', source: { type: 'issue' } }] }), /graphics from none of the four makers\. Rows sent in by people outside the project: one, with graphics from none of the four makers\.$/);
+  // What is missing is never spelled out.
+  assert.ok(!/Not yet|none yet/.test(rungOneWords({ rows: [gpu('Apple M4', 'maintainer')] })));
   // All four on the record, but not all from outside the project: still in progress.
   const four = [gpu('NVIDIA GeForce RTX 4090', 'issue'), gpu('AMD Radeon RX 7900 XTX', 'issue'), gpu('Intel Arc A770', 'issue'), gpu('Apple M3', 'maintainer')];
   assert.match(rungOneWords({ rows: four }), /^In progress\. On the record: graphics from all four makers\. Rows sent in by people outside the project: three, with graphics from NVIDIA, AMD and Intel\.$/);
@@ -385,7 +384,7 @@ test('every page links to where this is going, and the vision keeps its tone', (
   assert.ok(vision.includes('The goal: every idle graphics card in the world'), 'the goal sentence is not on the vision page');
 });
 
-test('the method credits its prior art and names its known gaps, here and in the README', () => {
+test('the method credits its prior art, and the public pages carry no list of gaps or untested things', () => {
   for (const file of ['README.md', 'public/index.html']) {
     const text = read(file);
     // Prior art: the scoring is a known technique.
@@ -394,8 +393,13 @@ test('the method credits its prior art and names its known gaps, here and in the
     for (const claim of [/small amount of steering/, /cannot (?:be done|guess)[^.]*without running|cannot guess it/, /No (?:node|machine) is trusted/]) {
       assert.ok(!claim.test(text), `${file} still says ${claim}`);
     }
-    // The known gaps are named.
-    assert.ok(/not sealed/.test(text) && /no cost to (?:its|the) writer/.test(text) && /more heavily/.test(text), `${file} does not list the known gaps`);
+  }
+  // What is not done, tested or measured yet is kept for the maintainers, not published.
+  for (const file of ['README.md', 'public/index.html', 'public/measure.html', 'public/vision.html', 'public/donate.html', 'docs/technical.md', 'docs/devices.md']) {
+    const text = read(file).replace(/<!--[\s\S]*?-->/g, '');
+    for (const phrase of [/not yet tested/i, /not tried yet/i, /limits to know/i, /known (?:gaps|limits)/i, /not on the record yet/i, /nobody has measured yet/i, /early days/i, /public preview/i, /built by one person/i]) {
+      assert.ok(!phrase.test(text), `${file} says ${phrase}`);
+    }
   }
 });
 

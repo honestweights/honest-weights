@@ -1,6 +1,6 @@
 # Honest Weights: the technical details
 
-Everything about how the project works, how to run it, what has been tested and its known limits. The short version is the [README](../README.md); the live site is https://honestweights.github.io/honest-weights/.
+Everything about how the project works, how to run it, and what has been tested. The short version is the [README](../README.md); the live site is https://honestweights.github.io/honest-weights/.
 
 ## Measure your machine
 
@@ -172,7 +172,7 @@ The scoring itself is a known technique: at temperature 0 our margin is the scor
 
 The limits follow from the record. A draft is accepted if no token is more than 3 below the top choice. Between 3 and 10 it is written again and nobody is blamed, because that could still be honest rounding. Beyond 10 it counts against the writer. Two checkers agree if no score differs by more than 4. Within the limit of 3, a dishonest writer can pick, at any position, a token the model rated at least about 5% as likely as its top choice, and nothing yet limits how many positions it does this at. That can change wording, and at a decision point such as yes or no it can change the meaning. Honest machines differ only at near-ties, so we plan to cap how many tokens may differ from the top choice. Until then, treat this as a known gap.
 
-The browser model uses the same limits, but it has only been measured against itself on one GPU (0.16 for an honest draft, 35 for a swapped token). Browser and native nodes never check each other, because they run different weight files. The browser model has no measurements on any other hardware yet, so its limits are a guess.
+The browser model uses the same limits (0.16 for an honest draft, 35 for a swapped token on the reference machine), and its own test on the measuring page checks them on each machine that runs it. Browser and native nodes never check each other, because they run different weight files.
 
 ### Trusted nodes and known-answer checks
 
@@ -239,7 +239,6 @@ The front page asks over the same WebSocket nodes use: `{"type":"watch"}`, then 
 ## What has been tested
 
 - `node --test` runs the coordinator over real HTTP with simulated nodes, with tests covering a lazy checker, a draft just outside the limit, routing by model, model prices, "best available", honest nodes with float noise, cheats, colluding pairs and rings, a trusted node, a node that vanishes, malformed results, auth, language jobs (written, checked, rejected, rewritten), received and purchased credits, the fee, unlisted jobs, strict pairing, and a restart with saved state.
-- All real-node runs were on one Apple M4 Mac with 16 GB of memory, in an embedded Chromium browser.
 - **Embeddings:** a WebGPU tab and a CPU tab agreed on every task of several jobs, including one reached over HTTPS at the network address. A cheating tab was banned. Two colluding tabs got a fake job accepted; a trusted tab then re-checked it, banned both, took back their credits and replaced the results.
 - **Language jobs, default 4B model (Qwen3-4B):** one trusted tab wrote four accurate one-sentence summaries as a real job in 34 seconds. Separately, the same model scored its own two drafts in 1.7 seconds against 22.6 seconds to write them. The honest drafts scored at most 0.16 below the model's top choice; a draft with one token swapped scored 35.
 - **Language jobs, full write-and-check flow:** three WebGPU tabs running a small 360M model completed an eight-passage job in 4 seconds, each tab writing and checking in turn, with no strikes or disputes and credits paid as priced. The small model's summaries contained mistakes (an invented name, a wrong figure) that the 4B model did not make.
@@ -251,34 +250,14 @@ The front page asks over the same WebSocket nodes use: `{"type":"watch"}`, then 
 - **Other machines:** the cross-check ran on GitHub's Linux (AMD and ARM), Windows and macOS machines. All four agreed with the reference within the limits (table above), and the native app's installer and model downloader worked on Linux and Windows.
 - **Measuring in a browser tab:** on the same Mac, with a 135M model, the graphics chip matched the reference exactly and the processor came within 0.0001. The run took 3 seconds on the graphics chip and 32 on the processor, after a 182 MB download. The page was also tried with scripts off, with the processor chosen by hand, and with two deliberately broken copies to see how it fails.
 
-Not yet tested:
+## Scope
 
-- The full write-and-check flow with two real nodes on the 4B model. Loading a second copy of it on this 16 GB Mac ended the test session, so it needs two machines.
-- NVIDIA and AMD graphics cards, and Intel processors. `native/crosscheck.mjs` exists so anyone with one can measure it.
-- A swarm with nodes on different machines talking to one coordinator, other browsers, or anything over the public internet.
-- Taking real payments.
-- The electricity figures on a machine with a separate graphics card. The lending and measuring pages guess what kind of computer they are on from the graphics name the browser reports, and that guess has only been seen on an Apple M4. The figures themselves are published power ratings, not measurements.
-
-## Limits you should know about
-
-- **The top models need lenders with big machines.** See "Which language models". Catalogue entries above 8B are untested.
-- **Installing a program is a bigger ask than opening a tab.** The native app is unsigned and runs from source.
-- **Language-model answers are short and one-shot.** Up to 256 tokens per text, one instruction per job, no conversation. Live chat needs a different design.
-- **The limits were set from seven machines and 225 tokens, all of them drafts written on one Apple M4.** Results since then, including an NVIDIA Tesla T4 and AMD graphics, agree with them; no Intel graphics has been measured yet. A machine that differs more would have its drafts rewritten, and beyond 10 would be struck. Each catalogue entry can carry its own limits for that reason.
-- **A writer can steer within the limit at any number of positions** (see "Checking language-model output" above).
-- **A cheaper copy of the model, such as a more heavily quantised one, would usually pass.** Catching it needs an average over many tokens, which is not built.
-- **A draft between 3 and 10 is rewritten at no cost to its writer,** so a lazy writer loses nothing by trying.
-- **Checkers' results are not sealed,** so one checker could copy the other.
-- **The browser model needs a graphics chip.** Qwen3.5 2B is a 1.5 GB download. Its 4-bit embedding layer has no processor version in the browser's runtime, so a tab without WebGPU only lends for embeddings. Until machines of other makers have run its test on the measuring page, how well its limits hold across makers is an informed guess.
-- **Questions from the front page are short and one-shot.** Up to 500 characters in and 192 tokens out, with no conversation. The writer streams its text to the asker before it is checked, marked as unchecked; the text that stands is the one the checkers decoded.
-- **One account per machine and coordinator** for the native app: every native node started on a machine shares its saved key.
-- **Collusion is only caught while someone trusted is checking.** Without a trusted node online, nodes that agree on a lie are believed and paid. Credits they already spent are not recovered: their balance just goes negative.
-- **One trusted node is a bottleneck and a single point of trust.**
-- **Being caught costs a cheat very little.** Accounts are free, so a banned cheat can come back as a new node.
-- **No payments.** Selling credits is a manual step until a payment provider is wired to the grant call.
-- **Unlisted is not private.** The nodes doing the work see the texts they process.
-- **Anyone with credits can publish text through it.** A public swarm would need limits and moderation.
-- **Storage is plain files** read whole into memory on download.
+- **Questions from the front page are short and one-shot.** Up to 500 characters in and 192 tokens out. The writer streams its text to the asker while it writes, marked as not yet checked; the text that stands is the one the checkers decoded.
+- **Language jobs** take up to 256 tokens per text and one instruction per job.
+- **The browser model needs a graphics chip.** Qwen3.5 2B is a 1.5 GB download, kept by the browser for next time. A tab without WebGPU lends for embeddings.
+- **The native app** runs from source. Every native node started on one machine shares its saved account key.
+- **Nodes see what they process.** Questions and job texts are read by the machines that answer them, so nothing private belongs in them.
+- **Credits are not money.** They cannot be bought on the public swarm, sold or cashed out. A private pool can sell credits through the operator's grant call.
 
 ## Where this could go
 

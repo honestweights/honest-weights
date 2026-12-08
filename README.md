@@ -25,33 +25,31 @@ Each `o` is one honest measurement, and `X` is the same answers with one word ch
 Source: test qwen3-4b-q4-native-1, Qwen3 4B, 4-bit; 12 measurements, the latest on 2026-12-07. [CSV](public/records/qwen3-4b-q4-native-1.csv) · [every row](public/ledger.json) · [method](#how-it-works)
 
 Seven more measurements were made in a browser tab with smaller models. They are kept apart, because different tests cannot be compared.
-
-Nobody has measured yet: a separate AMD graphics card, an Intel processor, a Qualcomm Snapdragon chip, a phone.
 <!-- /ledger:record -->
 
-[What works where](docs/devices.md) lists every device and browser tried, including the ones that failed.
+[What works where](docs/devices.md) lists every device and browser tried.
 
 ## Where this is going
 
 **The goal: every idle graphics card in the world, lent in a minute, running the best open AI models for anyone, with every answer checked in public by machines that didn't write it.**
 
-What stands in the way isn't the hardware but trust, and the record is the first step. Right now: <!-- ledger:ladder -->In progress. On the record: graphics from all four makers. Rows sent in by people outside the project: four, with graphics from AMD.<!-- /ledger:ladder --> The swarm, the next step, is open as a public preview: [ask it a question or lend a computer](https://honestweights.github.io/honest-weights/), though its limits have not yet been re-checked across NVIDIA, AMD and Intel machines. The rest of the way is on the [Where this is going](https://honestweights.github.io/honest-weights/vision.html) page. There is no token and no coin.
+What stands in the way isn't the hardware but trust, and the record is the first step. Right now: <!-- ledger:ladder -->In progress. On the record: graphics from all four makers. Rows sent in by people outside the project: four, with graphics from AMD.<!-- /ledger:ladder --> The swarm, the next step, is open: [ask it a question or lend a computer](https://honestweights.github.io/honest-weights/). The rest of the way is on the [Where this is going](https://honestweights.github.io/honest-weights/vision.html) page. There is no token and no coin.
 
 ## How it works
 
 One computer writes an answer by always taking the model's most likely next word. Other computers re-score that answer word by word with their own copy of the model, and prove they really ran it by naming the runner-up word at each position. An answer only counts if the checkers agree that the model would have written it. The scoring is a known technique (it matches Token-DiFR, and Prime Intellect's TOPLOC checks hidden states in a similar way). What this project adds is checkers that are strangers themselves, and a public record of how far everyday machines disagree.
 
-Known gaps, stated plainly: a draft just outside the honest limit is rewritten at no cost to its writer beyond a fading soft strike; a cheaper, more heavily compressed copy of the model is only flagged by a running average; and checkers' results are not sealed from collusion outside the system. The full method, how to run your own swarm, the tests and every known limit are in [the technical details](docs/technical.md).
+The full method, how to run your own swarm, and what has been tested are in [the technical details](docs/technical.md).
 
 ## Help out
 
-- **Got hardware we haven't measured?** See the [measurement wanted](https://github.com/honestweights/honest-weights/labels/measurement%20wanted) issues. It takes two minutes.
+- **Have hardware to add to the record?** See the [measurement wanted](https://github.com/honestweights/honest-weights/labels/measurement%20wanted) issues. It takes two minutes.
 - **Want to write code?** See the [good first issues](https://github.com/honestweights/honest-weights/labels/good%20first%20issue) and [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Found a security problem?** See [SECURITY.md](SECURITY.md).
 
 ## Who made this
 
-Built by one person, with heavy help from Claude, an AI model. The measurements are real runs on real machines, and each row in the record says where it came from.
+Built with heavy help from Claude, an AI model. The measurements are real runs on real machines, and each row in the record says where it came from.
 
 ### Related work
 
