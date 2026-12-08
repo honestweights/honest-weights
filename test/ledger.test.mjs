@@ -486,3 +486,15 @@ test('the proof challenge is sixteen words from a fixed list, and anything else 
   const all = new Set(challengeFrom(Uint8Array.from({ length: 16 }, (_, i) => i)).split(' '));
   assert.equal(all.size, 16);
 });
+
+test('a lender measures the very model they lend with, so measuring downloads nothing more', async () => {
+  const { DEFAULT_CATALOGUE } = await import('../lib/catalogue.mjs');
+  const lent = DEFAULT_CATALOGUE.find((model) => model.runtime === 'browser');
+  const test = read('public/donate.html').match(/measure\.html\?test=([\w.-]+)/)?.[1];
+  assert.ok(test, 'the lending page offers a measuring test');
+  assert.equal(test, read('public/crosscheck-engine.js').match(/SWARM_TEST = '([^']+)'/)?.[1]);
+  const reference = JSON.parse(read('public/crosscheck-reference-qwen3.5-2b.json'));
+  assert.equal(reference.model.repo, lent.source.repo);
+  assert.equal(reference.model.revision, lent.source.revision);
+  assert.deepEqual(reference.model.dtype, lent.source.dtype);
+});

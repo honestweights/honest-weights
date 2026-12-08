@@ -55,3 +55,24 @@ export async function renameAccount(key, name) {
   if (!response.ok) throw new Error(`could not save the name (HTTP ${response.status})`);
   return { key, ...(await response.json()) };
 }
+
+// Sign out of this browser: forget its key. The account, its credits and its
+// keys on other devices stay.
+export function forgetKey() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Nothing was kept.
+  }
+}
+
+// Stop showing the GitHub username beside this account's work.
+export async function unlinkGitHub(key) {
+  const response = await fetch(api('api/accounts/me'), {
+    method: 'POST',
+    headers: { 'x-account-key': key },
+    body: JSON.stringify({ github: null }),
+  });
+  if (!response.ok) throw new Error(`could not change that (HTTP ${response.status})`);
+  return { key, ...(await response.json()) };
+}

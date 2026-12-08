@@ -208,6 +208,8 @@ With no trusted node online the swarm still runs, on agreement alone, and the da
 - Anyone can list public jobs, read their texts, and download their results. An unlisted job can only be read with its owner's account key.
 - Whatever a job's setting, the texts in a task are visible to the nodes that run it.
 - A question asked on the front page is never saved, listed or served by the API: only the asker is sent the answer. The public feed says it was answered, by which machines and how fast. It shows the question and answer only if the asker ticked "show", and only if neither contains a word on the short list in `lib/moderation.mjs`. The operator can take any of them off the feed (`POST /api/feed/:id/hide`).
+- A lender is shown on the front page by their GitHub username if they signed in with GitHub, otherwise by the name they typed, otherwise as "a lender". A node's own label is never shown, since anyone can set it and it is often the name of someone's computer. A typed name may not start with "@", which is kept for usernames proved by signing in.
+- Signing in with GitHub asks for no scopes. The coordinator reads the public account number and username once, revokes GitHub's token straight away, and keeps those two things on the account to show beside its work. `POST /api/accounts/me` with `{"github":null}` stops showing them. The steps, and why nothing is held between them, are in `lib/github-auth.mjs`.
 - Accounts, jobs, results and the record of credits sold are saved under `data/` (change with `--data`, or `--no-save` to keep nothing). A job that was still running at a restart is queued again from the start.
 
 ### API
@@ -220,7 +222,11 @@ With no trusted node online the swarm still runs, on agreement alone, and the da
 | `GET /api/jobs/:id/download` | same | texts with results, one JSON object per line |
 | `GET /api/jobs/:id/result` | same | raw float32 embeddings, or a JSON array of outputs |
 | `POST /api/accounts` | anyone | make an account, returns its key |
-| `GET /api/accounts/me` | `x-account-key` | balance |
+| `GET /api/accounts/me` | `x-account-key` | balance, name and GitHub username |
+| `POST /api/accounts/me` | `x-account-key` | change the typed name (`name`), or stop showing the GitHub username (`"github": null`) |
+| `POST /api/auth/github` | anyone, with `x-account-key` to link that account | start signing in: `{ "return": page address, "nonce": random string }`, returns GitHub's address |
+| `GET /api/auth/github/callback` | GitHub | sends the browser back to the page with a one-minute ticket after `#signin=` |
+| `POST /api/auth/claim` | the tab that started | `{ "ticket", "nonce" }`, returns a key to the account for this browser |
 | `GET /api/accounts/me/jobs` | `x-account-key` | that account's jobs, including unlisted ones |
 | `GET /api/config` | anyone | the model catalogue with prices, and how many nodes hold each model |
 | `POST /api/jobs` | `x-account-key`, or the operator | queue a job: `kind` is `embed` or `generate`, and `model` is a catalogue id or `best` |

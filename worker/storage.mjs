@@ -67,8 +67,16 @@ export class SqlStore {
     });
   }
 
+  // `accounts` is every account worth keeping, as with the file store: one
+  // missing from it (merged into another at sign-in) is removed.
   saveAccounts(accounts) {
     this.storage.transactionSync(() => {
+      const keep = new Set(accounts.map((account) => account.id));
+      for (const id of [...this.savedAccounts.keys()]) {
+        if (keep.has(id)) continue;
+        this.sql.exec('DELETE FROM accounts WHERE id = ?', id);
+        this.savedAccounts.delete(id);
+      }
       for (const account of accounts) {
         const data = JSON.stringify(account);
         if (this.savedAccounts.get(account.id) === data) continue;

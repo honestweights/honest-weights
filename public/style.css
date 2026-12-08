@@ -607,6 +607,21 @@ details summary::-webkit-details-marker {
   margin-bottom: 0;
 }
 
+/* A status line with nothing to say yet takes no room. It stays in the page,
+   so a screen reader still hears it when it fills. */
+.panel .fine:empty {
+  margin: 0;
+}
+
+/* On the lending page: how this computer's work will be credited. */
+.shown-as {
+  margin: 0 0 1rem;
+}
+
+.who-link {
+  text-decoration-color: var(--border);
+}
+
 /* ---- 7. Tables ---------------------------------------------------------- */
 
 .table-wrap {

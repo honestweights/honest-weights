@@ -2,7 +2,8 @@
 // loops: take a task, do it, send the result back. Tasks arrive over a
 // WebSocket when the coordinator offers one, and by long-polling otherwise.
 
-import { currentAccount, ensureAccount, fetchAccount, renameAccount, saveKey } from './account.js';
+import { currentAccount, ensureAccount, fetchAccount, forgetKey, renameAccount, saveKey, unlinkGitHub } from './account.js';
+import { finishSignIn, startSignIn } from './signin.js';
 import { api, socketUrl } from './api.js';
 import { BANNED, UNKNOWN_NODE, openNodeSocket } from './node-socket.js';
 
@@ -15,7 +16,7 @@ const trusted = params.has('trusted'); // the operator's node, whose answers are
 const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const state = { running: false, texts: 0, tasks: 0, recent: [], abort: null, socket: null, engine: null, node: null, account: null, config: null, kinds: ['embed'] };
+const state = { running: false, texts: 0, written: 0, checked: 0, tasks: 0, abort: null, socket: null, engine: null, node: null, account: null, config: null, kinds: ['embed'] };
 
 function setStatus(text, mode = '') {
   $('status').textContent = text;
@@ -24,10 +25,8 @@ function setStatus(text, mode = '') {
 
 function render() {
   $('texts').textContent = state.texts.toLocaleString();
-  const cutoff = performance.now() - 10_000;
-  state.recent = state.recent.filter(([at]) => at > cutoff);
-  const perSecond = state.recent.reduce((sum, [, n]) => sum + n, 0) / 10;
-  $('speed').textContent = perSecond >= 10 ? perSecond.toFixed(0) : perSecond.toFixed(1);
+  $('written').textContent = state.written.toLocaleString();
+  $('checked').textContent = state.checked.toLocaleString();
 }
 
 // Wraps the web worker in promises.
@@ -117,7 +116,9 @@ async function loadLanguageModel(config) {
     await state.engine.loadLlm(config.llm);
     state.kinds.push(config.llm.id); // from now on this node says it holds that model
     state.socket?.setKinds(state.kinds);
-    $('llm-status').textContent = `Language model ready (${config.llm.model}). This tab now takes writing and checking work too.`;
+    const name = state.config?.models?.find((model) => model.id === config.llm.id)?.name?.replace(/\s*\(.*\)$/, '') ?? 'The language model';
+    $('llm-status').textContent = `${name} is ready. This tab now answers and checks questions too.`;
+    $('measure-offer').hidden = trusted || cheat;
   } catch (error) {
     $('llm-status').textContent = `The language model could not be loaded here: ${error.message}`;
   } finally {
@@ -146,9 +147,11 @@ async function compute(task) {
 }
 
 function counted(task) {
-  state.texts += task.texts.length;
+  const count = task.texts.length;
+  if (task.kind === 'generate') state.written += count;
+  else if (task.kind === 'score') state.checked += count;
+  else state.texts += count;
   state.tasks += 1;
-  state.recent.push([performance.now(), task.texts.length]);
 }
 
 function randomVectors(count, dim = 384) {
@@ -361,11 +364,30 @@ function pause() {
 
 // ---- account ----
 
+// How the front page shows this browser's work. The coordinator also holds
+// back names with words the page does not show; this mirrors the simple cases.
+function shownAs(account) {
+  if (account?.github) return `@${account.github}`;
+  if (account?.name) return account.name;
+  // The project's own machines go by its name, which style.css holds as --name.
+  const project = getComputedStyle(document.documentElement).getPropertyValue('--name').trim().replace(/^['"]|['"]$/g, '');
+  return trusted ? project : 'a lender';
+}
+
 function showAccount(account) {
   state.account = account;
-  $('account').hidden = !account;
+  $('account-details').hidden = !account;
+  $('account-note').hidden = Boolean(account);
+  const github = account?.github ?? null;
+  $('shown-name').textContent = shownAs(account);
+  $('shown-hint').hidden = Boolean(github || account?.name);
+  $('signed-in').hidden = !github;
+  $('signed-out').hidden = Boolean(github);
+  if (github) {
+    $('github-name').textContent = `@${github}`;
+    $('github-link').href = `https://github.com/${encodeURIComponent(github)}`;
+  }
   if (!account) return;
-  $('account-note').hidden = true;
   $('credits').textContent = account.balance.toLocaleString();
   $('key').value = account.key;
   if (document.activeElement !== $('name')) $('name').value = account.name;
@@ -389,7 +411,42 @@ async function refreshAccount() {
 }
 
 $('save-name').addEventListener('click', async () => {
-  showAccount(await renameAccount(state.account.key, $('name').value));
+  try {
+    // Naming before lending makes the account then.
+    const account = state.account ?? (await ensureAccount());
+    showAccount(await renameAccount(account.key, $('name').value));
+    note($('name').value.trim() ? 'Saved.' : 'Name cleared.');
+  } catch (error) {
+    note(`Could not save the name: ${error.message}`);
+  }
+});
+
+const note = (text) => ($('signin-note').textContent = text);
+
+$('sign-in').addEventListener('click', async () => {
+  $('sign-in').disabled = true;
+  note('Going to GitHub…');
+  try {
+    await startSignIn(state.account?.key, { resume: state.running });
+  } catch (error) {
+    note(`Could not start signing in: ${error.message}`);
+    $('sign-in').disabled = false;
+  }
+});
+
+$('unlink').addEventListener('click', async () => {
+  try {
+    showAccount(await unlinkGitHub(state.account.key));
+    note('Your GitHub name is no longer shown. Sign in again at any time to show it.');
+  } catch (error) {
+    note(`Could not change that: ${error.message}`);
+  }
+});
+
+$('sign-out').addEventListener('click', () => {
+  forgetKey();
+  // Reload so this tab stops lending under that account.
+  location.reload();
 });
 
 $('copy-key').addEventListener('click', async () => {
@@ -410,7 +467,11 @@ $('use-key').addEventListener('click', async () => {
 });
 
 $('toggle').addEventListener('click', () => (state.running ? pause() : start()));
-if (params.has('llm')) $('llm').checked = params.get('llm') !== '0';
+// Measuring loads a second copy of the model, which a small graphics chip may
+// not hold alongside the first, so lending pauses while the other tab measures.
+$('measure-link').addEventListener('click', () => {
+  if (state.running) pause();
+});
 $('llm').addEventListener('change', async () => {
   if (state.running) loadLanguageModel(await fetch(api('api/config')).then((r) => r.json()));
 });
@@ -420,27 +481,60 @@ if (collude) {
     'Collusion demo: this tab sends the same wrong vectors as every other colluding tab, so two of them agree with each other.';
 }
 $('trusted-banner').hidden = !trusted || cheat;
-fetch(api('api/config'))
-  .then((r) => r.json())
-  .then((config) => ($('model').textContent = config.model))
-  .catch(() => {});
-currentAccount().then(showAccount).catch(() => {});
-fetch(api('api/config'))
-  .then((r) => r.json())
-  .then((config) => {
-    $('price').textContent = config.price.embed;
-    const model = config.models.find((candidate) => candidate.id === config.llm?.id);
-    if (!model) {
-      $('llm').disabled = true;
-      $('llm-status').textContent = 'This swarm offers no language model for browser tabs.';
-      return;
-    }
-    $('llm-name').textContent = model.name;
-    $('llm-size').textContent = `${model.downloadGb} GB`;
-    $('llm-earn').textContent = `${model.credits.write} credits for each text it writes and ${model.credits.check} for each one it checks`;
-  })
-  .catch(() => {});
+// Answering is what the front page needs, so it is on wherever this browser
+// can use a graphics chip, unless the link says otherwise. Asking for an
+// adapter downloads nothing.
+async function graphicsAvailable() {
+  if (forceWasm || !navigator.gpu) return false;
+  try {
+    return Boolean(await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }));
+  } catch {
+    return false;
+  }
+}
+
+const configLoaded = fetch(api('api/config')).then((r) => r.json());
+
+async function setUp() {
+  const [config, graphics] = await Promise.all([configLoaded, graphicsAvailable()]);
+  $('model').textContent = config.model;
+  $('price').textContent = config.price.embed;
+  $('github-option').hidden = !config.signIn?.github;
+  $('name-label').textContent = config.signIn?.github ? 'Or type a name to be shown by (optional)' : 'A name to be shown by (optional)';
+  const model = config.models.find((candidate) => candidate.id === config.llm?.id);
+  if (!model) {
+    $('llm').checked = false;
+    $('llm').disabled = true;
+    $('llm-status').textContent = 'This swarm offers no language model for browser tabs, so this tab does the lighter work only.';
+    return;
+  }
+  const name = model.name.replace(/\s*\(.*\)$/, '');
+  $('llm-name').textContent = name;
+  $('llm-repo').textContent = name;
+  $('llm-size').textContent = `${model.downloadGb} GB`;
+  $('llm-size-2').textContent = `${model.downloadGb} GB`;
+  $('llm-earn').textContent = `${model.credits.write} for each answer it writes and ${model.credits.check} for each one it checks`;
+  if (params.has('llm')) $('llm').checked = params.get('llm') !== '0';
+  else $('llm').checked = graphics;
+  if (!graphics) {
+    $('llm-status').textContent =
+      'This browser cannot use a graphics chip here, so this tab can do only the lighter work. Chrome or Edge on a computer with a graphics chip can answer.';
+  }
+}
+
+async function load() {
+  const signedIn = await finishSignIn().catch((error) => ({ error: error.message }));
+  if (signedIn?.error) note(signedIn.error);
+  if (signedIn?.account) {
+    note(`Signed in. Your work is now shown as @${signedIn.account.github}.`);
+    $('name-yourself').scrollIntoView({ block: 'start' });
+  }
+  showAccount(signedIn?.account ?? (await currentAccount().catch(() => null)));
+  await setUp().catch(() => {});
+  if (signedIn?.resume || params.has('autostart')) start();
+}
+
 setInterval(render, 1000);
 setInterval(refreshAccount, 30_000);
 document.addEventListener('visibilitychange', () => !document.hidden && refreshAccount());
-if (params.has('autostart')) start();
+load();
