@@ -234,7 +234,7 @@ With no trusted node online the swarm still runs, on agreement alone, and the da
 | `GET /api/live` | anyone | what the front page shows: machines lent now (names only), whether a question can be answered, and the feed |
 | `POST /api/feed/:id/hide` | the operator | take a question and answer off the public feed |
 
-The front page asks over the same WebSocket nodes use: `{"type":"watch"}`, then `{"type":"ask","question":"…","show":false}`. The messages are listed in `lib/live.mjs`. Three questions an hour from one address and 500 a day for the whole swarm.
+The front page asks over the same WebSocket nodes use: `{"type":"watch"}`, then `{"type":"ask","question":"…","show":false}`. The messages are listed in `lib/live.mjs`. Three free questions an hour from one address and 500 a day for the whole swarm. A lender can instead add `"key"` (their account key) to pay with credits: the question costs what the machines that write and check it earn, goes ahead of free questions, is held to neither limit (only to 30 an hour per account), and is refunded if it cannot be answered.
 
 ## What has been tested
 
