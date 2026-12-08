@@ -176,6 +176,24 @@ test('sign-in only returns to the swarm’s own pages, and only the tab that sta
   }
 });
 
+test('a sign-in someone else started cannot be finished on GitHub by another person to take their name', async () => {
+  // Mallory starts a sign-in from her own lending account, and gets Victor,
+  // who allowed the app before (so GitHub skips its page), to open the link.
+  const protocol = coordinator(fakeGitHub({ victor: { id: 42, login: 'victor' } }));
+  const mallory = read(await protocol.handle(request('POST', '/api/accounts', { body: { name: 'mallory' } })));
+  const started = new URL(read(await protocol.handle(request('POST', '/api/auth/github', { body: { return: PAGE, nonce: 'm'.repeat(32) }, headers: { 'x-account-key': mallory.key } }))).url);
+  const back = await protocol.handle(request('GET', `/api/auth/github/callback?code=victor&state=${encodeURIComponent(started.searchParams.get('state'))}`, { address: '10.0.0.9' }));
+  assert.equal(back.status, 302);
+  // Nothing was linked: Mallory's account is still plain, and nobody is @victor.
+  assert.equal((await me(protocol, mallory.key)).github, null);
+  assert.equal(protocol.ledger.findGitHub(42), null);
+  // The ticket landed in Victor's browser, which does not hold Mallory's nonce.
+  const ticket = new URLSearchParams(new URL(back.headers.location).hash.slice(1)).get('signin');
+  const claimed = await protocol.handle(request('POST', '/api/auth/claim', { body: { ticket, nonce: 'v'.repeat(32) } }));
+  assert.equal(claimed.status, 401);
+  assert.equal(protocol.ledger.findGitHub(42), null);
+});
+
 test('a cancelled or failed sign-in goes back to the page saying so, and changes nothing', async () => {
   for (const [github, query, reason] of [
     [fakeGitHub(), 'error=access_denied', 'cancelled'],
