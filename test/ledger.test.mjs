@@ -303,7 +303,11 @@ test('the measuring page names every field a result contains and every host it c
   // raw.githubusercontent.com serves the link-preview picture. Only preview
   // robots fetch it; no page loads it, so it is not on the contacted list.
   // arxiv.org is linked from the method, as prior art to read; no page loads anything from it.
-  const named = ['cdn.jsdelivr.net', 'huggingface.co', 'github.com', 'localscore.ai', 'raw.githubusercontent.com', 'arxiv.org'];
+  // The swarm's coordinator is named in the head of the front, lending, board
+  // and job pages. The measuring page never contacts it.
+  const coordinator = 'honest-weights.widgetworks.workers.dev';
+  const named = ['cdn.jsdelivr.net', 'huggingface.co', 'github.com', 'localscore.ai', 'raw.githubusercontent.com', 'arxiv.org', coordinator];
+  assert.ok(!read('public/measure.html').includes(coordinator) && !read('public/measure.js').includes(coordinator), 'the measuring page must not contact the coordinator');
   for (const host of ['cdn.jsdelivr.net', 'huggingface.co', 'hf.co']) assert.ok(section.includes(`<code>${host}</code>`), `${host} is not listed`);
   const files = readdirSync(path.join(root, 'public')).filter((name) => /\.(html|js)$/.test(name));
   for (const file of files) {

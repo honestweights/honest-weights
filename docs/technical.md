@@ -63,7 +63,7 @@ node coordinator.mjs
 
 `http://localhost:8787/` is the front page with the record, and `http://localhost:8787/measure.html` measures this machine. To run a swarm on this one computer:
 
-1. Open `http://localhost:8787/?trusted=1` and press **Start lending**. Tick **Also run the language model** (a 2.8 GB download).
+1. Open `http://localhost:8787/?trusted=1` and press **Start lending**. Tick **Also run the language model** (a 1.5 GB download, and it needs a graphics chip).
 2. Open `http://localhost:8787/donate` in a second tab and do the same.
 3. Open `http://localhost:8787/dashboard` and press **Seed a language job**. Both tabs are credited.
 4. Open `http://localhost:8787/submit` and spend those credits on a job of your own.
@@ -134,7 +134,7 @@ A swarm offers a catalogue of models (`lib/catalogue.mjs`, or your own with `--c
 
 | Model | Runs in | Download | Fits roughly | Run here? |
 | --- | --- | --- | --- | --- |
-| Qwen3 4B (browser) | a browser tab | 2.8 GB | a GPU with 6 GB | yes |
+| Qwen3.5 2B (browser) | a browser tab, graphics only | 1.5 GB | a GPU with 4 GB, 8 GB Mac | yes |
 | Qwen3 4B | native app | 2.5 GB | 8 GB GPU, 8 GB Mac | yes |
 | Qwen3 8B | native app | 5.0 GB | 8 GB GPU, 16 GB Mac | writing only |
 | Qwen3 14B | native app | 9.0 GB | 12 to 16 GB GPU, 24 GB Mac | no |
@@ -207,6 +207,7 @@ With no trusted node online the swarm still runs, on agreement alone, and the da
 
 - Anyone can list public jobs, read their texts, and download their results. An unlisted job can only be read with its owner's account key.
 - Whatever a job's setting, the texts in a task are visible to the nodes that run it.
+- A question asked on the front page is never saved, listed or served by the API: only the asker is sent the answer. The public feed says it was answered, by which machines and how fast. It shows the question and answer only if the asker ticked "show", and only if neither contains a word on the short list in `lib/moderation.mjs`. The operator can take any of them off the feed (`POST /api/feed/:id/hide`).
 - Accounts, jobs, results and the record of credits sold are saved under `data/` (change with `--data`, or `--no-save` to keep nothing). A job that was still running at a restart is queued again from the start.
 
 ### API
@@ -224,6 +225,10 @@ With no trusted node online the swarm still runs, on agreement alone, and the da
 | `GET /api/config` | anyone | the model catalogue with prices, and how many nodes hold each model |
 | `POST /api/jobs` | `x-account-key`, or the operator | queue a job: `kind` is `embed` or `generate`, and `model` is a catalogue id or `best` |
 | `POST /api/accounts/grant` | the operator | add purchased credits to an account |
+| `GET /api/live` | anyone | what the front page shows: machines lent now (names only), whether a question can be answered, and the feed |
+| `POST /api/feed/:id/hide` | the operator | take a question and answer off the public feed |
+
+The front page asks over the same WebSocket nodes use: `{"type":"watch"}`, then `{"type":"ask","question":"…","show":false}`. The messages are listed in `lib/live.mjs`. Three questions an hour from one address and 500 a day for the whole swarm.
 
 ## What has been tested
 
@@ -258,7 +263,8 @@ Not yet tested:
 - **A cheaper copy of the model, such as a more heavily quantised one, would usually pass.** Catching it needs an average over many tokens, which is not built.
 - **A draft between 3 and 10 is rewritten at no cost to its writer,** so a lazy writer loses nothing by trying.
 - **Checkers' results are not sealed,** so one checker could copy the other.
-- **The browser model is heavy.** It is a 2.8 GB download and wants several GB of GPU memory. One copy ran well on a 16 GB Mac; two copies in one browser did not.
+- **The browser model needs a graphics chip.** Qwen3.5 2B is a 1.5 GB download. Its 4-bit embedding layer has no processor version in the browser's runtime, so a tab without WebGPU only lends for embeddings. Until machines of other makers have run its test on the measuring page, how well its limits hold across makers is an informed guess.
+- **Questions from the front page are short and one-shot.** Up to 500 characters in and 192 tokens out, with no conversation. The writer streams its text to the asker before it is checked, marked as unchecked; the text that stands is the one the checkers decoded.
 - **One account per machine and coordinator** for the native app: every native node started on a machine shares its saved key.
 - **Collusion is only caught while someone trusted is checking.** Without a trusted node online, nodes that agree on a lie are believed and paid. Credits they already spent are not recovered: their balance just goes negative.
 - **One trusted node is a bottleneck and a single point of trust.**
@@ -273,7 +279,7 @@ Not yet tested:
 1. A signed, one-click desktop version of the native app, and checks across GPU vendors.
 2. Payments wired to credits, and credits that only become spendable once checked.
 3. Several trusted nodes that also check each other, and spot-checking instead of checking everything once nodes are proven.
-4. Live chat: streaming from one node with scoring after the fact.
+4. Live chat: conversations, not just one question at a time. (Single questions with streaming and checking are on the front page.)
 5. A flagship public dataset that people would want to exist, built in the open by the swarm.
 
 ## Layout

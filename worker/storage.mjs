@@ -102,6 +102,15 @@ export class SqlStore {
     this.sql.exec('INSERT INTO grants (at, data) VALUES (?, ?)', entry.at, JSON.stringify(entry));
   }
 
+  // Small values kept by name: the front page's feed and counters.
+  loadValue(key) {
+    return this.meta(`value:${key}`);
+  }
+
+  saveValue(key, value) {
+    this.setMeta(`value:${key}`, value);
+  }
+
   // The board's running totals, so they survive the object going to sleep.
   loadStats() {
     return this.meta('stats');

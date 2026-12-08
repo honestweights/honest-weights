@@ -15,7 +15,15 @@ import {
   AutoTokenizer,
   AutoModelForCausalLM,
   Tensor,
+  TextStreamer,
+  env,
 } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+
+// A laptop with graphics built into its processor and a separate, faster card
+// gets the built-in one unless a page asks for the fast one. Ask, here and in
+// the model runtime (as the measuring page does).
+const HIGH_PERFORMANCE = { powerPreference: 'high-performance' };
+if (env?.backends?.onnx?.webgpu) env.backends.onnx.webgpu.powerPreference = 'high-performance';
 
 let device = 'wasm';
 let extractor = null;
@@ -38,7 +46,7 @@ async function loadExtractor(model, dtype) {
 async function init({ model, dtype, forceWasm }) {
   let adapter = '';
   if (!forceWasm && self.navigator.gpu) {
-    const gpu = await self.navigator.gpu.requestAdapter().catch(() => null);
+    const gpu = await self.navigator.gpu.requestAdapter(HIGH_PERFORMANCE).catch(() => null);
     if (gpu) {
       device = 'webgpu';
       adapter = [gpu.info?.vendor, gpu.info?.architecture].filter(Boolean).join(' ');
@@ -64,7 +72,7 @@ async function embed({ id, texts }) {
 
 // ---- language model --------------------------------------------------------
 
-async function initLlm({ model, dtype }) {
+async function initLlm({ model, revision, dtype }) {
   // The weights come as several files; report one overall percentage.
   const files = new Map();
   const progress_callback = (event) => {
@@ -78,8 +86,11 @@ async function initLlm({ model, dtype }) {
     }
     self.postMessage({ type: 'llm-progress', percent: (100 * loaded) / total, megabytes: Math.round(total / 1e6) });
   };
-  const tokenizer = await AutoTokenizer.from_pretrained(model);
-  const net = await AutoModelForCausalLM.from_pretrained(model, { dtype, device, progress_callback });
+  // An exact revision, when the catalogue pins one: every node must run the
+  // same weights, or their scores would not be comparable.
+  const pinned = revision ? { revision } : {};
+  const tokenizer = await AutoTokenizer.from_pretrained(model, pinned);
+  const net = await AutoModelForCausalLM.from_pretrained(model, { ...pinned, dtype, device, progress_callback });
   llm = { tokenizer, model: net };
   self.postMessage({ type: 'llm-ready' });
 }
@@ -98,7 +109,26 @@ function promptFor(instruction, text) {
 
 const decode = (ids) => llm.tokenizer.decode(ids, { skip_special_tokens: true }).trim();
 
-async function write({ id, texts, instruction, maxNewTokens }) {
+// While writing an answer someone is watching, the text so far goes back to
+// the page every quarter of a second or so. It changes nothing about which
+// tokens are chosen.
+function streamerFor(id) {
+  let text = '';
+  let sentAt = 0;
+  return new TextStreamer(llm.tokenizer, {
+    skip_prompt: true,
+    skip_special_tokens: true,
+    callback_function: (piece) => {
+      text += piece;
+      const now = Date.now();
+      if (now - sentAt < 250) return;
+      sentAt = now;
+      self.postMessage({ type: 'partial', id, text: text.trim() });
+    },
+  });
+}
+
+async function write({ id, texts, instruction, maxNewTokens, stream }) {
   const outputs = [];
   const decoded = [];
   for (const text of texts) {
@@ -106,7 +136,13 @@ async function write({ id, texts, instruction, maxNewTokens }) {
     const promptLength = inputs.input_ids.dims[1];
     // do_sample: false means greedy decoding: always the most likely next
     // token, so an honest node's draft is what the model itself would write.
-    const output = await llm.model.generate({ ...inputs, max_new_tokens: maxNewTokens, do_sample: false, repetition_penalty: 1 });
+    const output = await llm.model.generate({
+      ...inputs,
+      max_new_tokens: maxNewTokens,
+      do_sample: false,
+      repetition_penalty: 1,
+      ...(stream ? { streamer: streamerFor(id) } : {}),
+    });
     const ids = Array.from(output.data, Number).slice(promptLength);
     outputs.push(ids);
     decoded.push(decode(ids));

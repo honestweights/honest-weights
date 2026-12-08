@@ -1,0 +1,313 @@
+// The live swarm on the front page: who is lending right now, the question
+// box, and the answers just checked.
+//
+// One WebSocket to the coordinator carries all of it. On a hosted coordinator
+// each request counts against a daily allowance, and messages over an open
+// socket do not, so the page never polls. The messages are described in
+// lib/live.mjs.
+
+import { socketUrl } from './api.js';
+import { setProse } from './prose.js';
+
+const $ = (id) => document.getElementById(id);
+const PING_EVERY_MS = 30_000;
+const SILENT_FOR_MS = 120_000;
+
+const state = {
+  ws: null,
+  backoff: 1000,
+  live: null,
+  asking: null, // the id of this page's question while it is being answered
+  question: '',
+  heardAt: 0,
+};
+
+// ---- small helpers ---------------------------------------------------------
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+const plural = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+const names = (list) => (list.length <= 1 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`);
+
+function ago(at) {
+  const seconds = Math.max(0, (Date.now() - at) / 1000);
+  if (seconds < 45) return 'just now';
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  return new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}
+
+// ---- the connection --------------------------------------------------------
+
+function connect() {
+  let ws;
+  try {
+    ws = new WebSocket(socketUrl('api/nodes/socket'));
+  } catch {
+    return offline();
+  }
+  state.ws = ws;
+  ws.addEventListener('open', () => {
+    state.backoff = 1000;
+    state.heardAt = Date.now();
+    ws.send(JSON.stringify({ type: 'watch' }));
+  });
+  ws.addEventListener('message', ({ data }) => {
+    state.heardAt = Date.now();
+    let message;
+    try {
+      message = JSON.parse(data);
+    } catch {
+      return;
+    }
+    if (message.type === 'live') showLive(message);
+    else if (message.type === 'asked') state.asking = message.id;
+    else if (message.type === 'answer' && message.id === state.asking) showAnswer(message);
+    else if (message.type === 'error') refused(message);
+  });
+  ws.addEventListener('close', () => {
+    if (state.ws !== ws) return;
+    state.ws = null;
+    offline();
+    // A question in flight is lost with the line; say so rather than wait forever.
+    if (state.asking) {
+      showAnswer({ stage: 'failed', reason: 'The connection to the swarm dropped before the answer arrived. Try asking again.' });
+    }
+    setTimeout(connect, state.backoff);
+    state.backoff = Math.min(state.backoff * 2, 30_000);
+  });
+}
+
+// Keep the line open through routers, and notice when it has died quietly.
+setInterval(() => {
+  const ws = state.ws;
+  if (!ws || ws.readyState !== WebSocket.OPEN) return;
+  if (Date.now() - state.heardAt > SILENT_FOR_MS) return ws.close();
+  ws.send(JSON.stringify({ type: 'ping' }));
+}, PING_EVERY_MS);
+
+function offline() {
+  $('live-offline').hidden = false;
+  $('live-count').lastChild.textContent = 'Out of reach. Trying again…';
+  $('live-count').querySelector('.dot').className = 'dot';
+  $('ask-button').disabled = true;
+}
+
+// ---- who is lending, and what was just answered ----------------------------
+
+function showLive(live) {
+  state.live = live;
+  $('live-offline').hidden = true;
+  const count = $('live-count');
+  count.querySelector('.dot').className = live.online ? 'dot live' : 'dot';
+  count.lastChild.textContent = live.online ? `${plural(live.online, 'computer', 'computers')} lent right now` : 'No computers lent right now';
+  if (live.model) $('ask-model').textContent = live.model.replace(/\s*\(.*\)$/, '');
+
+  const machines = $('machines');
+  machines.replaceChildren(
+    ...live.machines.map((machine) => {
+      const item = el('li', machine.busy ? 'busy' : '');
+      item.append(el('span', `dot${machine.writes ? ' live' : ''}`), el('span', 'who', machine.name));
+      // Only a machine holding a language model can answer or check; the rest
+      // are still loading one, or lend for embeddings.
+      const what = !machine.writes ? 'not answering yet' : machine.busy ? 'working' : machine.trusted ? 'checks others' : 'ready to answer';
+      item.append(el('span', 'fine', what));
+      return item;
+    }),
+  );
+  if (live.online > live.machines.length) machines.append(el('li', 'fine', `and ${live.online - live.machines.length} more`));
+  $('machines-empty').hidden = live.online > 0;
+
+  $('answered').textContent = live.answered ? `· ${plural(live.answered, 'answer', 'answers')} so far` : '';
+  renderFeed();
+  $('feed-empty').hidden = live.feed.length > 0;
+  updateAskButton();
+}
+
+function renderFeed() {
+  const feed = state.live?.feed ?? [];
+  $('feed').replaceChildren(
+    ...feed.map((item) => {
+      const li = el('li', item.status === 'failed' ? 'failed' : '');
+      if (item.question) {
+        li.append(el('p', 'feed-question', item.question));
+        li.append(feedAnswer(item));
+      } else if (item.status !== 'failed') {
+        li.append(el('p', 'feed-private', item.hidden ? 'A question, taken off the page.' : 'A private question.'));
+      }
+      const line = el('p', 'fine');
+      if (item.status === 'checked') line.append(`Written by ${item.writer}, checked by ${names(item.checkers)}`);
+      else if (item.status === 'trusted') line.append(`Written by ${item.writer}, the project's own machine`);
+      else line.append('Not answered: the machines could not finish it');
+      if (item.status !== 'failed') line.append(` · ${item.seconds.toLocaleString()} s`);
+      line.append(` · ${ago(item.at)}`);
+      li.append(line);
+      if (item.rewrites) li.append(el('p', 'fine off', `${plural(item.rewrites, 'draft was', 'drafts were')} turned down by the checkers first.`));
+      return li;
+    }),
+  );
+}
+setInterval(renderFeed, 30_000); // keep "3 min ago" true
+
+// A long answer is folded to a few lines, with a button to read the rest.
+// Which ones are open survives the feed being drawn again.
+const unfolded = new Set();
+
+function feedAnswer(item) {
+  const box = el('div', 'feed-answer prose');
+  setProse(box, item.answer);
+  const wrap = el('div', 'fold');
+  wrap.append(box);
+  if (unfolded.has(item.id)) wrap.classList.add('open');
+  const button = el('button', 'quiet fold-button', unfolded.has(item.id) ? 'Show less' : 'Show all');
+  button.type = 'button';
+  button.hidden = true;
+  button.setAttribute('aria-expanded', String(unfolded.has(item.id)));
+  button.addEventListener('click', () => {
+    const open = wrap.classList.toggle('open');
+    if (open) unfolded.add(item.id);
+    else unfolded.delete(item.id);
+    button.textContent = open ? 'Show less' : 'Show all';
+    button.setAttribute('aria-expanded', String(open));
+  });
+  wrap.append(button);
+  // Only offer the button when there is more to see.
+  requestAnimationFrame(() => {
+    const long = wrap.classList.contains('open') || box.scrollHeight > box.clientHeight + 2;
+    wrap.classList.toggle('long', long);
+    button.hidden = !long;
+  });
+  return wrap;
+}
+
+// ---- asking ----------------------------------------------------------------
+
+function updateAskButton() {
+  const open = state.ws?.readyState === WebSocket.OPEN;
+  const can = Boolean(open && state.live?.canAnswer && !state.asking && $('question').value.trim());
+  $('ask-button').disabled = !can;
+  const note = $('ask-note');
+  if (state.asking) note.textContent = '';
+  else if (open && state.live && !state.live.canAnswer) {
+    note.textContent = state.live.online
+      ? 'Not enough computers that can answer are lent right now.'
+      : 'Questions open when someone lends a computer.';
+  } else note.textContent = '';
+}
+
+$('question').addEventListener('input', () => {
+  $('ask-count').textContent = `${$('question').value.length} of 500`;
+  updateAskButton();
+});
+
+// Enter asks; Shift+Enter starts a new line.
+$('question').addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    $('ask-form').requestSubmit();
+  }
+});
+
+$('ask-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const question = $('question').value.trim();
+  if (!question || state.asking || state.ws?.readyState !== WebSocket.OPEN) return;
+  state.question = question;
+  state.asking = 'pending';
+  state.ws.send(JSON.stringify({ type: 'ask', question, show: $('show').checked }));
+  $('question').disabled = true;
+  showAnswer({ stage: 'sending' });
+  updateAskButton();
+});
+
+function refused(message) {
+  if (state.asking !== 'pending') return;
+  state.asking = null;
+  $('question').disabled = false;
+  $('answer').hidden = true;
+  $('ask-note').textContent = message.error;
+  updateAskButton();
+}
+
+// What the answer panel says at each stage. Text that is not yet checked is
+// marked as such until two other machines have scored it.
+function showAnswer(message) {
+  const panel = $('answer');
+  panel.hidden = false;
+  panel.dataset.stage = message.stage;
+  $('answer-question').textContent = state.question;
+  const stage = $('answer-stage');
+  const text = $('answer-text');
+  const credit = $('answer-credit');
+  const dot = panel.querySelector('.answer-stage .dot');
+  // Still changing: screen readers wait for it rather than read each update.
+  text.setAttribute('aria-busy', String(message.stage === 'writing' || message.stage === 'sending' || message.stage === 'waiting'));
+  dot.className = 'dot';
+  credit.textContent = '';
+  switch (message.stage) {
+    case 'sending':
+    case 'waiting':
+      stage.textContent = 'Waiting for a computer to take it…';
+      text.textContent = '';
+      break;
+    case 'writing':
+      dot.className = 'dot live';
+      stage.textContent = message.trusted
+        ? `Being written by ${message.writer}, the project's own machine.`
+        : `Being written by ${message.writer}. Not checked yet.`;
+      setProse(text, message.text ?? '');
+      break;
+    case 'checking':
+      dot.className = 'dot live';
+      stage.textContent = message.checking?.length
+        ? `Written by ${message.writer}. Being checked by ${names(message.checking)}…`
+        : `Written by ${message.writer}. Waiting for two other computers to check it…`;
+      if (message.text) setProse(text, message.text);
+      break;
+    case 'rewriting':
+      dot.className = 'dot off';
+      stage.textContent = `The checkers turned down ${message.turnedDown}'s draft: it was not what the model writes. Another computer is writing it again.`;
+      text.textContent = '';
+      break;
+    case 'done':
+      dot.className = 'dot live';
+      stage.textContent = message.trusted
+        ? `Written by ${message.writer}, the project's own machine.`
+        : `Checked by ${names(message.checkers)}.`;
+      setProse(text, message.text);
+      credit.textContent = [
+        message.trusted ? null : `Written by ${message.writer}`,
+        `${message.seconds.toLocaleString()} s`,
+        message.rewrites ? `${plural(message.rewrites, 'draft', 'drafts')} turned down first` : null,
+        message.shown ? 'Added to the public feed' : message.notShown ?? 'Not shown publicly',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      return finished();
+    case 'failed':
+      dot.className = 'dot off';
+      stage.textContent = message.reason ?? 'It could not be answered.';
+      text.textContent = '';
+      return finished();
+    default:
+      break;
+  }
+  return undefined;
+}
+
+function finished() {
+  state.asking = null;
+  $('question').disabled = false;
+  $('question').value = '';
+  $('ask-count').textContent = '0 of 500';
+  updateAskButton();
+}
+
+connect();

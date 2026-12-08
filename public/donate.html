@@ -8,6 +8,8 @@
       name="description"
       content="While this tab is open, your graphics card does AI work for other people, and you get credits for it."
     />
+    <!-- Where the swarm's coordinator runs. -->
+    <meta name="swarm-coordinator" content="https://honest-weights.widgetworks.workers.dev/" />
     <meta name="color-scheme" content="light dark" />
     <script>
       // Parts of the page that only work with scripts are hidden until this has run.
@@ -132,8 +134,8 @@
           <input id="llm" type="checkbox" />
           <!-- The figures below are the defaults. The page replaces them with what this swarm reports. -->
           <span>
-            Also run the language model <span id="llm-name">Qwen3 4B (browser)</span>. It is a one-time download of
-            <span id="llm-size">2.8 GB</span> and needs a capable graphics card, and it brings in far more:
+            Also run the language model <span id="llm-name">Qwen3.5 2B (browser)</span>. It is a one-time download of
+            <span id="llm-size">1.5 GB</span> and needs a capable graphics card, and it brings in far more:
             <span id="llm-earn">6 credits for each text it writes and 2 for each one it checks</span>. With a strong
             graphics card, the <a href="https://github.com/honestweights/honest-weights/blob/main/docs/technical.md#the-native-app">app you install</a>
             runs larger models and brings in more again.

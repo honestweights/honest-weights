@@ -3,16 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>The public record of how far honest computers disagree</title>
+    <title>Ask a question. A stranger's computer answers it, and others check it.</title>
     <meta
       name="description"
-      content="Honest computers disagree a little. A lie disagrees a lot. Run the same AI model on different machines and the numbers never quite match: this is the public record of by how much. Add yours from a browser tab."
+      content="A swarm of computers lent by their owners answers questions with an open AI model. One machine writes each answer and others check it word by word, so no single computer has to be trusted. Free, with no coin. Lend yours from a browser tab."
     />
+    <!-- Where the swarm's coordinator runs. The question box, the lending page and the board talk to it. -->
+    <meta name="swarm-coordinator" content="https://honest-weights.widgetworks.workers.dev/" />
     <meta name="color-scheme" content="light dark" />
     <!-- What a link preview shows. The picture is the social card, served from the repository so it never depends on where this site is hosted. Only preview robots fetch it; this page does not. -->
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Honest computers disagree a little. A lie disagrees a lot." />
-    <meta property="og:description" content="Run the same AI model on different computers and the numbers never quite match. This is the public record of by how much. Measure yours from a browser tab." />
+    <meta property="og:title" content="Ask a question. A stranger's computer answers it, and others check it." />
+    <meta property="og:description" content="A swarm of lent computers runs an open AI model for anyone. Every answer is checked by other machines, in public. Free, with no coin. Lend yours from a browser tab." />
     <meta property="og:image" content="https://raw.githubusercontent.com/honestweights/honest-weights/main/brand/social-card.png" />
     <meta property="og:image:width" content="1280" />
     <meta property="og:image:height" content="640" />
@@ -41,19 +43,78 @@
         <span></span><b class="sr"> front page</b>
       </a>
       <nav aria-label="Main">
+        <a href="./#ask">Ask</a>
+        <a href="donate.html">Lend</a>
         <a href="./#record">Record</a>
-        <a href="measure.html">Measure</a>
         <a href="./#how">How it works</a>
-        <a href="./#swarm">Swarm</a>
       </nav>
     </header>
 
     <main id="main">
-      <h1><span>Honest computers disagree a little.</span> <span>A lie disagrees a lot.</span></h1>
+      <!--
+        The live swarm. live.js fills it in from the coordinator named in the
+        <head>. With scripts off, or with the swarm out of reach, it says so and
+        the record below still reads on its own.
+      -->
+      <div id="ask" class="live">
+        <p class="pulse" id="live-count" aria-live="polite"><span class="dot" aria-hidden="true"></span><span class="needs-js">Finding the swarm…</span></p>
+        <h1><span>Ask a question.</span> <span>A stranger's computer answers it, and others check it.</span></h1>
+        <p class="lede">
+          The computers here are lent by their owners. One writes each answer with an open AI model, and others score
+          it word by word against the same model before it is marked checked, so no single computer has to be
+          trusted. It is free, and there is no coin.
+        </p>
+
+        <form id="ask-form" class="ask needs-js" novalidate>
+          <label for="question">Your question</label>
+          <textarea id="question" name="question" rows="3" maxlength="500" required aria-describedby="ask-fine ask-count"></textarea>
+          <div class="ask-row">
+            <label class="check" for="show"><input type="checkbox" id="show" name="show" /> <span>Show my question and its answer in the feed below</span></label>
+            <span class="fine" id="ask-count" aria-live="off">0 of 500</span>
+          </div>
+          <div class="actions">
+            <button type="submit" id="ask-button" disabled>Ask the swarm</button>
+            <span class="fine" id="ask-note" role="status"></span>
+          </div>
+          <p class="fine" id="ask-fine">
+            Three questions an hour. The machines that answer can read your question, so leave out anything private.
+            Answers come from a small model, <span id="ask-model">Qwen3.5 2B</span>, and can be wrong.
+          </p>
+        </form>
+
+        <div id="answer" class="answer" hidden>
+          <p class="answer-stage" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="answer-stage"></span></p>
+          <blockquote id="answer-question"></blockquote>
+          <div id="answer-text" class="answer-text prose"></div>
+          <p class="fine" id="answer-credit"></p>
+        </div>
+
+        <noscript><p class="fine">The question box needs JavaScript. The record below reads without it.</p></noscript>
+        <p class="fine" id="live-offline" hidden>
+          The swarm cannot be reached right now, so questions are paused. The record below still reads on its own.
+        </p>
+
+        <div class="live-grid wide needs-js">
+          <div>
+            <h2 class="label">Lent right now</h2>
+            <ul id="machines" class="machines"></ul>
+            <p class="fine" id="machines-empty" hidden>Nobody is lending right now.</p>
+            <p><a href="donate.html"><b>Lend yours</b></a> from a browser tab. It is a 1.5 GB download, it needs a graphics chip, and you can stop at any time.</p>
+          </div>
+          <div>
+            <h2 class="label">Just answered <span class="fine" id="answered"></span></h2>
+            <ol id="feed" class="feed"></ol>
+            <p class="fine" id="feed-empty" hidden>No questions answered yet.</p>
+          </div>
+        </div>
+      </div>
+
+      <section id="trust">
+      <h2>Why you can trust the answers</h2>
       <p class="lede">
-        Run the same AI model on two computers and the numbers never quite match. We measure the gap in public, so a
-        computer that lies stands out. That is what lets strangers' computers check each other's AI work. Add yours
-        from a browser tab.
+        Honest computers disagree a little. A lie disagrees a lot. Run the same AI model on two computers and the
+        numbers never quite match. We measure the gap in public, so a computer that lies stands out. That is what
+        lets strangers' computers check each other's work.
       </p>
 
       <!--
@@ -155,6 +216,7 @@
           </ul>
         </div>
       </div>
+      </section>
 
       <section id="record">
         <h2>The record</h2>
@@ -530,35 +592,16 @@
       </section>
 
       <section id="swarm">
-        <h2>What comes next: a swarm that does real work</h2>
+        <h2>Run a swarm of your own</h2>
         <p>
-          The same checking, applied to work people want done. Computers are lent while their owners are away, write
-          and check answers for each other, and the results are published for anyone to read.
+          Credits are a record of work done: lend a machine and you earn them when other machines confirm your work.
+          They are not money, and they cannot be bought or cashed out. Anyone can run their own swarm for a group of
+          friends or a club. It needs Node 20 or newer, and a browser with WebGPU.
         </p>
-        <p>
-          The code for this already runs on one network: you lend from a browser tab, you get credits for work another
-          machine has confirmed, and you spend them on a job of your own. Credits are a record of work done. They are
-          not money, and they cannot be bought or cashed out.
-        </p>
-        <p>
-          The computers that do the work can read the texts they are given. It suits public text, and nothing you
-          would not publish.
-        </p>
-
-        <div id="swarm-here" hidden>
-          <h3>This page is being served by a swarm</h3>
-          <p>
-            <span id="live" aria-live="polite"></span>
-            <a href="donate">Lend this computer</a>, <a href="submit">run a job</a>, or
-            <a href="dashboard">see its board</a>.
-          </p>
-        </div>
-
-        <h3>Run one yourself</h3>
-        <p>It needs Node 20 or newer and a browser with WebGPU. There is nothing to install.</p>
         <pre tabindex="0"><code>node coordinator.mjs</code></pre>
         <p>
           <a href="https://github.com/honestweights/honest-weights">The source, and how to use it, is on GitHub.</a>
+          The swarm on this page runs as a <a href="https://github.com/honestweights/honest-weights/tree/main/worker">Cloudflare Worker</a>, on its free plan.
         </p>
       </section>
     </main>
@@ -572,20 +615,6 @@
     </footer>
     <script type="module" src="site.js"></script>
     <script type="module" src="ledger.js"></script>
-    <script type="module">
-      // If a swarm is serving this page, say so and offer its pages. Opened as
-      // a plain file, or hosted with nothing behind it, that part stays hidden.
-      try {
-        const response = await fetch('api/state');
-        if (response.ok) {
-          const online = (await response.json()).totals.nodesOnline;
-          document.getElementById('live').textContent =
-            `Lent to it right now: ${online} ${online === 1 ? 'computer' : 'computers'}. `;
-          document.getElementById('swarm-here').hidden = false;
-        }
-      } catch {
-        // No swarm here.
-      }
-    </script>
+    <script type="module" src="live.js"></script>
   </body>
 </html>

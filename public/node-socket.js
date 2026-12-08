@@ -29,6 +29,7 @@ function pack(header, vectors) {
 //   next()       -> the next task, or null once the socket has closed
 //   send(task, result, ms)   result is a Float32Array for embeddings, or an
 //                            object for language work
+//   partial(task, text)      the answer so far, for a task marked `stream`
 //   setKinds(kinds)          after a language model finishes loading
 //   close()
 //   closed       a promise of { code, reason }; code is NO_ANSWER if the line went dead
@@ -89,6 +90,10 @@ export function openNodeSocket(url, { nodeId, token, kinds }, { timeoutMs = 10_0
         if (ws.readyState !== WebSocket.OPEN) return;
         if (result instanceof Float32Array) ws.send(pack({ taskId: task.taskId, ms }, result));
         else ws.send(JSON.stringify({ type: 'result', taskId: task.taskId, ms, payload: result }));
+      },
+      // What has been written so far of an answer someone is watching.
+      partial(task, text) {
+        if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'partial', taskId: task.taskId, text }));
       },
       setKinds(list) {
         if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'kinds', kinds: list }));
