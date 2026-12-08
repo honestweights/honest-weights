@@ -8,6 +8,7 @@
 
 import { socketUrl } from './api.js';
 import { setProse } from './prose.js';
+import { savedKey, fetchAccount } from './account.js';
 
 const $ = (id) => document.getElementById(id);
 const PING_EVERY_MS = 30_000;
@@ -20,6 +21,9 @@ const state = {
   asking: null, // the id of this page's question while it is being answered
   question: '',
   heardAt: 0,
+  key: savedKey(), // set if this browser has lent: its credits can pay for questions
+  balance: null,
+  paying: false, // whether the question in flight is paid with credits
 };
 
 // ---- small helpers ---------------------------------------------------------
@@ -86,7 +90,10 @@ function connect() {
       return;
     }
     if (message.type === 'live') showLive(message);
-    else if (message.type === 'asked') state.asking = message.id;
+    else if (message.type === 'asked') {
+      state.asking = message.id;
+      if (message.balance !== undefined) setBalance(message.balance);
+    }
     else if (message.type === 'answer' && message.id === state.asking) showAnswer(message);
     else if (message.type === 'error') refused(message);
   });
@@ -149,6 +156,45 @@ function showLive(live) {
   renderFeed();
   $('feed-empty').hidden = live.feed.length > 0;
   updateAskButton();
+  showCredits();
+}
+
+// ---- paying with credits ---------------------------------------------------
+
+// A browser that has lent holds an account key. Its credits can pay for a
+// question: it then costs what the machines that answer it earn, goes ahead of
+// free questions, and is not held to the hourly limit.
+async function loadBalance() {
+  if (!state.key) return;
+  try {
+    const account = await fetchAccount(state.key);
+    if (!account) state.key = null; // the coordinator no longer knows it
+    else setBalance(account.balance);
+  } catch {
+    // Unreachable for now; the box works without credits.
+  }
+}
+
+function setBalance(balance) {
+  state.balance = balance;
+  showCredits();
+}
+
+function showCredits() {
+  const option = $('credits-option');
+  const cost = state.live?.askCost;
+  if (!state.key || state.balance === null || !cost) {
+    option.hidden = true;
+    return;
+  }
+  option.hidden = false;
+  const box = $('use-credits');
+  const enough = state.balance >= cost;
+  box.disabled = !enough || Boolean(state.asking);
+  if (!enough) box.checked = false;
+  $('credits-text').textContent = enough
+    ? `Pay with this browser's lending credits: ${plural(cost, 'credit', 'credits')} a question, answered ahead of free ones. You have ${state.balance.toLocaleString()}.`
+    : `A question paid with lending credits costs ${plural(cost, 'credit', 'credits')}, and this browser has ${state.balance.toLocaleString()}. Lend a while longer to earn more.`;
 }
 
 function renderFeed() {
@@ -241,10 +287,12 @@ $('ask-form').addEventListener('submit', (event) => {
   if (!question || state.asking || state.ws?.readyState !== WebSocket.OPEN) return;
   state.question = question;
   state.asking = 'pending';
-  state.ws.send(JSON.stringify({ type: 'ask', question, show: $('show').checked }));
+  state.paying = Boolean(state.key && !$('credits-option').hidden && $('use-credits').checked && !$('use-credits').disabled);
+  state.ws.send(JSON.stringify({ type: 'ask', question, show: $('show').checked, ...(state.paying ? { key: state.key } : {}) }));
   $('question').disabled = true;
   showAnswer({ stage: 'sending' });
   updateAskButton();
+  showCredits();
 });
 
 function refused(message) {
@@ -254,6 +302,7 @@ function refused(message) {
   $('answer').hidden = true;
   $('ask-note').textContent = message.error;
   updateAskButton();
+  showCredits();
 }
 
 // What the answer panel says at each stage. Text that is not yet checked is
@@ -308,24 +357,29 @@ function showAnswer(message) {
           `${message.seconds.toLocaleString()} s`,
           message.rewrites ? `${plural(message.rewrites, 'draft', 'drafts')} turned down first` : null,
           message.shown ? 'Added to the public feed' : message.notShown ?? 'Not shown publicly',
+          message.paid ? `${plural(message.paid, 'credit', 'credits')} spent` : null,
         ]
           .filter(Boolean)
           .join(' · '),
       );
-      return finished();
+      return finished(message);
     case 'failed':
       dot.className = 'dot off';
       stage.textContent = message.reason ?? 'It could not be answered.';
+      if (state.paying && message.balance !== undefined) credit.textContent = 'Your credits were given back.';
       text.textContent = '';
-      return finished();
+      return finished(message);
     default:
       break;
   }
   return undefined;
 }
 
-function finished() {
+function finished(message) {
   state.asking = null;
+  state.paying = false;
+  if (message?.balance !== undefined) state.balance = message.balance;
+  showCredits();
   $('question').disabled = false;
   $('question').value = '';
   $('ask-count').textContent = '0 of 500';
@@ -333,3 +387,4 @@ function finished() {
 }
 
 connect();
+loadBalance();

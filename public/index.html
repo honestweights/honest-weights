@@ -72,12 +72,18 @@
             <label class="check" for="show"><input type="checkbox" id="show" name="show" /> <span>Show my question and its answer in the feed below</span></label>
             <span class="fine" id="ask-count" aria-live="off">0 of 500</span>
           </div>
+          <!-- Shown only in a browser that has lent: its credits can pay for questions. -->
+          <label class="check" for="use-credits" id="credits-option" hidden>
+            <input type="checkbox" id="use-credits" name="use-credits" checked />
+            <span id="credits-text">Pay with the credits this browser earned by lending</span>
+          </label>
           <div class="actions">
             <button type="submit" id="ask-button" disabled>Ask the swarm</button>
             <span class="fine" id="ask-note" role="status"></span>
           </div>
           <p class="fine" id="ask-fine">
-            Three questions an hour. The machines that answer can read your question, so leave out anything private.
+            Three free questions an hour, or more with credits from lending. The machines that answer can read your
+            question, so leave out anything private.
             Answers come from a small model, <span id="ask-model">Qwen3.5 2B</span>, and can be wrong.
           </p>
         </form>
@@ -595,7 +601,8 @@
         <h2>Run a swarm of your own</h2>
         <p>
           Credits are a record of work done: lend a machine and you earn them when other machines confirm your work.
-          They are not money, and they cannot be bought or cashed out. Anyone can run their own swarm for a group of
+          They pay for your own questions, which then go ahead of free ones. They are not money, and they cannot be
+          bought or cashed out. Anyone can run their own swarm for a group of
           friends or a club. It needs Node 20 or newer, and a browser with WebGPU.
         </p>
         <pre tabindex="0"><code>node coordinator.mjs</code></pre>

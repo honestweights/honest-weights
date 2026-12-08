@@ -1195,6 +1195,15 @@ main > .live {
   margin: 0.6rem 0 1rem;
 }
 
+/* Paying with credits belongs to the same question, so it sits close under it. */
+.ask-row:has(+ .check:not([hidden])) .check {
+  margin-bottom: 0;
+}
+
+.ask-row + .check {
+  margin-bottom: 1.25rem;
+}
+
 .check {
   display: flex;
   align-items: flex-start;

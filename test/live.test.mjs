@@ -204,7 +204,71 @@ test('a question is refused when the swarm cannot write and check it, and questi
   assert.ok(of(other, 'asked').length === 1);
   work(protocol, nodes);
   say(protocol, other, { type: 'ask', question: 'Fourth of the day' });
-  assert.match(of(other, 'error').at(-1).error, /as many questions as it can for today/);
+  assert.match(of(other, 'error').at(-1).error, /as many free questions as it can for today/);
+});
+
+test('a lender pays for a question with credits: it costs what the machines earn, skips the limits, and is refunded if it fails', async () => {
+  const limits = { accountsPerHour: 10, nodesPerHour: 60, maxNodes: 100, asksPerHour: 1, asksPerDay: 1, paidAsksPerHour: 2 };
+  const protocol = createProtocol({ catalogue: CATALOGUE, limits });
+  const nodes = [];
+  for (const address of ['10.0.0.1', '10.0.0.2', '10.0.0.3']) nodes.push(await languageNode(protocol, address));
+  const lender = read(await protocol.handle(request('POST', '/api/accounts', { body: { name: 'asker' }, address: '10.0.0.8' })));
+  const account = protocol.ledger.accounts.get(lender.id);
+  const page = watcher(protocol);
+  const cost = of(page, 'live')[0].askCost;
+  assert.equal(cost, 4 + 2 * 2, 'one write and two checks, at what the model pays');
+
+  // Too few credits: refused, with the amounts, and nothing spent.
+  say(protocol, page, { type: 'ask', question: 'Too poor?', key: lender.key });
+  assert.equal(of(page, 'error').at(-1).status, 402);
+  assert.equal(protocol.ledger.balance(account), 0);
+  // A key the coordinator does not know cannot pay.
+  say(protocol, page, { type: 'ask', question: 'Whose key?', key: 'nope.nope' });
+  assert.equal(of(page, 'error').at(-1).status, 401);
+
+  protocol.ledger.earn(account.id, 3 * cost);
+  // The free allowance is used up, by this page and for the whole day...
+  say(protocol, page, { type: 'ask', question: 'Free one' });
+  work(protocol, nodes);
+  say(protocol, page, { type: 'ask', question: 'Another free one' });
+  assert.equal(of(page, 'error').at(-1).status, 429);
+  // ...but credits still pay.
+  say(protocol, page, { type: 'ask', question: 'Paid one', key: lender.key });
+  const asked = of(page, 'asked').at(-1);
+  assert.equal(asked.cost, cost);
+  assert.equal(asked.balance, 2 * cost);
+  work(protocol, nodes);
+  const done = of(page, 'answer').at(-1);
+  assert.equal(done.stage, 'done');
+  assert.equal(done.paid, cost);
+  assert.equal(done.balance, 2 * cost);
+
+  // A paid question nobody can finish gives the credits back.
+  say(protocol, page, { type: 'ask', question: 'Paid, then lost', key: lender.key });
+  const job = protocol.swarm.jobs.get(of(page, 'asked').at(-1).id);
+  assert.equal(protocol.ledger.balance(account), cost);
+  protocol.swarm.cancelJob(job);
+  protocol.swarm.onJobFinished(job);
+  const failed = of(page, 'answer').at(-1);
+  assert.equal(failed.stage, 'failed');
+  assert.equal(failed.paid, 0);
+  assert.equal(failed.balance, 2 * cost);
+
+  // Credits are the limit, with a ceiling an hour per account.
+  say(protocol, page, { type: 'ask', question: 'Third paid this hour', key: lender.key });
+  assert.equal(of(page, 'error').at(-1).status, 429);
+  assert.match(of(page, 'error').at(-1).error, /paid with credits/);
+});
+
+test('a question paid with credits goes ahead of free questions', () => {
+  const swarm = new Swarm();
+  const volunteer = swarm.addWorker({ label: 'volunteer', ip: '10.0.0.1', kinds: ['tiny-web'] });
+  const language = { kind: 'generate', model: 'tiny-web', instruction: ASK_INSTRUCTION };
+  const free = swarm.createJob(['Asked first, for free'], language);
+  const paid = swarm.createJob(['Asked second, with credits'], language);
+  for (const id of free.taskIds) Object.assign(swarm.tasks.get(id), { urgent: true });
+  for (const id of paid.taskIds) Object.assign(swarm.tasks.get(id), { urgent: true, priority: 1 });
+  assert.equal(swarm.nextTaskFor(volunteer).jobId, paid.id);
 });
 
 test('only the machine writing an answer can stream text into it', async () => {
