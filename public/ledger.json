@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-07",
+ "generatedAt": "2026-12-08",
  "tests": [
   {
    "id": "smollm2-135m-q4-web-1",
@@ -31,7 +31,6 @@
  ],
  "wanted": [
   "A separate AMD graphics card",
-  "An Intel graphics chip",
   "An Intel processor",
   "A Qualcomm Snapdragon chip",
   "A phone"
@@ -382,6 +381,27 @@
     "type": "maintainer"
    },
    "firstOf": "An NVIDIA graphics card"
+  },
+  {
+   "id": "maintainer-intel-uhd",
+   "test": "smollm2-135m-q4-web-1",
+   "label": "Intel UHD Graphics",
+   "kind": "gpu",
+   "runtime": "browser",
+   "os": "Windows",
+   "browser": "Chrome",
+   "worstMargin": 0,
+   "largestScoreGap": 0.0001,
+   "sameRival": 1,
+   "identicalDrafts": 8,
+   "drafts": 8,
+   "tamperedMargin": 15.71,
+   "withinLimits": true,
+   "measuredAt": "2026-12-08",
+   "source": {
+    "type": "maintainer"
+   },
+   "firstOf": "An Intel graphics chip"
   },
   {
    "id": "maintainer-ipad-air-m2",
