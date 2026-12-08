@@ -127,6 +127,13 @@ export class SwarmObject extends DurableObject {
 
     if (url.pathname === '/api/nodes/socket') {
       if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') return json(426, { error: 'this address takes a WebSocket' });
+      // A browser says which page opened the socket. Only the swarm's own pages
+      // may, so another site cannot ask questions on its visitors' allowance.
+      // The native app is not a browser and sends no Origin.
+      const origin = request.headers.get('origin');
+      if (origin && origin !== url.origin && !this.protocol.config.returnOrigins.includes(origin)) {
+        return json(403, { error: 'only the swarm’s own pages may connect here' });
+      }
       if (this.ctx.getWebSockets().length >= MAX_SOCKETS) return json(503, { error: 'the swarm is full right now; try again later' });
       const [client, server] = Object.values(new WebSocketPair());
       this.ctx.acceptWebSocket(server);

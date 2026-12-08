@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createProtocol } from '../lib/protocol.mjs';
-import { Ledger } from '../lib/ledger.mjs';
+import { Ledger, displayName } from '../lib/ledger.mjs';
 import { createGitHubAuth } from '../lib/github-auth.mjs';
 
 const encoder = new TextEncoder();
@@ -117,7 +117,9 @@ test('a second device signs in to the same account, and a plain account it lent 
   const second = read((await signIn(protocol, 'second', { key: laptop.key })).claimed);
   assert.equal(second.id, first.id, 'one GitHub user, one account');
   assert.equal(second.earned, 5, "the laptop's credits came along");
-  assert.equal(protocol.ledger.accounts.has(laptop.id), false, 'the plain account is gone');
+  assert.equal(protocol.ledger.get(laptop.id).id, first.id, 'the plain account is now part of the signed-in one');
+  assert.deepEqual(Object.keys(protocol.ledger.accounts.get(laptop.id)).sort(), ['createdAt', 'id', 'mergedInto'], 'only a note of where it went is left');
+  assert.equal((await me(protocol, laptop.key)).id, first.id, "the laptop's old key still works, for the merged account");
   assert.equal(protocol.swarm.workers.get(node.nodeId).accountId, first.id, 'its node now earns for the merged account');
   assert.equal((await me(protocol, first.key)).earned, 5, 'both keys open the same account');
 
@@ -176,6 +178,24 @@ test('sign-in only returns to the swarm’s own pages, and only the tab that sta
   }
 });
 
+test('a sign-in someone else started cannot be finished on GitHub by another person to take their name', async () => {
+  // Mallory starts a sign-in from her own lending account, and gets Victor,
+  // who allowed the app before (so GitHub skips its page), to open the link.
+  const protocol = coordinator(fakeGitHub({ victor: { id: 42, login: 'victor' } }));
+  const mallory = read(await protocol.handle(request('POST', '/api/accounts', { body: { name: 'mallory' } })));
+  const started = new URL(read(await protocol.handle(request('POST', '/api/auth/github', { body: { return: PAGE, nonce: 'm'.repeat(32) }, headers: { 'x-account-key': mallory.key } }))).url);
+  const back = await protocol.handle(request('GET', `/api/auth/github/callback?code=victor&state=${encodeURIComponent(started.searchParams.get('state'))}`, { address: '10.0.0.9' }));
+  assert.equal(back.status, 302);
+  // Nothing was linked: Mallory's account is still plain, and nobody is @victor.
+  assert.equal((await me(protocol, mallory.key)).github, null);
+  assert.equal(protocol.ledger.findGitHub(42), null);
+  // The ticket landed in Victor's browser, which does not hold Mallory's nonce.
+  const ticket = new URLSearchParams(new URL(back.headers.location).hash.slice(1)).get('signin');
+  const claimed = await protocol.handle(request('POST', '/api/auth/claim', { body: { ticket, nonce: 'v'.repeat(32) } }));
+  assert.equal(claimed.status, 401);
+  assert.equal(protocol.ledger.findGitHub(42), null);
+});
+
 test('a cancelled or failed sign-in goes back to the page saying so, and changes nothing', async () => {
   for (const [github, query, reason] of [
     [fakeGitHub(), 'error=access_denied', 'cancelled'],
@@ -221,4 +241,75 @@ test('an account kept only for its GitHub link is saved, and a browser may hold 
   const keys = Array.from({ length: 11 }, () => ledger.addKey(account));
   assert.throws(() => ledger.auth(keys[0]), { status: 401 }, 'the oldest key stops working');
   assert.equal(ledger.auth(keys.at(-1)), account);
+});
+
+test('a sign-in asked for under another address than the coordinator’s own is refused when it comes back', async () => {
+  // The Node coordinator knows its address from the Host header, which a
+  // client sets. Someone asks for a sign-in under their own site's name...
+  const protocol = coordinator(fakeGitHub({ victim: { id: 42, login: 'victim' } }), { returnOrigins: ['https://honestweights.github.io', 'http://evil.example'] });
+  const forged = { ...request('POST', '/api/auth/github', { body: { return: 'http://evil.example/grab', nonce: 'a'.repeat(32) } }), url: new URL('http://evil.example/api/auth/github') };
+  const started = await protocol.handle(forged);
+  const state = new URL(read(started).url).searchParams.get('state');
+  // ...and a victim who allowed the app before is sent through GitHub to the real callback with it.
+  const back = await protocol.handle(request('GET', `/api/auth/github/callback?code=victim&state=${encodeURIComponent(state)}`));
+  assert.equal(back.status, 400);
+  assert.equal(back.headers.location, undefined, 'no ticket goes anywhere');
+  assert.equal(protocol.ledger.findGitHub(42), null);
+});
+
+test('each sign-in link and each ticket works once', async () => {
+  const protocol = coordinator(fakeGitHub({ abc: { id: 1, login: 'lynks' } }));
+  const nonce = 'n'.repeat(32);
+  const started = new URL(read(await protocol.handle(request('POST', '/api/auth/github', { body: { return: PAGE, nonce } }))).url);
+  const callback = `/api/auth/github/callback?code=abc&state=${encodeURIComponent(started.searchParams.get('state'))}`;
+  const back = await protocol.handle(request('GET', callback));
+  assert.equal(back.status, 302);
+  assert.equal((await protocol.handle(request('GET', callback))).status, 400, 'the same link again');
+
+  const ticket = new URLSearchParams(new URL(back.headers.location).hash.slice(1)).get('signin');
+  // A wrong nonce does not use the ticket up.
+  assert.equal((await protocol.handle(request('POST', '/api/auth/claim', { body: { ticket, nonce: 'x'.repeat(32) } }))).status, 401);
+  assert.equal((await protocol.handle(request('POST', '/api/auth/claim', { body: { ticket, nonce } }))).status, 200);
+  assert.equal((await protocol.handle(request('POST', '/api/auth/claim', { body: { ticket, nonce } }))).status, 401, 'the same ticket again');
+  assert.equal(protocol.ledger.findGitHub(1).keys.length, 1, 'one key handed out');
+});
+
+test('an account merged at sign-in still gets what was on its way to it, and its other browsers carry on', async () => {
+  const github = fakeGitHub({ first: { id: 7, login: 'paddy' }, second: { id: 7, login: 'paddy' } });
+  const protocol = coordinator(github);
+  const signedIn = read((await signIn(protocol, 'first')).claimed);
+  const laptop = read(await protocol.handle(request('POST', '/api/accounts', { body: {}, address: '10.0.0.2' })));
+  protocol.ledger.earn(laptop.id, 30);
+  await signIn(protocol, 'second', { key: laptop.key });
+
+  // Credits and refunds addressed to the old id, from nodes, jobs or questions in flight, arrive.
+  protocol.ledger.earn(laptop.id, 4);
+  protocol.ledger.refund(laptop.id, 8, 0);
+  const merged = await me(protocol, signedIn.key);
+  assert.equal(merged.earned, 34);
+  assert.equal(merged.spent, -8);
+  // Another browser that lent as the laptop's account keeps its key.
+  assert.equal((await me(protocol, laptop.key)).id, signedIn.id);
+  // Nobody signs in as the forwarding note.
+  assert.equal(protocol.ledger.top().length, 1);
+});
+
+test('account and sign-in routes answer a body that is not an object with 400', async () => {
+  const protocol = coordinator(fakeGitHub());
+  for (const path of ['/api/accounts', '/api/auth/github', '/api/auth/claim']) {
+    for (const body of [null, [], 'text', 5]) {
+      const answer = await protocol.handle(request('POST', path, { body }));
+      assert.equal(answer.status, 400, `${path} with ${JSON.stringify(body)}`);
+    }
+  }
+});
+
+test('a typed name cannot pass for a GitHub username proved by signing in', () => {
+  const ledger = new Ledger();
+  for (const name of ['@torvalds', '@ @torvalds', '  @@torvalds', '​@torvalds', '＠torvalds', '‮@torvalds', '⁠@torvalds', '@​torvalds']) {
+    const shown = displayName(ledger.create({ name }).account);
+    assert.ok(!shown.startsWith('@') && !shown.startsWith('＠'), `${JSON.stringify(name)} showed as ${JSON.stringify(shown)}`);
+    assert.ok(!/[​‮⁠]/.test(shown));
+  }
+  assert.equal(displayName(ledger.create({ name: 'Ada Lovelace' }).account), 'Ada Lovelace');
 });
