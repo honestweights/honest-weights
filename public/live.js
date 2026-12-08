@@ -144,7 +144,7 @@ function showLive(live) {
       item.append(el('span', `dot${machine.writes ? ' live' : ''}`), name);
       // Only a machine holding a language model can answer or check; the rest
       // are still loading one, or lend for embeddings.
-      const what = !machine.writes ? 'not answering yet' : machine.busy ? 'working' : machine.trusted ? 'checks others' : 'ready to answer';
+      const what = !machine.writes ? 'getting ready' : machine.busy ? 'working' : machine.trusted ? 'checks others' : 'ready to answer';
       item.append(el('span', 'fine', what));
       return item;
     }),
@@ -330,7 +330,7 @@ function showAnswer(message) {
       dot.className = 'dot live';
       stage.textContent = message.trusted
         ? `Being written by ${message.writer}, the project's own machine.`
-        : `Being written by ${message.writer}. Not checked yet.`;
+        : `Being written by ${message.writer}. Checked once it is finished.`;
       setProse(text, message.text ?? '');
       break;
     case 'checking':

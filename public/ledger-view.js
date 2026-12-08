@@ -247,8 +247,6 @@ export function recordView({ rows = [], tests = [], wanted = [] }, pad = '      
   }
 
   const swapped = first.reduce((sum, row) => sum + row.tamperedMargin, 0) / first.length;
-  // The status line names the two kinds of card people most expect to see.
-  const missing = ['NVIDIA', 'AMD'].filter((maker) => wanted.some((item) => String(item.label ?? item).includes(`${maker} graphics card`)));
 
   return {
     rows: first,
@@ -256,16 +254,13 @@ export function recordView({ rows = [], tests = [], wanted = [] }, pad = '      
       'cap-count': inWords(first.length),
       'cap-honest': fixed(Math.max(...first.map((row) => row.worstMargin))),
       'cap-swapped': swapped.toFixed(1),
-      // One count on the screen: the status line uses the chart's.
-      'status-count': inWords(first.length),
-      'status-missing': missing.length ? `, none of them on an ${missing.join(' or ')} card` : '',
     },
     blocks: {
       chart: chartMarkup(first, null, pad, null, CHARTS.wide),
       'chart-narrow': chartMarkup(first, null, pad, null, CHARTS.narrow),
       'chart-source': sourceLine(about(firstId), first, pad.slice(2)),
       tables: tables.join('\n'),
-      coverage: coverage({ rows, wanted }, pad.slice(2)),
+      coverage: coverage({ rows }, pad.slice(2)),
       // Only the vision page has this part.
       'rung-one': rungOneMarkup({ rows }, pad),
     },
@@ -278,7 +273,7 @@ export function recordView({ rows = [], tests = [], wanted = [] }, pad = '      
 // The part of the README that quotes the record: the spread drawn in text,
 // the figures in words, and where they came from. Markdown.
 export function readmeBlock(ledger) {
-  const { rows, text, groups, wanted } = recordView(ledger);
+  const { rows, text, groups } = recordView(ledger);
   const [main, ...others] = groups;
   const elsewhere = others.reduce((sum, group) => sum + group.rows.length, 0);
   return [
@@ -290,8 +285,6 @@ export function readmeBlock(ledger) {
     '',
     `Source: test ${main.test.id}, ${main.test.model}; ${main.rows.length} measurements, the latest on ${newest(main.rows)}. [CSV](public/${csvName(main.test.id)}) · [every row](public/ledger.json) · [method](#how-it-works)` +
       (elsewhere ? `\n\n${elsewhere === 1 ? 'One more measurement was' : `${inWords(elsewhere).replace(/^./, (c) => c.toUpperCase())} more measurements were`} made in a browser tab with smaller models. They are kept apart, because different tests cannot be compared.` : ''),
-    '',
-    wanted.length ? `Nobody has measured yet: ${wanted.join(', ')}.` : 'Every kind of hardware on the list has been measured at least once.',
   ].join('\n');
 }
 
@@ -344,8 +337,7 @@ export function rungOneStatus(ledger) {
   const share = on.length === of ? `all ${inWords(of)}` : on.length ? `${inWords(on.length)} of the ${inWords(of)}` : `none of the ${inWords(of)}`;
   const gap = [
     `On the record: graphics from ${share} makers${on.length && missing.length ? ` (${listed(on)})` : ''}.`,
-    missing.length ? `Not yet: ${listed(missing)}.` : '',
-    `Rows sent in by people outside the project: ${sent ? inWords(sent) : 'none yet'}${sent && !done ? `, with graphics from ${outside.length ? listed(outside) : 'none of the four makers'}` : ''}.`,
+    sent ? `Rows sent in by people outside the project: ${inWords(sent)}${!done ? `, with graphics from ${outside.length ? listed(outside) : 'none of the four makers'}` : ''}.` : '',
   ];
   return { done, state: done ? 'Done' : 'In progress', gap: gap.filter(Boolean).join(' ') };
 }
@@ -360,18 +352,11 @@ function rungOneMarkup(ledger, pad) {
   return `${pad}<p class="stands"><strong class="state ${done ? 'done' : 'now'}">${state}.</strong> ${escape(gap)}</p>`;
 }
 
-// What the record covers and what it lacks, in two sentences. Both come from
-// the ledger: the kinds of hardware its rows name, and its list of kinds
-// nobody has measured yet. Nothing here is typed by hand.
-export function coverage({ rows = [], wanted = [] }, pad = '') {
+// What the record covers: the kinds of hardware its rows name, from the
+// ledger. Nothing here is typed by hand.
+export function coverage({ rows = [] }, pad = '') {
   const have = [...new Set(rows.map((row) => row.label))].sort((a, b) => a.localeCompare(b));
-  const lack = wanted.map((item) => lowerFirst(String(item.label ?? item)));
-  return [
-    `${pad}<p><strong>On the record:</strong> ${have.map(escape).join(', ')}.</p>`,
-    lack.length
-      ? `${pad}<p><strong>Not on the record yet:</strong> ${lack.map(escape).join(', ')}. The first of each to be accepted keeps a note saying so.</p>`
-      : `${pad}<p>Every kind of hardware on the list has been measured at least once.</p>`,
-  ].join('\n');
+  return `${pad}<p><strong>On the record:</strong> ${have.map(escape).join(', ')}.</p>`;
 }
 
 // One true ask, made from what the record lacks. Nothing if it lacks nothing.
