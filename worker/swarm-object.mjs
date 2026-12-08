@@ -33,6 +33,12 @@ export function configFrom(env) {
     sourceUrl: env.SOURCE_URL || undefined,
     strictPairing: env.STRICT_PAIRING === 'true',
     pollMs: 20_000,
+    github: { clientId: env.GITHUB_CLIENT_ID ?? '', clientSecret: env.GITHUB_CLIENT_SECRET ?? '' },
+    // The pages that call this coordinator are the ones sign-in may return to.
+    returnOrigins: String(env.ALLOWED_ORIGINS ?? '')
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean),
   };
 }
 

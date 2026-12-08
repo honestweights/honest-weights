@@ -43,7 +43,15 @@ const DONATE_FLAGS = ['trusted', 'cheat', 'collude', 'cpu', 'llm', 'autostart'];
 
 export function createCoordinator(options = {}) {
   const store = options.dataDir ? new Store(options.dataDir) : null;
-  const protocol = createProtocol({ apiKey: process.env.SWARM_API_KEY ?? '', dataDir: null, ...options }, { store });
+  const protocol = createProtocol(
+    {
+      apiKey: process.env.SWARM_API_KEY ?? '',
+      github: { clientId: process.env.GITHUB_CLIENT_ID ?? '', clientSecret: process.env.GITHUB_CLIENT_SECRET ?? '' },
+      dataDir: null,
+      ...options,
+    },
+    { store },
+  );
   const { swarm, ledger, catalogue, config: cfg } = protocol;
 
   const sweeper = setInterval(() => {
@@ -147,7 +155,14 @@ export function createCoordinator(options = {}) {
   }
 
   async function route(req, res) {
-    const url = new URL(req.url, 'http://localhost');
+    // The address as the browser used it, so the coordinator knows its own
+    // origin (sign-in returns only to it, or to pages it was told to trust).
+    let url;
+    try {
+      url = new URL(req.url, `${req.socket.encrypted ? 'https' : 'http'}://${req.headers.host || 'localhost'}`);
+    } catch {
+      url = new URL(req.url, 'http://localhost'); // a Host header that is not a host
+    }
     const answer = await protocol.handle(protocolRequest(req, res, url));
     if (answer) {
       await send(res, answer);

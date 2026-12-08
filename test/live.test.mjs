@@ -34,12 +34,14 @@ function fakeSocket(address) {
 const say = (protocol, conn, message) => protocol.socketMessage(conn, JSON.stringify(message));
 const of = (conn, type) => conn.sent.filter((message) => message.type === type);
 
-// A language node on its own address, joined and holding the model.
-async function languageNode(protocol, address, { label = `machine ${address.split('.').at(-1)}`, trusted = false, key } = {}) {
+// A language node on its own address, joined and holding the model. Its
+// lender's account is named after the address, so the page can tell them apart.
+async function languageNode(protocol, address, { name = `lender ${address.split('.').at(-1)}`, trusted = false, key } = {}) {
+  const account = trusted ? null : read(await protocol.handle(request('POST', '/api/accounts', { body: { name }, address })));
   const joined = read(
     await protocol.handle(
       request('POST', '/api/nodes', {
-        body: { label, kinds: ['tiny-web'], trusted },
+        body: { label: 'browser tab', account: account?.key, kinds: ['tiny-web'], trusted },
         headers: key ? { authorization: `Bearer ${key}` } : {},
         address,
       }),
@@ -246,4 +248,21 @@ test('the word list catches slurs and disguises, and leaves ordinary words alone
   assert.equal(publicName('  Lynks\u0007 laptop '), 'Lynks laptop');
   assert.equal(publicName('kike'), 'a lender');
   assert.equal(publicName(''), 'a lender');
+});
+
+test('a lender who closes the tab leaves the front page at once, and questions stop counting on them', async () => {
+  const protocol = createProtocol({ catalogue: CATALOGUE });
+  const nodes = [];
+  for (const address of ['10.0.0.1', '10.0.0.2', '10.0.0.3']) nodes.push(await languageNode(protocol, address));
+  const before = read(await protocol.handle(request('GET', '/api/live')));
+  assert.equal(before.online, 3);
+  assert.equal(before.canAnswer, true);
+  protocol.socketClosed(nodes[0]);
+  const after = read(await protocol.handle(request('GET', '/api/live')));
+  assert.equal(after.online, 2);
+  assert.equal(after.canAnswer, false, 'two machines cannot write and check an answer');
+  // Back on the same node: listed again straight away.
+  const worker = [...protocol.swarm.workers.values()].find((each) => each.ip === '10.0.0.1');
+  say(protocol, nodes[0], { type: 'hello', nodeId: worker.id, token: worker.token, kinds: ['tiny-web'] });
+  assert.equal(read(await protocol.handle(request('GET', '/api/live'))).online, 3);
 });

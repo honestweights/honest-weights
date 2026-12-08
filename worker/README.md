@@ -57,7 +57,7 @@ If the socket cannot be opened, the lending page and the native app fall back to
 
 ## What is kept, and what is not
 
-Saved in SQLite: accounts and credits, the treasury, grants, every job with its texts and results, and the totals on the board. Accounts are written at most every five seconds while work is running, and only those whose numbers changed, because the free plan allows 100,000 rows written a day.
+Saved in SQLite: accounts and credits (with the GitHub account number and username of a lender who signed in), the treasury, grants, every job with its texts and results, and the totals on the board. Accounts are written at most every five seconds while work is running, and only those whose numbers changed, because the free plan allows 100,000 rows written a day.
 
 Kept in memory only, as in the Node coordinator: tasks in progress, leases, and each node's record of checks and strikes. While work is open, a one-second timer keeps the object awake. When nothing is open the timer stops and the object may sleep. It keeps its sockets while asleep, and each socket carries what is needed to know its node again. If the object is restarted with work open (a new version deployed, say), unfinished jobs start again from the beginning.
 
@@ -67,3 +67,17 @@ Kept in memory only, as in the Node coordinator: tasks in progress, leases, and 
 - `STRICT_PAIRING` (var): `"true"` stops two nodes from one address or account checking each other. The address is `cf-connecting-ip`.
 - `SOURCE_URL` (var, optional): where this version's source can be had, served at `/source`.
 - `SWARM_API_KEY` (secret): `npx wrangler@4.165.0 secret put SWARM_API_KEY`.
+- `GITHUB_CLIENT_ID` (var) and `GITHUB_CLIENT_SECRET` (secret): "Sign in with GitHub" on the lending page. Sign-in is off, and the page does not offer it, until both are set.
+
+## Setting up "Sign in with GitHub"
+
+1. On GitHub, under the organisation's Settings, Developer settings, OAuth Apps, choose New OAuth App:
+   - Application name: the project's name.
+   - Homepage URL: the site's address.
+   - Authorization callback URL: this coordinator's address followed by `/api/auth/github/callback`.
+   - Leave "Enable Device Flow" off.
+2. Put its Client ID in `wrangler.toml` as `GITHUB_CLIENT_ID`. It is public.
+3. Generate a client secret and set it, pasting it when asked: `npx wrangler@4.165.0 secret put GITHUB_CLIENT_SECRET`
+4. Deploy.
+
+The app asks for no scopes, so it can read nothing beyond someone's public profile, and its token is revoked as soon as it has been used once. Locally, put both in `worker/.dev.vars`, with a second OAuth App whose callback is on `localhost`.

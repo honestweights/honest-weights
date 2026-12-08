@@ -31,6 +31,24 @@ function el(tag, className, text) {
   return node;
 }
 
+// A lender who signed in with GitHub is shown as @username, linked to their
+// profile. The coordinator only ever puts "@" before a proved username.
+const GITHUB_NAME = /^@([A-Za-z0-9-]{1,39})$/;
+
+function who(name) {
+  const login = GITHUB_NAME.exec(name)?.[1];
+  if (!login) return document.createTextNode(name);
+  const link = el('a', 'who-link', name);
+  link.href = `https://github.com/${login}`;
+  link.rel = 'noopener noreferrer';
+  return link;
+}
+
+// "a, b and c", with each name as who() sets it out.
+function whoList(list) {
+  return list.flatMap((name, i) => [i === 0 ? '' : i === list.length - 1 ? ' and ' : ', ', who(name)]).filter((part) => part !== '');
+}
+
 const plural = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 const names = (list) => (list.length <= 1 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`);
 
@@ -114,7 +132,9 @@ function showLive(live) {
   machines.replaceChildren(
     ...live.machines.map((machine) => {
       const item = el('li', machine.busy ? 'busy' : '');
-      item.append(el('span', `dot${machine.writes ? ' live' : ''}`), el('span', 'who', machine.name));
+      const name = el('span', 'who');
+      name.append(who(machine.name));
+      item.append(el('span', `dot${machine.writes ? ' live' : ''}`), name);
       // Only a machine holding a language model can answer or check; the rest
       // are still loading one, or lend for embeddings.
       const what = !machine.writes ? 'not answering yet' : machine.busy ? 'working' : machine.trusted ? 'checks others' : 'ready to answer';
@@ -143,8 +163,8 @@ function renderFeed() {
         li.append(el('p', 'feed-private', item.hidden ? 'A question, taken off the page.' : 'A private question.'));
       }
       const line = el('p', 'fine');
-      if (item.status === 'checked') line.append(`Written by ${item.writer}, checked by ${names(item.checkers)}`);
-      else if (item.status === 'trusted') line.append(`Written by ${item.writer}, the project's own machine`);
+      if (item.status === 'checked') line.append('Written by ', who(item.writer), ', checked by ', ...whoList(item.checkers));
+      else if (item.status === 'trusted') line.append('Written by ', who(item.writer), ", the project's own machine");
       else line.append('Not answered: the machines could not finish it');
       if (item.status !== 'failed') line.append(` · ${item.seconds.toLocaleString()} s`);
       line.append(` · ${ago(item.at)}`);
@@ -282,14 +302,16 @@ function showAnswer(message) {
         ? `Written by ${message.writer}, the project's own machine.`
         : `Checked by ${names(message.checkers)}.`;
       setProse(text, message.text);
-      credit.textContent = [
-        message.trusted ? null : `Written by ${message.writer}`,
-        `${message.seconds.toLocaleString()} s`,
-        message.rewrites ? `${plural(message.rewrites, 'draft', 'drafts')} turned down first` : null,
-        message.shown ? 'Added to the public feed' : message.notShown ?? 'Not shown publicly',
-      ]
-        .filter(Boolean)
-        .join(' · ');
+      if (!message.trusted) credit.append('Written by ', who(message.writer), ' · ');
+      credit.append(
+        [
+          `${message.seconds.toLocaleString()} s`,
+          message.rewrites ? `${plural(message.rewrites, 'draft', 'drafts')} turned down first` : null,
+          message.shown ? 'Added to the public feed' : message.notShown ?? 'Not shown publicly',
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      );
       return finished();
     case 'failed':
       dot.className = 'dot off';

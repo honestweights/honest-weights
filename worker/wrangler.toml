@@ -22,6 +22,11 @@ ALLOWED_ORIGINS = "https://honestweights.github.io"
 # machine, or one account's nodes, never check each other. Trusted nodes are exempt.
 STRICT_PAIRING = "true"
 
+# "Sign in with GitHub": the OAuth app's client id, which is public. Empty
+# turns sign-in off. Its client secret is a secret, set with:
+#   npx wrangler@4.165.0 secret put GITHUB_CLIENT_SECRET
+GITHUB_CLIENT_ID = ""
+
 # The operator's key for free jobs and trusted nodes is a secret, not a var:
 #   npx wrangler@4.165.0 secret put SWARM_API_KEY
 # Locally, put SWARM_API_KEY=... in worker/.dev.vars (not committed).

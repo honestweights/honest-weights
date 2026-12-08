@@ -356,6 +356,9 @@ test('the SQLite store keeps large values in parts and only rewrites accounts th
   store.saveAccounts(accounts);
   assert.equal(counts.writes, afterFirst + 1, 'only the account that changed');
   assert.deepEqual(new SqlStore(durableStorage(db)).loadAccounts(), accounts);
+  // An account merged into another at sign-in is left out of the next save, and goes.
+  store.saveAccounts([accounts[0]]);
+  assert.deepEqual(new SqlStore(durableStorage(db)).loadAccounts(), [accounts[0]]);
 });
 
 test('on SQLite, credits, finished jobs and the totals survive a restart', { skip: !DatabaseSync }, async () => {

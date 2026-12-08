@@ -6,7 +6,7 @@
     <title>Lend this computer</title>
     <meta
       name="description"
-      content="While this tab is open, your graphics card does AI work for other people, and you get credits for it."
+      content="While this tab is open, it answers questions people ask on the front page and checks answers other computers wrote, with your name beside the work."
     />
     <!-- Where the swarm's coordinator runs. -->
     <meta name="swarm-coordinator" content="https://honest-weights.widgetworks.workers.dev/" />
@@ -33,10 +33,10 @@
         <span></span><b class="sr"> front page</b>
       </a>
       <nav aria-label="Main">
+        <a href="./#ask">Ask</a>
+        <a href="donate.html" aria-current="page">Lend</a>
         <a href="./#record">Record</a>
-        <a href="measure.html">Measure</a>
         <a href="./#how">How it works</a>
-        <a href="./#swarm" aria-current="page">Swarm</a>
       </nav>
     </header>
     <nav class="sub" aria-label="This swarm">
@@ -77,23 +77,29 @@
 
       <h1>Lend this computer</h1>
       <p class="lede">
-        While this tab is open, your graphics card does AI work for other people. You get credits for it, and spend
-        them to put an open language model to work on your own texts. Nothing to install.
+        While this tab is open, it answers questions people ask on the <a href="./">front page</a>, and checks
+        answers other computers wrote. Your name goes beside the work it does. Nothing to install.
       </p>
 
       <div class="terms wide">
         <div>
           <h2>What you get</h2>
           <ul>
-            <li>1 credit for each text your computer handles and another computer confirms.</li>
-            <li>Credits pay for jobs of your own on this swarm.</li>
-            <li>They are not money. They cannot be bought or cashed out.</li>
+            <li>Your name beside every answer this computer writes or checks, on the front page.</li>
+            <li>
+              Credits for work another computer confirms:
+              <span id="llm-earn">4 for each answer it writes and 2 for each one it checks</span>. They pay for jobs of
+              your own on this swarm.
+            </li>
+            <li>Credits are not money. They cannot be bought or cashed out.</li>
           </ul>
         </div>
         <div>
           <h2>What it costs you</h2>
           <ul>
-            <li>A download of about 90 MB, once.</li>
+            <li>
+              A download of <span id="llm-size">1.5 GB</span>, once. Your browser keeps it for next time.
+            </li>
             <li>
               <label class="field" for="power-class">
                 <span>Electricity. What kind of computer is this?</span>
@@ -123,68 +129,103 @@
       </div>
 
       <div class="panel">
+        <p class="shown-as" id="shown-as">
+          On the front page this computer is shown as <b id="shown-name">a lender</b>.
+          <span id="shown-hint"><a href="#name-yourself">Choose how you are shown</a>.</span>
+        </p>
         <button id="toggle">Start lending</button>
         <div class="status" aria-live="polite">
           <span class="dot" id="dot"></span>
           <span id="status">Not running.</span>
         </div>
-        <progress id="progress" max="100" value="0" hidden aria-label="Loading the model"></progress>
+        <progress id="progress" max="100" value="0" hidden aria-label="Loading the small model"></progress>
 
         <label class="check">
           <input id="llm" type="checkbox" />
           <!-- The figures below are the defaults. The page replaces them with what this swarm reports. -->
           <span>
-            Also run the language model <span id="llm-name">Qwen3.5 2B (browser)</span>. It is a one-time download of
-            <span id="llm-size">1.5 GB</span> and needs a capable graphics card, and it brings in far more:
-            <span id="llm-earn">6 credits for each text it writes and 2 for each one it checks</span>. With a strong
-            graphics card, the <a href="https://github.com/honestweights/honest-weights/blob/main/docs/technical.md#the-native-app">app you install</a>
-            runs larger models and brings in more again.
+            Answer and check questions with <span id="llm-name">Qwen3.5 2B</span>. This needs a graphics chip the
+            browser can use. Without it, this tab does only lighter work, turning texts into numbers, for a
+            90 MB download and fewer credits.
           </span>
         </label>
         <p class="fine" id="llm-status" aria-live="polite"></p>
         <progress id="llm-progress" max="100" value="0" hidden aria-label="Downloading the language model"></progress>
       </div>
-      <p class="fine">Pause, or close the tab, at any time.</p>
+      <p class="fine">
+        Pause, or close the tab, at any time. With a strong graphics card, the
+        <a href="https://github.com/honestweights/honest-weights/blob/main/docs/technical.md#the-native-app">app you install</a>
+        runs larger models.
+      </p>
 
       <section>
         <h2>This tab</h2>
         <div class="stats wide">
-          <div class="stat"><b id="texts">0</b><span>Texts done</span></div>
+          <div class="stat"><b id="written">0</b><span>Answers written</span></div>
+          <div class="stat"><b id="checked">0</b><span>Answers checked</span></div>
+          <div class="stat"><b id="texts">0</b><span>Other texts</span></div>
           <div class="stat"><b id="credits">0</b><span>Credits to spend</span></div>
-          <div class="stat"><b id="speed">0</b><span>Texts a second</span></div>
           <div class="stat"><b id="device">-</b><span>Running on</span></div>
         </div>
       </section>
 
-      <section>
-        <h2>Your account</h2>
-        <p id="account-note">An account is created when you start. It lives in this browser, with no email or password.</p>
-        <div id="account" hidden>
-          <label class="field">
-            <span>Name on the board (optional)</span>
-            <span class="inline">
-              <input id="name" maxlength="32" autocomplete="off" />
-              <button class="quiet" id="save-name">Save</button>
-            </span>
-          </label>
-          <label class="field">
-            <span>Account key. Keep it to yourself: whoever has it can spend your credits.</span>
-            <span class="inline">
-              <input id="key" type="password" readonly />
-              <button class="quiet" id="copy-key">Copy</button>
-            </span>
-          </label>
-          <p>Account id, safe to share: <code id="account-id">-</code></p>
+      <section id="name-yourself">
+        <h2>How you are shown</h2>
+        <p class="fine" id="signin-note" aria-live="polite"></p>
+
+        <div id="signed-in" hidden>
           <p>
-            <span id="lifetime"></span>
-            <a href="submit">Spend credits on a job</a>
+            You are shown as <a id="github-link" href="https://github.com/"><b id="github-name">@you</b></a>, because
+            you signed in with GitHub.
+          </p>
+          <p class="actions">
+            <button class="quiet" id="unlink" type="button">Stop showing my GitHub name</button>
+            <button class="quiet" id="sign-out" type="button">Sign out of this browser</button>
           </p>
         </div>
-        <details>
-          <summary>Use a key from another device</summary>
+
+        <div id="signed-out">
+          <div id="github-option" hidden>
+            <p>
+              <button class="quiet" id="sign-in" type="button">Sign in with GitHub</button> to be shown as your GitHub
+              username, linked to your profile. Any credits this browser has earned come with you.
+            </p>
+            <p class="fine">
+              This asks GitHub for no access to your account. It tells the swarm your public username and account
+              number, which are kept to show beside your work, and nothing else.
+            </p>
+          </div>
+          <label class="field" for="name">
+            <span id="name-label">Or type a name to be shown by (optional)</span>
+            <span class="inline">
+              <input id="name" maxlength="32" autocomplete="off" aria-labelledby="name-label" />
+              <button class="quiet" id="save-name" type="button">Save</button>
+            </span>
+          </label>
+          <p class="fine">Without either, you are shown as "a lender". Names with words the front page does not show are shown that way too.</p>
+        </div>
+
+        <details id="account">
+          <summary>Your account and other devices</summary>
+          <p id="account-note">An account is made when you start. It lives in this browser, with no email or password.</p>
+          <div id="account-details" hidden>
+            <label class="field">
+              <span id="key-label">Account key. Keep it to yourself: whoever has it can spend your credits.</span>
+              <span class="inline">
+                <input id="key" type="password" readonly aria-labelledby="key-label" />
+                <button class="quiet" id="copy-key" type="button">Copy</button>
+              </span>
+            </label>
+            <p>Account id, safe to share: <code id="account-id">-</code></p>
+            <p>
+              <span id="lifetime"></span>
+              <a href="submit">Spend credits on a job</a>
+            </p>
+          </div>
+          <p>Lending from another device? Sign in with GitHub there too, or paste this account's key:</p>
           <span class="inline">
             <input id="other-key" autocomplete="off" placeholder="Paste an account key" aria-label="Account key from another device" />
-            <button class="quiet" id="use-key">Use it</button>
+            <button class="quiet" id="use-key" type="button">Use it</button>
           </span>
           <p class="fine" id="key-note" aria-live="polite"></p>
         </details>
@@ -193,20 +234,27 @@
       <section>
         <h2>What you are agreeing to</h2>
         <ul>
-          <li>Your browser downloads the model <code id="model">Xenova/all-MiniLM-L6-v2</code> once (about 90 MB) and keeps it.</li>
           <li>
-            The swarm sends short pieces of other people's text. Your graphics card turns each into a list of numbers,
-            or with the language model writes a response to it or checks one that another computer wrote, and sends
-            that back.
-          </li>
-          <li>Every result is checked against a second computer, so no single one is trusted, including yours.</li>
-          <li>
-            You get 1 credit for each text your computer turns into numbers and another confirms. A job of that kind
-            costs whoever queues it <span id="price">2</span> credits per text.
+            Your browser downloads <span id="llm-repo">Qwen3.5 2B</span> once (<span id="llm-size-2">1.5 GB</span>), and
+            a small model, <code id="model">Xenova/all-MiniLM-L6-v2</code> (about 90 MB), and keeps them.
           </li>
           <li>
-            Jobs are public: anyone can read their texts and download their results. The texts in a task are visible to
-            the computer that runs it.
+            The swarm sends this tab questions people asked on the front page, answers other computers wrote, and
+            pieces of other people's text. It writes an answer, scores someone else's word by word, or turns a text
+            into a list of numbers, and sends that back.
+          </li>
+          <li>
+            This tab can read what it is sent. It is never told who asked. Please do not keep or share what passes
+            through it.
+          </li>
+          <li>Every result is checked against other computers, so no single one is trusted, including yours.</li>
+          <li>
+            Credits come only for work another computer confirms. Turning a text into numbers earns 1, and a job of
+            that kind costs whoever queues it <span id="price">2</span> credits per text.
+          </li>
+          <li>
+            If you sign in with GitHub, the swarm keeps your GitHub account number and username to show beside your
+            work. You can stop it showing them at any time.
           </li>
         </ul>
       </section>
