@@ -361,3 +361,30 @@ test('a paid question cut off by a restart is given back when the object wakes',
   const again = await (await call(third, 'GET', '/api/accounts/me', { headers: { 'x-account-key': asker.key } })).json();
   assert.equal(again.balance, 20);
 });
+
+test('a paid question nobody finishes in time is given back, once', { skip: !canLoad }, async (t) => {
+  const here = place(t);
+  const object = here.start();
+  for (const [i, name] of ['ada', 'bo', 'cy'].entries()) await lender(object, here, { address: `203.0.113.${i + 1}`, name });
+  const asker = await (await call(object, 'POST', '/api/accounts', { body: {}, address: '198.51.100.31' })).json();
+  object.protocol.ledger.earn(asker.id, 20);
+  const page = here.socket(object, '198.51.100.31');
+  object.webSocketMessage(page, JSON.stringify({ type: 'watch' }));
+  object.webSocketMessage(page, JSON.stringify({ type: 'ask', question: 'Why is the sky blue?', key: asker.key }));
+  assert.equal(page.last('asked').balance, 12);
+  // The writer never answers. After three minutes the question is given up on.
+  const realNow = Date.now;
+  Date.now = () => realNow() + 3 * 60_000 + 1000;
+  t.after(() => {
+    Date.now = realNow;
+  });
+  object.protocol.tick();
+  const failed = page.sent.findLast((message) => message.type === 'answer' && message.stage === 'failed');
+  assert.ok(failed, JSON.stringify(page.sent.at(-1)));
+  object.protocol.tick();
+  const me = await (await call(object, 'GET', '/api/accounts/me', { headers: { 'x-account-key': asker.key } })).json();
+  assert.equal(me.balance, 20);
+  // Nothing left to give back on the next wake either.
+  const woken = here.start();
+  assert.equal((await (await call(woken, 'GET', '/api/accounts/me', { headers: { 'x-account-key': asker.key } })).json()).balance, 20);
+});
