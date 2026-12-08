@@ -35,7 +35,7 @@ Nobody has measured yet: a separate AMD graphics card, an Intel graphics chip, a
 
 **The goal: every idle graphics card in the world, lent in a minute, running the best open AI models for anyone, with every answer checked in public by machines that didn't write it.**
 
-What stands in the way isn't the hardware but trust, and the record is the first step. Right now: <!-- ledger:ladder -->In progress. On the record: graphics from three of the four makers (NVIDIA, AMD and Apple). Not yet: Intel. Rows sent in by people outside the project: four, with graphics from AMD.<!-- /ledger:ladder --> The rest of the way is on the [Where this is going](https://honestweights.github.io/honest-weights/vision.html) page. There is no token and no coin.
+What stands in the way isn't the hardware but trust, and the record is the first step. Right now: <!-- ledger:ladder -->In progress. On the record: graphics from three of the four makers (NVIDIA, AMD and Apple). Not yet: Intel. Rows sent in by people outside the project: four, with graphics from AMD.<!-- /ledger:ladder --> The swarm, the next step, is open as a public preview: [ask it a question or lend a computer](https://honestweights.github.io/honest-weights/), though Intel graphics are not on the record yet and its limits have not been re-checked across makers. The rest of the way is on the [Where this is going](https://honestweights.github.io/honest-weights/vision.html) page. There is no token and no coin.
 
 ## How it works
 
