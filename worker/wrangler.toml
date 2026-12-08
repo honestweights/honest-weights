@@ -25,7 +25,7 @@ STRICT_PAIRING = "true"
 # "Sign in with GitHub": the OAuth app's client id, which is public. Empty
 # turns sign-in off. Its client secret is a secret, set with:
 #   npx wrangler@4.165.0 secret put GITHUB_CLIENT_SECRET
-GITHUB_CLIENT_ID = ""
+GITHUB_CLIENT_ID = "Ov23lipBMic4tUhWHygT"
 
 # The operator's key for free jobs and trusted nodes is a secret, not a var:
 #   npx wrangler@4.165.0 secret put SWARM_API_KEY
