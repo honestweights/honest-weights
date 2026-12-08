@@ -116,7 +116,9 @@ async function loadLanguageModel(config) {
     await state.engine.loadLlm(config.llm);
     state.kinds.push(config.llm.id); // from now on this node says it holds that model
     state.socket?.setKinds(state.kinds);
-    $('llm-status').textContent = `Language model ready (${config.llm.model}). This tab now takes writing and checking work too.`;
+    const name = state.config?.models?.find((model) => model.id === config.llm.id)?.name?.replace(/\s*\(.*\)$/, '') ?? 'The language model';
+    $('llm-status').textContent = `${name} is ready. This tab now answers and checks questions too.`;
+    $('measure-offer').hidden = trusted || cheat;
   } catch (error) {
     $('llm-status').textContent = `The language model could not be loaded here: ${error.message}`;
   } finally {
@@ -465,6 +467,11 @@ $('use-key').addEventListener('click', async () => {
 });
 
 $('toggle').addEventListener('click', () => (state.running ? pause() : start()));
+// Measuring loads a second copy of the model, which a small graphics chip may
+// not hold alongside the first, so lending pauses while the other tab measures.
+$('measure-link').addEventListener('click', () => {
+  if (state.running) pause();
+});
 $('llm').addEventListener('change', async () => {
   if (state.running) loadLanguageModel(await fetch(api('api/config')).then((r) => r.json()));
 });
