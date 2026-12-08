@@ -395,3 +395,54 @@ test('on SQLite, credits, finished jobs and the totals survive a restart', { ski
   const state = read(await second.handle(request('GET', '/api/state')));
   assert.equal(state.totals.textsVerified, 16);
 });
+
+test('a failed job is given back once, even if a trusted check later finds one of its answers wrong', async () => {
+  const protocol = createProtocol({});
+  const { ledger, swarm } = protocol;
+  const { account, key } = ledger.create({ name: 'owner' });
+  ledger.earn(account.id, 1000);
+  const model = protocol.catalogue.bySize[0].id;
+  const created = await protocol.handle({
+    method: 'POST',
+    url: new URL('http://coordinator/api/jobs'),
+    header: (name) => ({ 'x-account-key': key })[name],
+    body: async () => new TextEncoder().encode(JSON.stringify({ kind: 'generate', model, instruction: 'x', texts: Array(8).fill('hi'), public: true })),
+    address: '10.0.0.1',
+  });
+  assert.equal(created.status, 201, created.body);
+  const before = ledger.balance(account);
+  const job = [...swarm.jobs.values()][0];
+  const [a, b] = job.taskIds.map((id) => swarm.tasks.get(id));
+  // One task passes on untrusted nodes' word, the other fails, so the job fails and is given back.
+  Object.assign(a, { status: 'verified', scoreTaskId: 'score-a' });
+  swarm.open.delete(a.id);
+  job.verified += 1;
+  b.status = 'failed';
+  swarm.open.delete(b.id);
+  swarm.failTask(b);
+  assert.equal(job.status, 'failed');
+  assert.equal(ledger.balance(account), 1000);
+  assert.ok(before < 1000);
+
+  // Later a trusted node finds the first task's scores were wrong.
+  swarm.faithful = () => false;
+  swarm.dishonest = () => false;
+  swarm.rejudgeDraft({ id: 'score-a', parent: a.id, accepted: { texts: ['y'] } });
+  assert.equal(job.status, 'failed', 'a job that is over stays over');
+  assert.equal(a.status, 'verified', 'and nothing is written again for it');
+  // Even if it did finish again, nothing more is given back.
+  swarm.finishJobIfDone(job);
+  assert.equal(ledger.balance(account), 1000);
+  assert.equal(ledger.treasury.fees, 0);
+});
+
+test('addresses are counted per home: IPv4 as it is, IPv6 by its /64 network', async () => {
+  const { addressKey } = await import('../lib/protocol.mjs');
+  assert.equal(addressKey('203.0.113.7'), '203.0.113.7');
+  assert.equal(addressKey('::ffff:203.0.113.7'), '203.0.113.7');
+  assert.equal(addressKey('2001:db8:1:2:aaaa:bbbb:cccc:dddd'), '2001:db8:1:2::/64');
+  assert.equal(addressKey('2001:db8:1:2::1'), '2001:db8:1:2::/64');
+  assert.equal(addressKey('2001:DB8:0001:0002:0:0:0:9'), '2001:db8:1:2::/64');
+  assert.equal(addressKey('2001:db8::1'), '2001:db8:0:0::/64');
+  assert.notEqual(addressKey('2001:db8:1:3::1'), addressKey('2001:db8:1:2::1'));
+});

@@ -317,3 +317,47 @@ test('free questions are limited per address, also over a socket', { skip: !canL
   object.webSocketMessage(other, JSON.stringify({ type: 'ask', question: 'Why is the sky blue?' }));
   assert.notEqual(other.sent.at(-1).type, 'error', JSON.stringify(other.sent.at(-1)));
 });
+
+test('hourly limits carry on counting after the object sleeps and wakes, and one IPv6 home counts once', { skip: !canLoad }, async (t) => {
+  const here = place(t);
+  let object = here.start();
+  // Ten addresses in one IPv6 /64, as one home connection can use.
+  for (let i = 0; i < 10; i += 1) {
+    assert.equal((await call(object, 'POST', '/api/accounts', { body: {}, address: `2001:db8:5:6::${i + 1}` })).status, 201);
+  }
+  assert.equal((await call(object, 'POST', '/api/accounts', { body: {}, address: '2001:db8:5:6:ffff::1' })).status, 429);
+  // Asleep, then woken by the next request: memory is gone, the count is not.
+  object = here.start();
+  assert.equal((await call(object, 'POST', '/api/accounts', { body: {}, address: '2001:db8:5:6::99' })).status, 429);
+  assert.equal((await call(object, 'POST', '/api/accounts', { body: {}, address: '2001:db8:5:7::1' })).status, 201, 'the next network along is someone else');
+});
+
+test('only the swarm’s own pages may open a socket; the native app sends no Origin', { skip: !canLoad }, async (t) => {
+  const object = place(t).start();
+  const foreign = await call(object, 'GET', '/api/nodes/socket', { headers: { upgrade: 'websocket', origin: 'https://evil.example' } });
+  assert.equal(foreign.status, 403);
+});
+
+test('a paid question cut off by a restart is given back when the object wakes', { skip: !canLoad }, async (t) => {
+  const here = place(t);
+  const first = here.start();
+  for (const [i, name] of ['ada', 'bo', 'cy'].entries()) await lender(first, here, { address: `203.0.113.${i + 1}`, name });
+  const asker = await (await call(first, 'POST', '/api/accounts', { body: { name: 'asker' }, address: '198.51.100.30' })).json();
+  first.protocol.ledger.earn(asker.id, 20);
+  first.flush();
+  const page = here.socket(first, '198.51.100.30');
+  first.webSocketMessage(page, JSON.stringify({ type: 'watch' }));
+  first.webSocketMessage(page, JSON.stringify({ type: 'ask', question: 'Why is the sky blue?', key: asker.key }));
+  const asked = page.last('asked');
+  assert.equal(asked.cost, 8);
+  assert.equal(asked.balance, 12);
+
+  // A deploy or eviction now: the question is gone from memory.
+  const second = here.start();
+  const me = await (await call(second, 'GET', '/api/accounts/me', { headers: { 'x-account-key': asker.key } })).json();
+  assert.equal(me.balance, 20, 'the 8 credits came back');
+  // And only once.
+  const third = here.start();
+  const again = await (await call(third, 'GET', '/api/accounts/me', { headers: { 'x-account-key': asker.key } })).json();
+  assert.equal(again.balance, 20);
+});
