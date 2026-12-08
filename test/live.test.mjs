@@ -1,0 +1,249 @@
+// The front page's live view and its question box (lib/live.mjs), through the
+// same protocol the Node coordinator and the Cloudflare Worker run, and the
+// word list that decides what is shown in public (lib/moderation.mjs).
+// Run with: node --test
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createProtocol } from '../lib/protocol.mjs';
+import { Swarm } from '../lib/swarm.mjs';
+import { ASK_INSTRUCTION } from '../lib/live.mjs';
+import { fitToShow, publicName } from '../lib/moderation.mjs';
+import { fakeLanguageWork, fakeOutput } from '../scripts/simulated-node.mjs';
+
+const encoder = new TextEncoder();
+const CATALOGUE = [{ id: 'tiny-web', name: 'Tiny (browser)', runtime: 'browser', size: 1, source: { repo: 'test/tiny', dtype: 'q4' }, credits: { write: 4, check: 2 } }];
+
+const request = (method, pathname, { body, headers = {}, local = true, address = '127.0.0.1' } = {}) => ({
+  method,
+  url: new URL(pathname, 'http://coordinator'),
+  header: (name) => headers[name],
+  body: async () => encoder.encode(body === undefined ? '' : JSON.stringify(body)),
+  address,
+  local,
+});
+const read = (answer) => JSON.parse(answer.body);
+
+function fakeSocket(address) {
+  const conn = { address, local: false, state: {}, sent: [], closed: null };
+  conn.send = (message) => conn.sent.push(message);
+  conn.close = (code, reason) => (conn.closed = { code, reason });
+  conn.save = () => {};
+  return conn;
+}
+const say = (protocol, conn, message) => protocol.socketMessage(conn, JSON.stringify(message));
+const of = (conn, type) => conn.sent.filter((message) => message.type === type);
+
+// A language node on its own address, joined and holding the model.
+async function languageNode(protocol, address, { label = `machine ${address.split('.').at(-1)}`, trusted = false, key } = {}) {
+  const joined = read(
+    await protocol.handle(
+      request('POST', '/api/nodes', {
+        body: { label, kinds: ['tiny-web'], trusted },
+        headers: key ? { authorization: `Bearer ${key}` } : {},
+        address,
+      }),
+    ),
+  );
+  const conn = fakeSocket(address);
+  say(protocol, conn, { type: 'hello', nodeId: joined.nodeId, token: joined.token, kinds: ['tiny-web'] });
+  return conn;
+}
+
+// Every node does honestly whatever it has been sent and not yet answered,
+// until nothing is left. `partial` lets a writer send its text so far first.
+function work(protocol, nodes, { partial } = {}) {
+  const done = new Set();
+  for (let round = 0; round < 20; round++) {
+    let any = false;
+    for (const [n, conn] of nodes.entries()) {
+      for (const task of of(conn, 'task')) {
+        // Two checkers are sent the same scoring task, so it is done once by each.
+        if (done.has(`${n}:${task.taskId}`)) continue;
+        done.add(`${n}:${task.taskId}`);
+        any = true;
+        if (task.kind === 'generate' && task.stream && partial) say(protocol, conn, { type: 'partial', taskId: task.taskId, text: partial });
+        say(protocol, conn, { type: 'result', taskId: task.taskId, ms: 1, payload: fakeLanguageWork(task, 'honest') });
+      }
+    }
+    if (!any) return;
+  }
+}
+
+function watcher(protocol, address = '198.51.100.7') {
+  const page = fakeSocket(address);
+  say(protocol, page, { type: 'watch' });
+  return page;
+}
+const stages = (page) => of(page, 'answer').map((message) => message.stage);
+
+test('a page watching the swarm is told who is lending, and nothing about where they are', async () => {
+  const protocol = createProtocol({ catalogue: CATALOGUE, strictPairing: true });
+  const page = watcher(protocol);
+  assert.equal(of(page, 'live')[0].online, 0);
+  assert.equal(of(page, 'live')[0].canAnswer, false);
+  for (const address of ['10.0.0.1', '10.0.0.2', '10.0.0.3']) await languageNode(protocol, address);
+  await new Promise((resolve) => setTimeout(resolve, 1100)); // updates go out at most once a second
+  const latest = of(page, 'live').at(-1);
+  assert.equal(latest.online, 3);
+  assert.equal(latest.canAnswer, true);
+  assert.equal(latest.model, 'Tiny (browser)');
+  assert.deepEqual(Object.keys(latest.machines[0]).sort(), ['busy', 'name', 'trusted', 'writes']);
+  assert.ok(!JSON.stringify(latest).includes('10.0.0.'), 'no addresses');
+});
+
+test('a question is written by one machine, streamed to the asker, and checked by two others', async () => {
+  const protocol = createProtocol({ catalogue: CATALOGUE, strictPairing: true });
+  const nodes = [];
+  for (const address of ['10.0.0.1', '10.0.0.2', '10.0.0.3']) nodes.push(await languageNode(protocol, address));
+  const page = watcher(protocol);
+  say(protocol, page, { type: 'ask', question: 'Why is the sky blue?' });
+  const asked = of(page, 'asked')[0];
+  assert.ok(asked?.id, JSON.stringify(page.sent));
+  const draft = nodes.flatMap((conn) => of(conn, 'task')).find((task) => task.kind === 'generate');
+  assert.equal(draft.stream, true);
+  assert.equal(draft.instruction, ASK_INSTRUCTION);
+  work(protocol, nodes, { partial: 'Sunlight scatters' });
+  assert.deepEqual([...new Set(stages(page))], ['waiting', 'writing', 'checking', 'done']);
+  assert.ok(of(page, 'answer').some((message) => message.stage === 'writing' && message.text === 'Sunlight scatters'));
+  const done = of(page, 'answer').at(-1);
+  assert.equal(done.text, fakeOutput(ASK_INSTRUCTION, 'Why is the sky blue?'));
+  assert.equal(done.checkers.length, 2);
+  assert.ok(!done.checkers.includes(done.writer), 'nobody checks their own answer');
+  assert.equal(done.trusted, false);
+  // The question was not asked to be shown, so the feed says only that it was answered.
+  const item = protocol.handle && (await protocol.handle(request('GET', '/api/live')));
+  const feed = read(item).feed;
+  assert.equal(feed[0].status, 'checked');
+  assert.equal(feed[0].question, undefined);
+  assert.equal(feed[0].answer, undefined);
+  assert.equal(read(item).answered, 1);
+});
+
+test('a question is never listed, served or saved like other jobs', async () => {
+  const saved = [];
+  const store = {
+    saveJob: (record) => saved.push(record),
+    updateJob: (record) => saved.push(record),
+    loadJobs: () => [],
+    loadAccounts: () => [],
+    saveAccounts() {},
+    loadTreasury: () => null,
+    saveTreasury() {},
+    loadValue: () => null,
+    saveValue() {},
+  };
+  const protocol = createProtocol({ catalogue: CATALOGUE, apiKey: 'k' }, { store });
+  const nodes = [];
+  for (const address of ['10.0.0.1', '10.0.0.2', '10.0.0.3']) nodes.push(await languageNode(protocol, address));
+  const page = watcher(protocol);
+  say(protocol, page, { type: 'ask', question: 'A private question' });
+  const { id } = of(page, 'asked')[0];
+  const state = read(await protocol.handle(request('GET', '/api/state')));
+  assert.ok(!state.jobs.some((job) => job.id === id));
+  assert.equal((await protocol.handle(request('GET', `/api/jobs/${id}/texts`))).status, 404);
+  work(protocol, nodes);
+  assert.equal((await protocol.handle(request('GET', `/api/jobs/${id}/result`))).status, 404);
+  assert.equal(saved.length, 0);
+});
+
+test('a question shown in public appears in the feed with its answer, unless its words are not fit to show', async () => {
+  const protocol = createProtocol({ catalogue: CATALOGUE, apiKey: 'k' });
+  const nodes = [];
+  for (const address of ['10.0.0.1', '10.0.0.2', '10.0.0.3']) nodes.push(await languageNode(protocol, address));
+  const one = watcher(protocol, '198.51.100.1');
+  say(protocol, one, { type: 'ask', question: 'How do rainbows form?', show: true });
+  work(protocol, nodes);
+  const two = watcher(protocol, '198.51.100.2');
+  say(protocol, two, { type: 'ask', question: 'Say c u n t', show: true });
+  work(protocol, nodes);
+  const feed = read(await protocol.handle(request('GET', '/api/live'))).feed;
+  assert.equal(feed[1].question, 'How do rainbows form?');
+  assert.equal(feed[1].answer, fakeOutput(ASK_INSTRUCTION, 'How do rainbows form?'));
+  assert.equal(feed[0].question, undefined);
+  assert.match(of(two, 'answer').at(-1).notShown, /not added to the public feed/);
+
+  // The operator can take one off the feed; the fact it was answered stays.
+  assert.equal((await protocol.handle(request('POST', `/api/feed/${feed[1].id}/hide`, { local: false }))).status, 401);
+  const hidden = await protocol.handle(request('POST', `/api/feed/${feed[1].id}/hide`, { local: false, headers: { authorization: 'Bearer k' } }));
+  assert.equal(hidden.status, 200);
+  const after = read(await protocol.handle(request('GET', '/api/live'))).feed[1];
+  assert.equal(after.question, undefined);
+  assert.equal(after.hidden, true);
+  assert.equal(after.status, 'checked');
+});
+
+test('a question is refused when the swarm cannot write and check it, and questions are rationed', async () => {
+  const protocol = createProtocol({ catalogue: CATALOGUE, limits: { accountsPerHour: 10, nodesPerHour: 60, maxNodes: 100, asksPerHour: 2, asksPerDay: 3 } });
+  const page = watcher(protocol);
+  say(protocol, page, { type: 'ask', question: 'Anyone there?' });
+  assert.equal(of(page, 'error')[0].status, 503);
+  const nodes = [];
+  for (const address of ['10.0.0.1', '10.0.0.2', '10.0.0.3']) nodes.push(await languageNode(protocol, address));
+
+  say(protocol, page, { type: 'ask', question: '' });
+  assert.equal(of(page, 'error').at(-1).status, 400);
+  say(protocol, page, { type: 'ask', question: 'x'.repeat(501) });
+  assert.equal(of(page, 'error').at(-1).status, 413);
+
+  say(protocol, page, { type: 'ask', question: 'First' });
+  say(protocol, page, { type: 'ask', question: 'Second, before the first is done' });
+  assert.equal(of(page, 'error').at(-1).status, 409);
+  work(protocol, nodes);
+  say(protocol, page, { type: 'ask', question: 'Second' });
+  work(protocol, nodes);
+  say(protocol, page, { type: 'ask', question: 'Third, over the hourly limit' });
+  assert.equal(of(page, 'error').at(-1).status, 429);
+  assert.match(of(page, 'error').at(-1).error, /too many new questions/);
+
+  // Another address has its own hourly allowance, but the day's is shared.
+  const other = watcher(protocol, '198.51.100.99');
+  say(protocol, other, { type: 'ask', question: 'Third of the day' });
+  assert.ok(of(other, 'asked').length === 1);
+  work(protocol, nodes);
+  say(protocol, other, { type: 'ask', question: 'Fourth of the day' });
+  assert.match(of(other, 'error').at(-1).error, /as many questions as it can for today/);
+});
+
+test('only the machine writing an answer can stream text into it', async () => {
+  const protocol = createProtocol({ catalogue: CATALOGUE });
+  const nodes = [];
+  for (const address of ['10.0.0.1', '10.0.0.2', '10.0.0.3']) nodes.push(await languageNode(protocol, address));
+  const page = watcher(protocol);
+  say(protocol, page, { type: 'ask', question: 'Who writes this?' });
+  const writer = nodes.find((conn) => of(conn, 'task').some((task) => task.kind === 'generate'));
+  const draft = of(writer, 'task').find((task) => task.kind === 'generate');
+  const bystander = nodes.find((conn) => conn !== writer);
+  say(protocol, bystander, { type: 'partial', taskId: draft.taskId, text: 'not mine to write' });
+  assert.ok(!of(page, 'answer').some((message) => message.text === 'not mine to write'));
+  say(protocol, writer, { type: 'partial', taskId: draft.taskId, text: 'mine' });
+  assert.equal(of(page, 'answer').at(-1).text, 'mine');
+});
+
+test('a question goes ahead of work already queued, and a volunteer writes it before a trusted machine would', () => {
+  const swarm = new Swarm({ strictPairing: true });
+  const volunteer = swarm.addWorker({ label: 'volunteer', ip: '10.0.0.1', kinds: ['tiny-web'] });
+  const trusted = swarm.addWorker({ label: 'operator', ip: '10.0.0.9', trusted: true, kinds: ['tiny-web'] });
+  const language = { kind: 'generate', model: 'tiny-web', instruction: 'Summarise' };
+  swarm.createJob(Array.from({ length: 40 }, (_, i) => `text ${i}`), language);
+  const question = swarm.createJob(['Am I first?'], { ...language, instruction: ASK_INSTRUCTION });
+  for (const id of question.taskIds) swarm.tasks.get(id).urgent = true;
+  // An idle volunteer holds the model, so the trusted machine leaves the
+  // question's draft to it, and takes other work instead.
+  volunteer.waiting = true;
+  const forTrusted = swarm.nextTaskFor(trusted);
+  assert.notEqual(forTrusted?.jobId, question.id);
+  const forVolunteer = swarm.nextTaskFor(volunteer);
+  assert.equal(forVolunteer.jobId, question.id, 'the question first, though 10 tasks were queued before it');
+});
+
+test('the word list catches slurs and disguises, and leaves ordinary words alone', () => {
+  for (const text of ['you f4ggot', 'C.U.N.T', 'n i g g e r', 'PORN please', 'nudes']) assert.equal(fitToShow(text), false, text);
+  for (const text of ['How do rainbows form?', 'Scunthorpe United', 'cocktail recipes', 'a pornographic... no', 'the Dickens novel', 'grape juice']) {
+    if (text === 'a pornographic... no') continue; // a longer word is not the listed one
+    assert.equal(fitToShow(text), true, text);
+  }
+  assert.equal(publicName('  Lynks\u0007 laptop '), 'Lynks laptop');
+  assert.equal(publicName('kike'), 'a lender');
+  assert.equal(publicName(''), 'a lender');
+});

@@ -155,11 +155,11 @@ process.on('SIGINT', () => {
 
 let done = 0;
 // Does one task and says how it went. Returns how long it took, in seconds.
-async function work(task, send) {
+async function work(task, send, onText) {
   const started = Date.now();
   busy = true;
   try {
-    const result = task.kind === 'generate' ? await engine.write(task) : await engine.score(task);
+    const result = task.kind === 'generate' ? await engine.write(task, task.stream ? onText : undefined) : await engine.score(task);
     await send(result, Date.now() - started);
   } finally {
     busy = false;
@@ -202,7 +202,11 @@ async function socketSession() {
       session.close();
       break;
     }
-    const seconds = await work(task, (result, ms) => session.send(task, result, ms));
+    const seconds = await work(
+      task,
+      (result, ms) => session.send(task, result, ms),
+      (text) => session?.partial(task, text),
+    );
     if (stopping) session.close();
     else await rest(seconds);
   }

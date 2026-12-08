@@ -44,14 +44,20 @@ export async function createEngine({ modelPath, promptTemplate, gpu = 'auto', co
 
   const decode = (tokens) => model.detokenize(tokens, false).trim();
 
-  async function writeOne(instruction, text, maxNewTokens) {
+  async function writeOne(instruction, text, maxNewTokens, onText) {
     await sequence.clearHistory();
     const written = [];
+    let sentAt = 0;
     // Temperature 0 is greedy decoding: always the most likely next token, so
     // an honest node's draft is what the model itself would write.
     for await (const token of sequence.evaluate(promptTokens(instruction, text), { temperature: 0 })) {
       written.push(token);
       if (model.isEogToken(token) || written.length >= maxNewTokens) break;
+      // Someone is watching: send the text so far every quarter of a second.
+      if (onText && Date.now() - sentAt >= 250) {
+        sentAt = Date.now();
+        onText(decode(written));
+      }
     }
     return written;
   }
@@ -116,9 +122,10 @@ export async function createEngine({ modelPath, promptTemplate, gpu = 'auto', co
     vocabulary,
     promptTokens,
 
-    async write({ texts, instruction, maxNewTokens }) {
+    // `onText(text)`, if given, hears each answer as it is written.
+    async write({ texts, instruction, maxNewTokens }, onText) {
       const outputs = [];
-      for (const text of texts) outputs.push(await writeOne(instruction, text, maxNewTokens));
+      for (const text of texts) outputs.push(await writeOne(instruction, text, maxNewTokens, onText));
       return { outputs, texts: outputs.map(decode) };
     },
 

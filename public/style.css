@@ -1118,6 +1118,265 @@ progress[hidden] {
   margin: 0.5rem 0;
 }
 
+/*
+  The live swarm at the top of the front page. Machines lent right now are ink
+  dots. Text a machine has written but nobody has checked yet is grey, and
+  turns ink once other machines have checked it. A draft the checkers turned
+  down is the one thing in vermilion: the lie that stands out.
+*/
+main > .live {
+  max-width: none;
+}
+
+.live > :not(.wide) {
+  max-width: var(--measure);
+}
+
+.pulse {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 0 1.25rem;
+  font-size: var(--size-small);
+  color: var(--muted);
+}
+
+.pulse .dot,
+.machines .dot {
+  margin-top: 0;
+}
+
+.dot.off {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.off {
+  color: var(--accent);
+}
+
+.ask {
+  margin: 0 0 2rem;
+}
+
+.ask label[for='question'] {
+  display: block;
+  font-weight: 650;
+  margin-bottom: 0.4rem;
+}
+
+.ask textarea {
+  min-height: 5.75rem;
+  font-size: var(--size-lede);
+  line-height: 1.45;
+}
+
+.ask-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  margin: 0.6rem 0 1rem;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-size: var(--size-small);
+  line-height: 1.5;
+}
+
+.answer {
+  margin: 0 0 2.5rem;
+  padding-left: 1.25rem;
+  border-left: 2px solid var(--text);
+}
+
+.answer[data-stage='rewriting'],
+.answer[data-stage='failed'] {
+  border-left-color: var(--accent);
+}
+
+.answer-stage {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin: 0 0 0.75rem;
+  font-size: var(--size-small);
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.answer-stage .dot {
+  margin-top: 0.35rem;
+}
+
+.answer blockquote {
+  margin: 0 0 0.75rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.answer-text {
+  font: 400 var(--size-lede) / 1.55 var(--serif);
+  overflow-wrap: anywhere;
+}
+
+/* What a model writes, set out from its Markdown by prose.js. */
+.prose > * {
+  margin: 0 0 0.6em;
+}
+
+.prose > :last-child {
+  margin-bottom: 0;
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 1.25em;
+}
+
+.prose ul {
+  list-style: disc;
+}
+
+.prose ol {
+  list-style: decimal;
+}
+
+.prose li {
+  margin: 0 0 0.3em;
+}
+
+.prose strong {
+  font-weight: 650;
+}
+
+.prose code {
+  font: 0.85em var(--mono);
+}
+
+.answer-text:empty {
+  display: none;
+}
+
+/* Not checked yet: grey, with a cursor while it is still being written. */
+.answer:not([data-stage='done']) .answer-text {
+  color: var(--muted);
+}
+
+.answer[data-stage='writing'] .answer-text > :last-child:not(ul, ol)::after,
+.answer[data-stage='writing'] .answer-text > :is(ul, ol):last-child > li:last-child::after {
+  content: '';
+  display: inline-block;
+  width: 0.5em;
+  height: 1em;
+  margin-left: 0.1em;
+  vertical-align: -0.12em;
+  background: currentColor;
+  animation: caret 1s steps(2, start) infinite;
+}
+
+@keyframes caret {
+  to {
+    visibility: hidden;
+  }
+}
+
+.live-grid {
+  display: grid;
+  gap: 2rem 3rem;
+  margin-top: 1rem;
+}
+
+@media (min-width: 760px) {
+  .live-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  }
+}
+
+h2.label {
+  font: 650 var(--size-body) / 1.4 var(--sans);
+  letter-spacing: 0;
+  margin: 0 0 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--text);
+}
+
+.machines,
+.feed {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+
+.machines li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.45rem 0;
+  border-top: 1px solid var(--rule);
+}
+
+.machines li:first-child,
+.feed li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.machines .who {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.feed li {
+  margin: 0;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--rule);
+}
+
+.feed p {
+  margin: 0 0 0.3rem;
+}
+
+.feed-question {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.feed-answer {
+  font-family: var(--serif);
+  overflow-wrap: anywhere;
+}
+
+/* A long answer in the feed shows its first lines and fades out. */
+.fold .feed-answer {
+  max-height: 9.5em;
+  overflow: hidden;
+}
+
+.fold.long .feed-answer {
+  mask-image: linear-gradient(to bottom, #000 65%, transparent);
+}
+
+.fold.open .feed-answer {
+  max-height: none;
+  mask-image: none;
+}
+
+.fold-button {
+  min-height: 32px;
+  font-size: var(--size-small, 0.875rem);
+}
+
+.feed-private {
+  color: var(--muted);
+}
+
 /* Figures set out as label and value, for the board and the job page. */
 .stats {
   display: grid;

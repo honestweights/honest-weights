@@ -55,6 +55,8 @@ function createEngine(config) {
       $('llm-status').textContent = `Downloading the language model: ${Math.round(data.percent)}% of ${(data.megabytes / 1000).toFixed(1)} GB.`;
     } else if (data.type === 'llm-ready') {
       llmLoaded();
+    } else if (data.type === 'partial') {
+      pending.get(data.id)?.onPartial?.(data.text);
     } else if (data.type === 'result') {
       pending.get(data.id)?.resolve(data.payload ?? data.data);
       pending.delete(data.id);
@@ -65,10 +67,10 @@ function createEngine(config) {
       pending.delete(data.id);
     }
   };
-  const ask = (type, fields) => {
+  const ask = (type, fields, onPartial) => {
     const id = nextId++;
     return new Promise((resolve, reject) => {
-      pending.set(id, { resolve, reject });
+      pending.set(id, { resolve, reject, onPartial });
       worker.postMessage({ type, id, ...fields });
     });
   };
@@ -86,13 +88,15 @@ function createEngine(config) {
     ready,
     embed: (texts) => ask('embed', { texts }),
     // Language work: write drafts, or score someone else's.
-    write: (task) => ask('write', { texts: task.texts, instruction: task.instruction, maxNewTokens: task.maxNewTokens }),
+    // `onPartial(text)` hears the answer as it is written, when someone is watching.
+    write: (task, onPartial) =>
+      ask('write', { texts: task.texts, instruction: task.instruction, maxNewTokens: task.maxNewTokens, stream: task.stream === true }, onPartial),
     score: (task) => ask('score', { texts: task.texts, instruction: task.instruction, candidates: task.candidates }),
     loadLlm(llm) {
       return new Promise((resolve, reject) => {
         llmLoaded = resolve;
         llmFailed = reject;
-        worker.postMessage({ type: 'init-llm', model: llm.model, dtype: llm.dtype });
+        worker.postMessage({ type: 'init-llm', model: llm.model, revision: llm.revision, dtype: llm.dtype });
       });
     },
   };
@@ -126,6 +130,10 @@ async function loadLanguageModel(config) {
 // for language work.
 async function compute(task) {
   if (task.kind === 'generate') {
+    if (task.stream) {
+      setStatus('Answering a question someone is waiting on.', 'live');
+      return state.engine.write(task, (text) => state.socket?.partial(task, text));
+    }
     setStatus(`Writing ${task.texts.length} outputs with the language model.`, 'live');
     return state.engine.write(task);
   }
