@@ -12,6 +12,7 @@ The only tool it needs is Wrangler, run with `npx`. Nothing is added to the proj
 
 ```bash
 cd worker
+npm ci
 echo "SWARM_API_KEY=$(openssl rand -hex 16)" > .dev.vars
 npx wrangler@4.165.0 dev --port 8811
 ```
@@ -68,6 +69,9 @@ Kept in memory only, as in the Node coordinator: tasks in progress, leases, and 
 - `SOURCE_URL` (var, optional): where this version's source can be had, served at `/source`.
 - `SWARM_API_KEY` (secret): `npx wrangler@4.165.0 secret put SWARM_API_KEY`.
 - `GITHUB_CLIENT_ID` (var) and `GITHUB_CLIENT_SECRET` (secret): "Sign in with GitHub" on the lending page. Sign-in is off, and the page does not offer it, until both are set.
+- `ANTHROPIC_API_KEY` (secret, optional): Claude takes a second look at text before the front page shows it in public, a question and answer the asker chose to show or a name a lender typed (`review.mjs`). Without it the word list in `lib/moderation.mjs` decides alone. With it, nothing is shown until it passes, so if the check cannot run, shown questions and typed names stay private. At most 1,000 checks a day. Set a spending limit in the Anthropic Console as well. `npx wrangler@4.165.0 secret put ANTHROPIC_API_KEY`.
+
+The Worker has one dependency, Anthropic's SDK, for that check. Run `npm ci` in this folder before `wrangler dev` or `wrangler deploy`.
 
 ## Setting up "Sign in with GitHub"
 

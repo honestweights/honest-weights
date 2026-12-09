@@ -42,13 +42,26 @@ export function configFrom(env) {
   };
 }
 
+// With the ANTHROPIC_API_KEY secret set, Claude takes a second look at text
+// before the front page shows it (review.mjs). The SDK is loaded the first
+// time it is needed, so without the key it is never loaded at all.
+function reviewerFrom(env, store) {
+  if (!env.ANTHROPIC_API_KEY) return null;
+  let review = null;
+  return async (fields) => {
+    review ??= (await import('./review.mjs')).createReviewer({ apiKey: env.ANTHROPIC_API_KEY, store });
+    return review(fields);
+  };
+}
+
 const json = (status, body) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 
 export class SwarmObject extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
-    this.protocol = createProtocol(configFrom(env), { store: new SqlStore(ctx.storage) });
+    const store = new SqlStore(ctx.storage);
+    this.protocol = createProtocol({ ...configFrom(env), review: reviewerFrom(env, store) }, { store });
     this.maxBodyBytes = this.protocol.config.maxBodyBytes;
     this.conns = new WeakMap();
     this.timer = null;

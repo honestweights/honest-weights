@@ -31,6 +31,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+      # The Worker's one dependency, for its tests (test/review.test.mjs).
+      - run: npm ci --prefix worker
       # Never publish a ledger that does not match the accepted results.
       - run: node --test
       - uses: actions/configure-pages@v6
