@@ -1,0 +1,10 @@
+{
+  "name": "honest-weights-worker",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "description": "The coordinator on Cloudflare Workers. Its one dependency is Anthropic's SDK, used only to check text before the front page shows it (review.mjs).",
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.18.0"
+  }
+}

@@ -133,6 +133,7 @@ function showLive(live) {
   const count = $('live-count');
   count.querySelector('.dot').className = live.online ? 'dot live' : 'dot';
   count.lastChild.textContent = live.online ? `${plural(live.online, 'computer', 'computers')} lent right now` : 'No computers lent right now';
+  $('review-note').hidden = !live.reviewed;
   if (live.model) $('ask-model').textContent = live.model.replace(/\s*\(.*\)$/, '');
 
   const machines = $('machines');
@@ -356,7 +357,11 @@ function showAnswer(message) {
         [
           `${message.seconds.toLocaleString()} s`,
           message.rewrites ? `${plural(message.rewrites, 'draft', 'drafts')} turned down first` : null,
-          message.shown ? 'Added to the public feed' : message.notShown ?? 'Not shown publicly',
+          message.shown
+            ? 'Added to the public feed'
+            : message.reviewing
+              ? 'Added to the public feed once it passes a second check'
+              : (message.notShown ?? 'Not shown publicly'),
           message.paid ? `${plural(message.paid, 'credit', 'credits')} spent` : null,
         ]
           .filter(Boolean)

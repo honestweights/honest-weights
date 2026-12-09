@@ -330,3 +330,89 @@ test('a lender who closes the tab leaves the front page at once, and questions s
   say(protocol, nodes[0], { type: 'hello', nodeId: worker.id, token: worker.token, kinds: ['tiny-web'] });
   assert.equal(read(await protocol.handle(request('GET', '/api/live'))).online, 3);
 });
+
+// A stand-in for worker/review.mjs: each call waits until the test answers it.
+function fakeReviewer() {
+  const calls = [];
+  const review = (fields) => new Promise((resolve) => calls.push({ fields, resolve }));
+  return { review, calls };
+}
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+test('with a reviewer, a shown question’s words appear only once the review passes, and never if it fails or cannot run', async () => {
+  const { review, calls } = fakeReviewer();
+  const protocol = createProtocol({ catalogue: CATALOGUE, review });
+  const nodes = [];
+  for (const address of ['10.0.0.1', '10.0.0.2', '10.0.0.3']) nodes.push(await languageNode(protocol, address));
+  const feedNow = async () => read(await protocol.handle(request('GET', '/api/live'))).feed;
+  calls.length = 0; // the lenders' names, checked separately below
+
+  const questions = ['How do rainbows form?', 'Where does Sam live?', 'Why is the sky blue?', 'Is this private?'];
+  for (const [n, question] of questions.entries()) {
+    const page = watcher(protocol, `198.51.100.${n + 1}`);
+    say(protocol, page, { type: 'ask', question, show: n < 3 });
+    work(protocol, nodes);
+    const done = of(page, 'answer').at(-1);
+    assert.equal(done.shown, false);
+    assert.equal(done.reviewing, n < 3 ? true : undefined);
+    if (n < 3) assert.match((await feedNow())[0].id, /\S/);
+  }
+  // Only the three the askers chose to show are sent, each with its answer.
+  const sent = calls.filter((call) => 'question' in call.fields);
+  assert.deepEqual(sent.map((call) => call.fields.question), questions.slice(0, 3));
+  assert.equal(sent[0].fields.answer, fakeOutput(ASK_INSTRUCTION, questions[0]));
+  for (const item of await feedNow()) assert.equal(item.question, undefined);
+
+  sent[0].resolve(true);
+  sent[1].resolve(false);
+  sent[2].resolve(null);
+  await settle();
+  // The feed is newest first.
+  const feed = await feedNow();
+  const asked = (question) => feed[questions.length - 1 - questions.indexOf(question)];
+  assert.equal(asked('How do rainbows form?').question, 'How do rainbows form?');
+  assert.equal(asked('How do rainbows form?').answer, sent[0].fields.answer);
+  assert.equal(asked('Where does Sam live?').question, undefined);
+  assert.equal(asked('Why is the sky blue?').question, undefined);
+  assert.equal(feed.filter((item) => item.question).length, 1);
+  assert.equal(read(await protocol.handle(request('GET', '/api/live'))).reviewed, true);
+});
+
+test('with a reviewer, a typed name is shown only once it passes, is checked once, and a GitHub name needs no check', async () => {
+  const { review, calls } = fakeReviewer();
+  const protocol = createProtocol({ catalogue: CATALOGUE, review });
+  const nodes = [];
+  for (const [address, name] of [['10.0.0.1', 'Ada'], ['10.0.0.2', 'Buy cheap pills at spam.example'], ['10.0.0.3', 'Bo']]) {
+    nodes.push(await languageNode(protocol, address, { name }));
+  }
+  const names = async () => read(await protocol.handle(request('GET', '/api/live'))).machines.map((machine) => machine.name).sort();
+  assert.deepEqual(await names(), ['a lender', 'a lender', 'a lender']);
+  await names();
+  await names();
+  // One check per name, however often the page asks.
+  const asked = calls.map((call) => call.fields.name);
+  assert.deepEqual([...asked].sort(), ['Ada', 'Bo', 'Buy cheap pills at spam.example']);
+
+  for (const call of calls) call.resolve(call.fields.name === 'Ada' ? true : call.fields.name === 'Bo' ? null : false);
+  await settle();
+  assert.deepEqual(await names(), ['Ada', 'a lender', 'a lender']);
+  assert.equal(calls.length, 3); // the refused name is not asked about again, and "Bo" waits before a retry
+
+  // A name changed after it passed is checked again before it is shown.
+  const ada = [...protocol.ledger.accounts.values()].find((account) => account.name === 'Ada');
+  protocol.ledger.rename(ada, 'Ada L');
+  assert.deepEqual(await names(), ['a lender', 'a lender', 'a lender']);
+  assert.equal(calls.at(-1).fields.name, 'Ada L');
+  calls.at(-1).resolve(true);
+  await settle();
+  assert.deepEqual(await names(), ['Ada L', 'a lender', 'a lender']);
+});
+
+test('without a reviewer, nothing changes: the word list alone decides and names show at once', async () => {
+  const protocol = createProtocol({ catalogue: CATALOGUE });
+  const nodes = [];
+  for (const address of ['10.0.0.1', '10.0.0.2', '10.0.0.3']) nodes.push(await languageNode(protocol, address));
+  const live = read(await protocol.handle(request('GET', '/api/live')));
+  assert.deepEqual(live.machines.map((machine) => machine.name).sort(), ['lender 1', 'lender 2', 'lender 3']);
+  assert.equal(live.reviewed, false);
+});
