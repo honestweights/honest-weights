@@ -178,8 +178,9 @@ function machineCell(row) {
   // Only an https address is made a link: the file is data, not markup.
   const url = String(row.source?.url ?? '');
   const linked = /^https:\/\//.test(url);
-  // A row sent in through an issue credits its sender by GitHub username, linked to their profile.
-  const credited = row.source?.type === 'issue' && row.by;
+  // A row sent in through an issue, or as a link the maintainer entered,
+  // credits its sender by GitHub username, linked to their profile.
+  const credited = ['issue', 'maintainer'].includes(row.source?.type) && row.by;
   const issue = linked ? `<a href="${escape(url)}">issue ${escape(url.split('/').pop())}</a>` : '';
   const source = credited
     ? ` · sent in by <a href="https://github.com/${encodeURIComponent(row.by)}">@${escape(row.by)}</a>${issue ? ` on ${issue}` : ''}`
