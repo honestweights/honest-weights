@@ -388,3 +388,57 @@ test('a paid question nobody finishes in time is given back, once', { skip: !can
   const woken = here.start();
   assert.equal((await (await call(woken, 'GET', '/api/accounts/me', { headers: { 'x-account-key': asker.key } })).json()).balance, 20);
 });
+
+test('a node caught after the object slept still loses what it earned before, and a banned node stays banned', { skip: !canLoad }, async (t) => {
+  const here = place(t);
+  const first = here.start();
+  const { account, node, ws } = await lender(first, here, { address: '203.0.113.1' });
+  const other = await lender(first, here, { address: '203.0.113.2', name: 'bo' });
+  // Paid for work two volunteers agreed on, which no trusted node has re-checked.
+  first.protocol.swarm.pay(first.protocol.swarm.workers.get(node.nodeId), 12);
+  first.protocol.swarm.workers.get(other.node.nodeId).banned = true;
+  first.settle();
+  assert.equal(first.protocol.ledger.get(account.id).earned, 12);
+
+  // The object sleeps and wakes. Later a trusted check shows the work was wrong.
+  const woken = here.start();
+  const worker = woken.protocol.swarm.workers.get(node.nodeId);
+  assert.equal(worker.credited, 12);
+  woken.protocol.swarm.failCheck(worker);
+  woken.flush();
+  const me = await (await call(woken, 'GET', '/api/accounts/me', { headers: { 'x-account-key': account.key } })).json();
+  assert.equal(me.balance, 0, 'the 12 credits were taken back');
+  assert.equal(woken.protocol.swarm.workers.get(other.node.nodeId).banned, true);
+  // Its socket keeps the ban too, for the next wake.
+  assert.equal(here.start().protocol.swarm.workers.get(node.nodeId).banned, true);
+  assert.ok(ws);
+});
+
+test('the object stays awake while a trusted node is online to re-check volunteers’ answers', { skip: !canLoad }, async (t) => {
+  const here = place(t);
+  const object = here.start();
+  const { swarm } = object.protocol;
+  swarm.unchecked.add('some-task');
+  assert.equal(object.protocol.busy(), false, 'with nobody trusted online, there is nothing to stay awake for');
+  const trusted = await (await call(object, 'POST', '/api/nodes', { body: { kinds: [MODEL], label: 'operator', trusted: true }, headers: { authorization: `Bearer ${OPERATOR_KEY}` } })).json();
+  const ws = here.socket(object, '203.0.113.50');
+  object.webSocketMessage(ws, JSON.stringify({ type: 'hello', nodeId: trusted.nodeId, token: trusted.token, kinds: [MODEL] }));
+  assert.equal(swarm.workers.get(trusted.nodeId).trusted, true);
+  assert.equal(object.protocol.busy(), true);
+  swarm.unchecked.clear();
+  assert.equal(object.protocol.busy(), false);
+});
+
+test('a lender’s typed name is kept from the start, before they have earned anything', { skip: !canLoad }, async (t) => {
+  const here = place(t);
+  const first = here.start();
+  const named = await (await call(first, 'POST', '/api/accounts', { body: { name: 'ada' } })).json();
+  const renamed = await (await call(first, 'POST', '/api/accounts', { body: {} })).json();
+  await call(first, 'POST', '/api/accounts/me', { body: { name: 'bo' }, headers: { 'x-account-key': renamed.key } });
+  const woken = here.start();
+  for (const [account, name] of [[named, 'ada'], [renamed, 'bo']]) {
+    const me = await call(woken, 'GET', '/api/accounts/me', { headers: { 'x-account-key': account.key } });
+    assert.equal(me.status, 200, name);
+    assert.equal((await me.json()).name, name);
+  }
+});
