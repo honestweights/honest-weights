@@ -447,6 +447,12 @@ test('a result link becomes a checked row, and a link without a result is refuse
   // Without an operating system the row is refused by the schema.
   assert.ok(problemsWith(rowFromLink(link, {})).length > 0);
   assert.throws(() => readLink('https://honestweights.github.io/honest-weights/measure.html'), /no result/);
+  // Whoever sent the link is credited by GitHub username, and only a real-looking one.
+  const credited = rowFromLink(link, { os: 'iPadOS', by: 'LynksMD' });
+  assert.deepEqual(problemsWith(credited), []);
+  assert.equal(credited.by, 'LynksMD');
+  assert.ok(problemsWith(rowFromLink(link, { os: 'iPadOS', by: 'not a username!' })).length > 0);
+  assert.ok(problemsWith({ ...credited, source: { type: 'ci' } }).length > 0);
 });
 
 test('a chip name a browser has hidden is treated as unknown, not offered as the machine name', async () => {

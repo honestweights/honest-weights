@@ -4,12 +4,13 @@
 // by people without a GitHub account: the maintainer adds the row, with the
 // person's permission, and the row says it was entered by the maintainer.
 //
-//   node scripts/add-from-link.mjs "<link>" --os Windows [--label "AMD Radeon RX 580"] [--browser "Chrome 142"] [--id short-name] --proof-checked
+//   node scripts/add-from-link.mjs "<link>" --os Windows [--label "AMD Radeon RX 580"] [--browser "Chrome 142"] [--id short-name] [--by github-username] --proof-checked
 //
 // Paste the link into public/verify.html first; --proof-checked says its proof
 // held. --no-proof "reason" is only for links made before proofs existed.
 //
-// --os is required: the link does not carry it. --label defaults to the name
+// --by credits whoever sent the link by their GitHub username, with their
+// permission. --os is required: the link does not carry it. --label defaults to the name
 // the page suggested. The row is checked against the schema before anything
 // is written; then results/<id>.json is written and everything generated from
 // the record is rebuilt. Commit the changes afterwards.
@@ -34,7 +35,7 @@ export function readLink(link) {
 
 const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
 
-export function rowFromLink(link, { os, label, browser, id } = {}) {
+export function rowFromLink(link, { os, label, browser, id, by } = {}) {
   const read = readLink(link);
   const name = (label ?? read.label).trim();
   const row = rowFromBrowserResult({ ...read.result, os, browser }, name, {
@@ -42,6 +43,7 @@ export function rowFromLink(link, { os, label, browser, id } = {}) {
     source: { type: 'maintainer' },
   });
   if (row.browser === undefined) delete row.browser;
+  if (by) row.by = by;
   return row;
 }
 
@@ -50,7 +52,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const flag = (name) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : undefined);
   const link = args.find((arg) => /^https?:\/\//.test(arg));
   if (!link || !flag('os')) {
-    console.error('Usage: node scripts/add-from-link.mjs "<link>" --os Windows [--label "Name"] [--browser "Chrome 142"] [--id short-name]');
+    console.error('Usage: node scripts/add-from-link.mjs "<link>" --os Windows [--label "Name"] [--browser "Chrome 142"] [--id short-name] [--by github-username]');
     process.exit(1);
   }
   const blocked = proofProblem({ runtime: 'browser', ...readLink(link).result }, { proofChecked: args.includes('--proof-checked'), noProof: flag('no-proof') ?? null });
@@ -58,7 +60,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.error(`Not added yet: ${blocked}.`);
     process.exit(1);
   }
-  const row = rowFromLink(link, { os: flag('os'), label: flag('label'), browser: flag('browser'), id: flag('id') });
+  const row = rowFromLink(link, { os: flag('os'), label: flag('label'), browser: flag('browser'), id: flag('id'), by: flag('by') });
   const problems = problemsWith(row);
   if (problems.length) {
     console.error(`Not added: ${problems.join('; ')}`);

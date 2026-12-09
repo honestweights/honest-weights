@@ -1,0 +1,2 @@
+id,test,label,kind,runtime,os,browser,worstMargin,largestScoreGap,sameRival,identicalDrafts,drafts,tamperedMargin,withinLimits,measuredAt,by,source
+maintainer-nvidia-geforce-rtx-2060-2026-12-09,qwen3.5-2b-q4-web-1,NVIDIA GeForce RTX 2060,gpu,browser,Windows,,0.0776,0.0001,1,8,8,31.38,true,2026-12-09,LynksMD,maintainer

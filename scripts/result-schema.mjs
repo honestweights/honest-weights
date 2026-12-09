@@ -47,10 +47,11 @@ export function problemsWith(row) {
     source && (source.url === undefined || (typeof source.url === 'string' && /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(issues|actions\/runs)\/\d+$/.test(source.url))),
     'source.url must be an issue or a workflow run on GitHub',
   );
-  // Whoever sent a row in through an issue is credited by their GitHub username.
+  // Whoever sent a row in, through an issue or a link the maintainer entered,
+  // is credited by their GitHub username.
   need(
-    row.by === undefined || (source?.type === 'issue' && typeof row.by === 'string' && GITHUB_LOGIN.test(row.by)),
-    'by must be the GitHub username that sent the row in through an issue',
+    row.by === undefined || (['issue', 'maintainer'].includes(source?.type) && typeof row.by === 'string' && GITHUB_LOGIN.test(row.by)),
+    'by must be the GitHub username of whoever sent the row in, through an issue or a link',
   );
   return problems;
 }
