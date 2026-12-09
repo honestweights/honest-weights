@@ -428,3 +428,17 @@ test('the object stays awake while a trusted node is online to re-check voluntee
   swarm.unchecked.clear();
   assert.equal(object.protocol.busy(), false);
 });
+
+test('a lender’s typed name is kept from the start, before they have earned anything', { skip: !canLoad }, async (t) => {
+  const here = place(t);
+  const first = here.start();
+  const named = await (await call(first, 'POST', '/api/accounts', { body: { name: 'ada' } })).json();
+  const renamed = await (await call(first, 'POST', '/api/accounts', { body: {} })).json();
+  await call(first, 'POST', '/api/accounts/me', { body: { name: 'bo' }, headers: { 'x-account-key': renamed.key } });
+  const woken = here.start();
+  for (const [account, name] of [[named, 'ada'], [renamed, 'bo']]) {
+    const me = await call(woken, 'GET', '/api/accounts/me', { headers: { 'x-account-key': account.key } });
+    assert.equal(me.status, 200, name);
+    assert.equal((await me.json()).name, name);
+  }
+});
