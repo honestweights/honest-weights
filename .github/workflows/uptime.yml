@@ -1,0 +1,71 @@
+name: Uptime
+
+# Every 15 minutes, checks that the live swarm answers: the coordinator named in
+# the front page (its swarm-coordinator meta tag) and the published site. If
+# either still fails after a minute, it opens an issue, which GitHub sends to
+# everyone watching the repository. When both answer again, it closes the
+# issue. A check that is only slow or briefly unreachable does not open one.
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: public/index.html
+          sparse-checkout-cone-mode: false
+      - id: probe
+        name: Check the coordinator and the site
+        run: |
+          coordinator=$(grep -o 'name="swarm-coordinator" content="[^"]*"' public/index.html | sed 's/.*content="//; s/"$//; s#/$##')
+          site="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/"
+          check() {
+            curl --fail --silent --show-error --max-time 20 "$coordinator/api/config" | grep -q '"llm"' &&
+              curl --fail --silent --show-error --max-time 20 "$coordinator/api/live" | grep -q '"online"' &&
+              curl --fail --silent --show-error --max-time 20 --output /dev/null "$site"
+          }
+          if check || { sleep 60; check; }; then
+            echo "up=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "up=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "coordinator=$coordinator" >> "$GITHUB_OUTPUT"
+          echo "site=$site" >> "$GITHUB_OUTPUT"
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UP: ${{ steps.probe.outputs.up }}
+          COORDINATOR: ${{ steps.probe.outputs.coordinator }}
+          SITE: ${{ steps.probe.outputs.site }}
+        run: |
+          title="The live swarm is not answering"
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          now=$(date -u '+%Y-%m-%d %H:%M UTC')
+          if [ "$UP" = "true" ]; then
+            if [ -n "$open" ]; then
+              gh issue close "$open" --repo "$GITHUB_REPOSITORY" --comment "Answering again at $now."
+            fi
+          elif [ -n "$open" ]; then
+            echo "Still down; issue #$open is already open."
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "The uptime check failed twice, a minute apart, at $now.
+
+          - Coordinator: $COORDINATOR/api/config and $COORDINATOR/api/live
+          - Site: $SITE
+
+          This issue closes by itself once both answer again. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          fi
