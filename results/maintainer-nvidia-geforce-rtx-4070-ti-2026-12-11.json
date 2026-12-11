@@ -1,0 +1,20 @@
+{
+  "id": "maintainer-nvidia-geforce-rtx-4070-ti-2026-12-11",
+  "test": "qwen3.5-2b-q4-web-1",
+  "label": "NVIDIA GeForce RTX 4070 Ti",
+  "kind": "gpu",
+  "runtime": "browser",
+  "os": "Windows",
+  "browser": "Edge",
+  "worstMargin": 0.0776,
+  "largestScoreGap": 0.0001,
+  "sameRival": 1,
+  "identicalDrafts": 8,
+  "drafts": 8,
+  "tamperedMargin": 31.38,
+  "withinLimits": true,
+  "measuredAt": "2026-12-11",
+  "source": {
+    "type": "maintainer"
+  }
+}

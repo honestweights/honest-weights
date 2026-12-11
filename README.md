@@ -24,7 +24,7 @@ Each `o` is one honest measurement, and `X` is the same answers with one word ch
 
 Source: test qwen3-4b-q4-native-1, Qwen3 4B, 4-bit; 12 measurements, the latest on 2026-12-07. [CSV](public/records/qwen3-4b-q4-native-1.csv) · [every row](public/ledger.json) · [method](#how-it-works)
 
-Eight more measurements were made in a browser tab with smaller models. They are kept apart, because different tests cannot be compared.
+Nine more measurements were made in a browser tab with smaller models. They are kept apart, because different tests cannot be compared.
 <!-- /ledger:record -->
 
 [What works where](docs/devices.md) lists every device and browser tried.
