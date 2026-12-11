@@ -47,11 +47,15 @@ let unfinished = false;
 // only which one it is on.
 let written = [];
 
-// Which test this page runs: the small model by default, or the swarm's own
-// model with ?test=qwen3.5-2b-q4-web-1. What is scored is called by its name
-// in that test: summaries in one, answers in the other.
+// Which test this page runs: the swarm's own model, which is the one the
+// record needs, whenever the browser can use a graphics chip (WebGPU); the
+// small model, which runs on any computer, otherwise or when asked for with
+// ?test=smollm2-135m-q4-web-1. What is scored is called by its name in that
+// test: summaries in one, answers in the other.
 const SWARM_TEST = 'qwen3.5-2b-q4-web-1';
-const chosenTest = params.get('test') === SWARM_TEST ? SWARM_TEST : undefined;
+const SMALL_TEST = 'smollm2-135m-q4-web-1';
+const askedFor = params.get('test');
+const chosenTest = askedFor === SWARM_TEST || (askedFor !== SMALL_TEST && 'gpu' in navigator) ? SWARM_TEST : undefined;
 const items = () => reference?.items ?? { one: 'summary', many: 'summaries' };
 const aOne = () => `${/^[aeiou]/i.test(items().one) ? 'an' : 'a'} ${items().one}`;
 const swarmModel = Boolean(chosenTest);
