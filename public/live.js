@@ -9,10 +9,17 @@
 import { socketUrl } from './api.js';
 import { setProse } from './prose.js';
 import { savedKey, fetchAccount } from './account.js';
+import { shareText } from './share.js';
 
 const $ = (id) => document.getElementById(id);
 const PING_EVERY_MS = 30_000;
 const SILENT_FOR_MS = 120_000;
+// A tab left in the background gives its line back after this long, so the
+// coordinator's limited number of lines goes to people who are looking. It
+// connects again the moment the tab is looked at.
+const HIDDEN_FOR_MS = 60_000;
+const SLOWEST_RETRY_MS = 120_000;
+const SITE = 'https://honestweights.github.io/honest-weights/';
 
 const state = {
   ws: null,
@@ -24,6 +31,9 @@ const state = {
   key: savedKey(), // set if this browser has lent: its credits can pay for questions
   balance: null,
   paying: false, // whether the question in flight is paid with credits
+  retry: null, // the timer for the next try at connecting
+  resting: null, // the timer that closes the line of a tab left in the background
+  share: null, // what the Share button would send, once an answer is done
 };
 
 // ---- small helpers ---------------------------------------------------------
@@ -69,6 +79,11 @@ function ago(at) {
 // ---- the connection --------------------------------------------------------
 
 function connect() {
+  clearTimeout(state.retry);
+  state.retry = null;
+  if (state.ws) return;
+  // Nobody is looking and nothing is being answered: wait until someone is.
+  if (document.hidden && !state.asking) return;
   let ws;
   try {
     ws = new WebSocket(socketUrl('api/nodes/socket'));
@@ -105,10 +120,36 @@ function connect() {
     if (state.asking) {
       showAnswer({ stage: 'failed', reason: 'The connection to the swarm dropped before the answer arrived. Try asking again.' });
     }
-    setTimeout(connect, state.backoff);
-    state.backoff = Math.min(state.backoff * 2, 30_000);
+    // Each failed try waits twice as long, with some spread so that a
+    // crowded coordinator is not asked by every page at the same moment.
+    state.retry = setTimeout(connect, state.backoff * (0.75 + Math.random() / 2));
+    state.backoff = Math.min(state.backoff * 2, SLOWEST_RETRY_MS);
   });
 }
+
+// A tab in the background keeps its line for a minute, then gives it back.
+// A question being answered is never cut off.
+function rest() {
+  state.resting = null;
+  if (!document.hidden || state.asking || !state.ws) return;
+  const ws = state.ws;
+  state.ws = null; // so its closing is not taken for a dropped line
+  ws.close(1000, 'in the background');
+  $('ask-button').disabled = true;
+}
+
+document.addEventListener('visibilitychange', () => {
+  clearTimeout(state.resting);
+  state.resting = null;
+  if (document.hidden) {
+    state.resting = setTimeout(rest, HIDDEN_FOR_MS);
+    return;
+  }
+  if (!state.ws) {
+    state.backoff = 1000;
+    connect();
+  }
+});
 
 // Keep the line open through routers, and notice when it has died quietly.
 setInterval(() => {
@@ -256,20 +297,48 @@ function feedAnswer(item) {
 
 // ---- asking ----------------------------------------------------------------
 
-function updateAskButton() {
-  const open = state.ws?.readyState === WebSocket.OPEN;
-  const can = Boolean(open && state.live?.canAnswer && !state.asking && $('question').value.trim());
-  $('ask-button').disabled = !can;
-  const note = $('ask-note');
-  if (state.asking) note.textContent = '';
-  else if (open && state.live && !state.live.canAnswer) {
-    note.textContent = state.live.online
-      ? 'Not enough computers that can answer are lent right now.'
-      : 'Questions open when someone lends a computer.';
-  } else note.textContent = '';
+// A sentence that ends by pointing at the lending page.
+function withLendLink(before, linkText, after = '') {
+  const link = el('a', '', linkText);
+  link.href = 'donate.html';
+  return [before, link, after];
 }
 
+// Would this question be paid for with the browser's lending credits? Those
+// go in when free questions are turned away.
+const payingNow = () => Boolean(state.key && !$('credits-option').hidden && $('use-credits').checked && !$('use-credits').disabled);
+
+function updateAskButton() {
+  const open = state.ws?.readyState === WebSocket.OPEN;
+  const live = state.live;
+  const full = live?.full && !payingNow() ? live.full : null;
+  const can = Boolean(open && live?.canAnswer && !full && !state.asking && $('question').value.trim());
+  $('ask-button').disabled = !can;
+  const note = $('ask-note');
+  // Kept as it is while unchanged, so a screen reader hears it once.
+  const say = (key, parts) => {
+    // Why a question was just turned away stays until the box is typed in
+    // or a question is sent: the next update must not wipe it unread.
+    if (note.dataset.says === 'refused' && key === '') return;
+    if (note.dataset.says === key) return;
+    note.dataset.says = key;
+    note.replaceChildren(...parts);
+  };
+  if (state.asking || !open || !live) say('', []);
+  else if (!live.canAnswer) {
+    if (live.online) say('few', ['Not enough computers that can answer are lent right now.']);
+    else say('none', withLendLink('Questions open when someone lends a computer. ', 'Lend yours', '.'));
+  } else if (full === 'busy') {
+    say('busy', withLendLink('Every lent computer is busy right now. Try again in a minute, or ', 'lend yours', ': a lender\u2019s questions go first.'));
+  } else if (full === 'today') {
+    say('today', withLendLink('Today\u2019s free questions are used. They open again when someone lends a computer: ', 'lend yours', '.'));
+  } else say('', []);
+}
+
+$('use-credits').addEventListener('change', updateAskButton);
+
 $('question').addEventListener('input', () => {
+  if ($('ask-note').dataset.says === 'refused') delete $('ask-note').dataset.says;
   $('ask-count').textContent = `${$('question').value.length} of 500`;
   updateAskButton();
 });
@@ -287,8 +356,9 @@ $('ask-form').addEventListener('submit', (event) => {
   const question = $('question').value.trim();
   if (!question || state.asking || state.ws?.readyState !== WebSocket.OPEN) return;
   state.question = question;
+  delete $('ask-note').dataset.says;
   state.asking = 'pending';
-  state.paying = Boolean(state.key && !$('credits-option').hidden && $('use-credits').checked && !$('use-credits').disabled);
+  state.paying = payingNow();
   state.ws.send(JSON.stringify({ type: 'ask', question, show: $('show').checked, ...(state.paying ? { key: state.key } : {}) }));
   $('question').disabled = true;
   showAnswer({ stage: 'sending' });
@@ -301,9 +371,11 @@ function refused(message) {
   state.asking = null;
   $('question').disabled = false;
   $('answer').hidden = true;
-  $('ask-note').textContent = message.error;
   updateAskButton();
   showCredits();
+  const note = $('ask-note');
+  note.dataset.says = 'refused';
+  note.textContent = message.error;
 }
 
 // What the answer panel says at each stage. Text that is not yet checked is
@@ -321,10 +393,13 @@ function showAnswer(message) {
   text.setAttribute('aria-busy', String(message.stage === 'writing' || message.stage === 'sending' || message.stage === 'waiting'));
   dot.className = 'dot';
   credit.textContent = '';
+  $('answer-share').hidden = true;
   switch (message.stage) {
     case 'sending':
     case 'waiting':
-      stage.textContent = 'Waiting for a computer to take it…';
+      stage.textContent = message.ahead
+        ? `Waiting for a computer to take it. ${plural(message.ahead, 'question is', 'questions are')} ahead of yours…`
+        : 'Waiting for a computer to take it…';
       text.textContent = '';
       break;
     case 'writing':
@@ -367,6 +442,7 @@ function showAnswer(message) {
           .filter(Boolean)
           .join(' · '),
       );
+      offerShare(message);
       return finished(message);
     case 'failed':
       dot.className = 'dot off';
@@ -380,6 +456,35 @@ function showAnswer(message) {
   return undefined;
 }
 
+// ---- sharing an answer -----------------------------------------------------
+
+function offerShare(message) {
+  state.share = { text: shareText({ question: state.question, ...message }), url: SITE };
+  $('share-note').textContent = '';
+  $('share-post').href = `https://x.com/intent/post?${new URLSearchParams(state.share)}`;
+  $('answer-share').hidden = false;
+}
+
+$('share-button').addEventListener('click', async () => {
+  if (!state.share) return;
+  const note = $('share-note');
+  // The device's own share sheet where there is one (phones, mostly).
+  if (navigator.share) {
+    try {
+      await navigator.share(state.share);
+      return;
+    } catch (error) {
+      if (error.name === 'AbortError') return; // they closed the sheet
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(`${state.share.text} ${state.share.url}`);
+    note.textContent = 'Copied. Paste it anywhere.';
+  } catch {
+    note.textContent = 'This browser would not copy it. Select the answer and copy it by hand.';
+  }
+});
+
 function finished(message) {
   state.asking = null;
   state.paying = false;
@@ -389,6 +494,8 @@ function finished(message) {
   $('question').value = '';
   $('ask-count').textContent = '0 of 500';
   updateAskButton();
+  // Answered while the tab was in the background: it may now give its line back.
+  if (document.hidden) state.resting ??= setTimeout(rest, HIDDEN_FOR_MS);
 }
 
 connect();

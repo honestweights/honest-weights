@@ -77,6 +77,9 @@ function watcher(protocol, address = '198.51.100.7') {
   say(protocol, page, { type: 'watch' });
   return page;
 }
+// The live summary as the coordinator would send it now. Pages are sent it at
+// most once a second, so a test reads it here rather than wait.
+const liveNow = async (protocol) => read(await protocol.handle(request('GET', '/api/live')));
 const stages = (page) => of(page, 'answer').map((message) => message.stage);
 
 test('a page watching the swarm is told who is lending, and nothing about where they are', async () => {
@@ -203,8 +206,108 @@ test('a question is refused when the swarm cannot write and check it, and questi
   say(protocol, other, { type: 'ask', question: 'Third of the day' });
   assert.ok(of(other, 'asked').length === 1);
   work(protocol, nodes);
-  say(protocol, other, { type: 'ask', question: 'Fourth of the day' });
-  assert.match(of(other, 'error').at(-1).error, /as many free questions as it can for today/);
+  // Past the day's number, a lent machine with nothing to do still takes one.
+  const third = watcher(protocol, '198.51.100.100');
+  say(protocol, third, { type: 'ask', question: 'Fourth of the day, taken by a lent machine' });
+  assert.equal(of(third, 'asked').length, 1);
+});
+
+const DAY_LIMITS = { accountsPerHour: 10, nodesPerHour: 60, maxNodes: 100, asksPerHour: 50, asksPerDay: 1, asksPerDayMax: 3 };
+
+test('past the day’s free questions, the project’s own machine takes no more, lent machines do, and the day still has a ceiling', async () => {
+  const protocol = createProtocol({ catalogue: CATALOGUE, apiKey: 'k', limits: DAY_LIMITS });
+  const own = await languageNode(protocol, '10.0.0.9', { trusted: true, key: 'k' });
+  const page = watcher(protocol);
+  say(protocol, page, { type: 'ask', question: 'First of the day' });
+  work(protocol, [own]);
+  assert.equal(of(page, 'answer').at(-1).stage, 'done');
+  assert.equal((await liveNow(protocol)).full, 'today', 'the page is told before anyone types');
+  say(protocol, page, { type: 'ask', question: 'Second, with only the project’s machine' });
+  assert.equal(of(page, 'error').at(-1).status, 429);
+  assert.match(of(page, 'error').at(-1).error, /Lend your computer and it opens again/);
+
+  // Someone lends: questions open again.
+  const lent = await languageNode(protocol, '10.0.0.1');
+  assert.equal((await liveNow(protocol)).full, null);
+  say(protocol, page, { type: 'ask', question: 'Second, now a machine is lent' });
+  assert.equal(of(page, 'asked').length, 2);
+  // While that machine is writing, a second free question finds none idle.
+  const other = watcher(protocol, '198.51.100.99');
+  say(protocol, other, { type: 'ask', question: 'While it is busy' });
+  assert.equal(of(other, 'error').at(-1).status, 503);
+  assert.match(of(other, 'error').at(-1).error, /None is free this second/);
+  work(protocol, [lent, own]);
+  say(protocol, other, { type: 'ask', question: 'Third' });
+  work(protocol, [lent, own]);
+  assert.equal(of(other, 'answer').at(-1).stage, 'done');
+  // The ceiling.
+  assert.equal((await liveNow(protocol)).full, 'today');
+  say(protocol, page, { type: 'ask', question: 'Fourth' });
+  assert.match(of(page, 'error').at(-1).error, /as many free questions as it can for today/);
+});
+
+test('when the line is full a free question is turned away without using the asker’s hour, and one paid with credits still goes in', async () => {
+  const limits = { accountsPerHour: 10, nodesPerHour: 60, maxNodes: 100, asksPerHour: 1, asksPerDay: 500 };
+  const protocol = createProtocol({ catalogue: CATALOGUE, apiKey: 'k', limits });
+  const own = await languageNode(protocol, '10.0.0.9', { trusted: true, key: 'k' });
+  // One machine holds the model, so six questions may be open at once.
+  const pages = [];
+  for (let n = 0; n < 6; n++) {
+    const page = watcher(protocol, `198.51.100.${n + 1}`);
+    say(protocol, page, { type: 'ask', question: `Question ${n + 1}` });
+    assert.equal(of(page, 'asked').length, 1);
+    assert.equal(of(page, 'answer')[0].ahead, n);
+    pages.push(page);
+  }
+  const late = watcher(protocol, '198.51.100.50');
+  assert.equal((await liveNow(protocol)).full, 'busy');
+  assert.equal((await liveNow(protocol)).waiting, 6);
+  say(protocol, late, { type: 'ask', question: 'One too many' });
+  assert.equal(of(late, 'error').at(-1).status, 503);
+  assert.match(of(late, 'error').at(-1).error, /the line is full/);
+
+  // A lender's credits still get a question in.
+  const lender = read(await protocol.handle(request('POST', '/api/accounts', { body: { name: 'asker' }, address: '10.0.0.8' })));
+  protocol.ledger.accounts.get(lender.id).earned = 100;
+  const paying = watcher(protocol, '198.51.100.60');
+  say(protocol, paying, { type: 'ask', question: 'Paid', key: lender.key });
+  assert.equal(of(paying, 'asked').length, 1);
+
+  // Once the line has moved, the one turned away asks again within the same
+  // hour: being turned away did not use its one question.
+  work(protocol, [own]);
+  say(protocol, late, { type: 'ask', question: 'Now there is room' });
+  assert.equal(of(late, 'asked').length, 1);
+});
+
+test('a free question nobody answered does not use up one of the day’s', async () => {
+  const realNow = Date.now;
+  const protocol = createProtocol({ catalogue: CATALOGUE, apiKey: 'k', limits: { ...DAY_LIMITS, asksPerDayMax: 1 } });
+  await languageNode(protocol, '10.0.0.9', { trusted: true, key: 'k' });
+  const page = watcher(protocol);
+  say(protocol, page, { type: 'ask', question: 'Nobody will finish this' });
+  try {
+    Date.now = () => realNow() + 4 * 60_000;
+    protocol.tick();
+  } finally {
+    Date.now = realNow;
+  }
+  assert.equal(of(page, 'answer').at(-1).stage, 'failed');
+  const other = watcher(protocol, '198.51.100.99');
+  say(protocol, other, { type: 'ask', question: 'The day’s one question is still there' });
+  assert.equal(of(other, 'asked').length, 1);
+});
+
+test('machines that may not check each other do not make the swarm able to answer', async () => {
+  const protocol = createProtocol({ catalogue: CATALOGUE, strictPairing: true });
+  // Two lent machines in one home, and one somewhere else: no two others may
+  // check any of them, so a question would wait for ever.
+  await languageNode(protocol, '10.0.0.1');
+  await languageNode(protocol, '10.0.0.1', { name: 'same home' });
+  await languageNode(protocol, '10.0.0.2');
+  assert.equal((await liveNow(protocol)).canAnswer, false);
+  await languageNode(protocol, '10.0.0.3');
+  assert.equal((await liveNow(protocol)).canAnswer, true);
 });
 
 test('a lender pays for a question with credits: it costs what the machines earn, skips the limits, and is refunded if it fails', async () => {
@@ -415,4 +518,183 @@ test('without a reviewer, nothing changes: the word list alone decides and names
   const live = read(await protocol.handle(request('GET', '/api/live')));
   assert.deepEqual(live.machines.map((machine) => machine.name).sort(), ['lender 1', 'lender 2', 'lender 3']);
   assert.equal(live.reviewed, false);
+});
+
+// ---- machines that stall, leave, or arrive late ---------------------------
+
+test('a lender’s account is kept from the moment its machine joins, so credits earned after the coordinator has slept are not lost', async () => {
+  let accounts = [];
+  const store = {
+    loadJobs: () => [],
+    saveJob() {},
+    updateJob() {},
+    loadAccounts: () => structuredClone(accounts),
+    saveAccounts: (kept) => (accounts = structuredClone(kept)),
+    loadTreasury: () => null,
+    saveTreasury() {},
+    loadValue: () => null,
+    saveValue() {},
+  };
+  const protocol = createProtocol({ catalogue: CATALOGUE }, { store });
+  // No name, nothing earned: before, such an account was not worth saving.
+  const lender = read(await protocol.handle(request('POST', '/api/accounts', { body: {}, address: '10.0.0.1' })));
+  protocol.flush();
+  assert.equal(accounts.length, 0, 'an account nobody lends with is still not kept');
+  await protocol.handle(request('POST', '/api/nodes', { body: { label: 'tab', account: lender.key, kinds: ['tiny-web'] }, address: '10.0.0.1' }));
+  assert.deepEqual(accounts.map((account) => account.id), [lender.id]);
+
+  // The coordinator wakes from sleep with only what was saved.
+  const woken = createProtocol({ catalogue: CATALOGUE }, { store });
+  woken.ledger.earn(lender.id, 4);
+  assert.equal(woken.ledger.get(lender.id).earned, 4);
+});
+
+test('a machine that goes quiet holding a question is given up on in time for another to answer, and one still writing keeps it', async () => {
+  let clock = 1_000_000;
+  const protocol = createProtocol({ catalogue: CATALOGUE, apiKey: 'k', now: () => clock });
+  const own = await languageNode(protocol, '10.0.0.9', { trusted: true, key: 'k' });
+  const stalled = await languageNode(protocol, '10.0.0.1');
+  const page = watcher(protocol);
+  say(protocol, page, { type: 'ask', question: 'Will anyone answer?' });
+  const draft = of(stalled, 'task')[0];
+  assert.equal(draft.kind, 'generate');
+  assert.equal(of(own, 'task').length, 0, 'the lent machine has it');
+
+  // It sends text, so it keeps the task past the first 45 seconds.
+  clock += 40_000;
+  say(protocol, stalled, { type: 'partial', taskId: draft.taskId, text: 'Some' });
+  clock += 40_000;
+  protocol.tick();
+  assert.equal(of(own, 'task').length, 0, 'still writing: left alone');
+
+  // Then nothing. 45 seconds on, the project's machine writes it instead,
+  // well inside the three minutes a question may take.
+  clock += 46_000;
+  protocol.tick();
+  assert.equal(of(own, 'task').length, 1);
+  assert.equal(of(own, 'task')[0].kind, 'generate');
+  assert.match(of(page, 'answer').at(-1).writer, /Honest Weights/, 'the page names who is writing it now');
+  work(protocol, [own]);
+  assert.equal(of(page, 'answer').at(-1).stage, 'done');
+  // The quiet machine is not asked to write that question again.
+  assert.equal(of(stalled, 'task').filter((task) => task.taskId === draft.taskId).length, 1);
+});
+
+test('a slow machine’s draft that arrives after it was given up on is still used, if nobody else has taken the question', async () => {
+  let clock = 1_000_000;
+  const protocol = createProtocol({ catalogue: CATALOGUE, now: () => clock });
+  const lent = [];
+  for (const address of ['10.0.0.1', '10.0.0.2', '10.0.0.3']) lent.push(await languageNode(protocol, address));
+  const page = watcher(protocol);
+  say(protocol, page, { type: 'ask', question: 'Slow but honest' });
+  const writer = lent.find((conn) => of(conn, 'task').length);
+  const draft = of(writer, 'task')[0];
+  // The other two are busy elsewhere, so nobody takes the draft when it lapses.
+  for (const conn of lent) if (conn !== writer) conn.state.busy = 'something else';
+  clock += 50_000;
+  protocol.tick();
+  for (const conn of lent) if (conn !== writer) conn.state.busy = null;
+  say(protocol, writer, { type: 'result', taskId: draft.taskId, ms: 50_000, payload: fakeLanguageWork(draft, 'honest') });
+  work(protocol, lent);
+  assert.equal(of(page, 'answer').at(-1).stage, 'done');
+  assert.equal(of(page, 'answer').at(-1).writer, `lender ${writer.address.split('.').at(-1)}`, 'its own draft was the one used');
+  assert.equal(of(page, 'answer').at(-1).rewrites, 0);
+  for (const conn of lent) if (conn !== writer) assert.equal(of(conn, 'task').filter((task) => task.kind === 'generate').length, 0, 'nobody wrote it a second time');
+  // A draft sent twice, or by a machine that never held the task, is not taken.
+  const again = protocol.swarm.submitResult(protocol.swarm.workers.get(writer.state.nodeId), draft.taskId, fakeLanguageWork(draft, 'honest'));
+  assert.equal(again.status, 'stale');
+});
+
+test('the project’s own machine and a machine checking an answer keep the usual time, however slow', async () => {
+  let clock = 1_000_000;
+  const protocol = createProtocol({ catalogue: CATALOGUE, apiKey: 'k', now: () => clock });
+  const own = await languageNode(protocol, '10.0.0.9', { trusted: true, key: 'k' });
+  const page = watcher(protocol);
+  say(protocol, page, { type: 'ask', question: 'A cold start' });
+  const draft = of(own, 'task')[0];
+  assert.equal(draft.kind, 'generate');
+  // Its first answer after loading can take a while. Nobody else can write it.
+  clock += 90_000;
+  protocol.tick();
+  say(protocol, own, { type: 'result', taskId: draft.taskId, ms: 90_000, payload: fakeLanguageWork(draft, 'honest') });
+  assert.equal(of(page, 'answer').at(-1).stage, 'done');
+
+  // A lent machine checking a draft sends nothing until it is done.
+  const swarm = new Swarm({ now: () => clock });
+  const writer = swarm.addWorker({ label: 'writer', ip: '10.0.0.1', kinds: ['tiny-web'] });
+  const checker = swarm.addWorker({ label: 'checker', ip: '10.0.0.2', kinds: ['tiny-web'] });
+  const job = swarm.createJob(['Q'], { kind: 'generate', model: 'tiny-web', instruction: ASK_INSTRUCTION });
+  for (const id of job.taskIds) swarm.tasks.get(id).urgent = true;
+  const written = swarm.nextTaskFor(writer);
+  swarm.submitResult(writer, written.id, fakeLanguageWork({ ...written, taskId: written.id }, 'honest'));
+  const check = swarm.nextTaskFor(checker);
+  assert.equal(check.kind, 'score');
+  clock += 90_000;
+  swarm.sweep();
+  assert.ok(check.leases.has(checker.id), 'still its to finish after 90 seconds');
+});
+
+test('machines that have just joined wait their turn, so a stream of new ones cannot take every question from the lenders already here', async () => {
+  const limits = { accountsPerHour: 100, nodesPerHour: 100, maxNodes: 100, asksPerHour: 100, asksPerDay: 500 };
+  const protocol = createProtocol({ catalogue: CATALOGUE, apiKey: 'k', limits });
+  const own = await languageNode(protocol, '10.0.0.9', { trusted: true, key: 'k' });
+  const settled = [];
+  for (const address of ['10.0.0.1', '10.0.0.2', '10.0.0.3']) settled.push(await languageNode(protocol, address));
+  const page = watcher(protocol);
+  const everyone = [...settled, own];
+  const ask = (n) => {
+    say(protocol, page, { type: 'ask', question: `Question ${n}` });
+    work(protocol, everyone);
+    assert.equal(of(page, 'answer').at(-1).stage, 'done');
+  };
+  for (let n = 0; n < 6; n++) ask(n);
+  const before = settled.map((conn) => of(conn, 'task').filter((task) => task.kind === 'generate').length);
+  // A new machine joins before each of the next six questions.
+  const arrivals = [];
+  for (let n = 6; n < 12; n++) {
+    const arrival = await languageNode(protocol, `10.0.1.${n}`);
+    arrivals.push(arrival);
+    everyone.unshift(arrival);
+    ask(n);
+  }
+  const wrote = (conns) => conns.reduce((sum, conn) => sum + of(conn, 'task').filter((task) => task.kind === 'generate').length, 0);
+  const bySettled = wrote(settled) - before.reduce((sum, count) => sum + count, 0);
+  assert.ok(bySettled >= 3, `the lenders already here wrote ${bySettled} of the six, the new arrivals ${wrote(arrivals)}`);
+});
+
+test('when the lent machine checking a trusted answer leaves, the answer stands at once', async () => {
+  const protocol = createProtocol({ catalogue: CATALOGUE, apiKey: 'k' });
+  const own = await languageNode(protocol, '10.0.0.9', { trusted: true, key: 'k' });
+  const writer = await languageNode(protocol, '10.0.0.1');
+  const leaver = await languageNode(protocol, '10.0.0.2');
+  const page = watcher(protocol);
+  say(protocol, page, { type: 'ask', question: 'Does it hang?' });
+  // The writer drafts it; the trusted machine and the other lender are both
+  // sent the check. The trusted one answers, the other closes its tab.
+  const draft = [writer, leaver].flatMap((conn) => of(conn, 'task').map((task) => ({ conn, task }))).find(({ task }) => task.kind === 'generate');
+  say(protocol, draft.conn, { type: 'result', taskId: draft.task.taskId, ms: 1, payload: fakeLanguageWork(draft.task, 'honest') });
+  const check = of(own, 'task').find((task) => task.kind === 'score');
+  assert.ok(check, 'the trusted machine is sent the check');
+  say(protocol, own, { type: 'result', taskId: check.taskId, ms: 1, payload: fakeLanguageWork(check, 'honest') });
+  const other = draft.conn === writer ? leaver : writer;
+  assert.notEqual(of(page, 'answer').at(-1).stage, 'done', 'the answer waits on the second checker');
+  assert.ok(of(other, 'task').some((task) => task.kind === 'score'), 'the other lender holds the check too');
+  protocol.socketClosed(other);
+  assert.equal(of(page, 'answer').at(-1).stage, 'done');
+});
+
+test('work is spread across the machines lent, not given to whichever connected first', async () => {
+  const limits = { accountsPerHour: 100, nodesPerHour: 100, maxNodes: 100, asksPerHour: 100, asksPerDay: 500 };
+  const protocol = createProtocol({ catalogue: CATALOGUE, apiKey: 'k', limits });
+  const own = await languageNode(protocol, '10.0.0.9', { trusted: true, key: 'k' });
+  const lent = [];
+  for (const address of ['10.0.0.1', '10.0.0.2', '10.0.0.3']) lent.push(await languageNode(protocol, address));
+  const page = watcher(protocol);
+  for (let n = 0; n < 9; n++) {
+    say(protocol, page, { type: 'ask', question: `Question ${n}` });
+    work(protocol, [...lent, own]);
+    assert.equal(of(page, 'answer').at(-1).stage, 'done');
+  }
+  const drafts = lent.map((conn) => of(conn, 'task').filter((task) => task.kind === 'generate').length);
+  assert.ok(Math.min(...drafts) >= 2, `each lent machine wrote some of the nine answers: ${drafts}`);
 });

@@ -303,11 +303,11 @@ The front page asks over the same WebSocket nodes use: `{"type":"watch"}`, then 
   For someone without a GitHub account who sent a link, use `node scripts/add-from-link.mjs "<link>" --os Windows --label "Chip name" --proof-checked`. Results made before proofs existed (7 December 2026), and command-line results, need `--no-proof "reason"` instead. The proof shows the model ran. It cannot show which hardware it ran on, which is what the screenshot and the timings are for.
 
 - **After adding or changing a file in `results/`**, run `node scripts/build-ledger.mjs`. It rewrites `public/ledger.json`, the record inside `public/index.html`, each test's CSV in `public/records/`, the figures under "The record so far" in the README, and `brand/social-card.svg`. The tests fail if any of them is out of date, and say which.
-- **The picture people share, `brand/social-card.png`, is not made automatically**, because drawing it needs a browser and the project has no dependencies. When the script says the card changed, make the picture again from the repository's root. With Chrome installed:
+- **The picture people share, `brand/preview.png`, is not made automatically**, because drawing it needs a browser and the project has no dependencies. When the script says the card changed, make the picture again from the repository's root. With Chrome installed:
 
   ```bash
-  chrome --headless --window-size=1280,640 --allow-file-access-from-files --screenshot=brand/social-card.png brand/social-card.svg
+  chrome --headless --window-size=1280,640 --allow-file-access-from-files --screenshot=brand/preview.png brand/social-card.svg
   ```
 
-  On a Mac, `chrome` is `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"`. Look at the picture afterwards: the fonts must have loaded.
+  On a Mac, `chrome` is `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"`. Look at the picture afterwards: the fonts must have loaded. Sites that show link previews keep their own copy of the picture by its address, so after a change that must be seen at once, give the file a new name and change `og:image` in the pages to match.
 - **The display name** is decided in one place, `brand/name.mjs`. Change it there and run `node scripts/build-ledger.mjs`: the script writes it into `public/style.css`, which every page reads, between the `name` comments in the README, `brand/README.md` and the front page, and into the social card. The picture of the card then has to be made again, as above. The repository, package and folder names are separate and do not change.
