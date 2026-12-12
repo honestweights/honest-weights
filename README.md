@@ -1,6 +1,6 @@
 # <!-- name -->Honest Weights<!-- /name -->
 
-![Honest computers disagree a little. A lie disagrees a lot. On a line of dots, the honest measurements sit together in a tight cluster near zero, and one dot, for an answer with a single word changed, sits far off on its own.](brand/social-card.png)
+![Every idle graphics card, running open AI for anyone. On a line of dots, the honest machines sit together in a tight cluster near zero, and one dot, for an answer with a single word changed, sits far off on its own.](brand/preview.png)
 
 Run the same AI model on two different computers and the numbers never quite match. <!-- name -->Honest Weights<!-- /name --> is a public record of by how much, so that a computer that lies, or cuts corners, stands out. That margin is what lets strangers' computers check each other's AI work.
 
