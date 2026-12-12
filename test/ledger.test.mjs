@@ -302,8 +302,12 @@ test('the measuring page names every field a result contains and every host it c
   // arxiv.org is linked from the method, as prior art to read; no page loads anything from it.
   // The swarm's coordinator is named in the head of the front, lending, board
   // and job pages. The measuring page never contacts it.
+  // x.com is where the front page's "Post it on X" link goes when an asker
+  // presses it; no page loads anything from it. honestweights.github.io is
+  // this site's own address, put into what an asker shares and what a phone
+  // passes on from the lending page.
   const coordinator = 'honest-weights.widgetworks.workers.dev';
-  const named = ['cdn.jsdelivr.net', 'huggingface.co', 'github.com', 'localscore.ai', 'raw.githubusercontent.com', 'arxiv.org', coordinator];
+  const named = ['cdn.jsdelivr.net', 'huggingface.co', 'github.com', 'localscore.ai', 'raw.githubusercontent.com', 'arxiv.org', 'x.com', 'honestweights.github.io', coordinator];
   assert.ok(!read('public/measure.html').includes(coordinator) && !read('public/measure.js').includes(coordinator), 'the measuring page must not contact the coordinator');
   for (const host of ['cdn.jsdelivr.net', 'huggingface.co', 'hf.co']) assert.ok(section.includes(`<code>${host}</code>`), `${host} is not listed`);
   const files = readdirSync(path.join(root, 'public')).filter((name) => /\.(html|js)$/.test(name));
