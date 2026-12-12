@@ -303,7 +303,10 @@ test('the measuring page names every field a result contains and every host it c
   // The swarm's coordinator is named in the head of the front, lending, board
   // and job pages. The measuring page never contacts it.
   const coordinator = 'honest-weights.widgetworks.workers.dev';
-  const named = ['cdn.jsdelivr.net', 'huggingface.co', 'github.com', 'localscore.ai', 'raw.githubusercontent.com', 'arxiv.org', coordinator];
+  // honestweights.github.io is the site's own address. The lending page hands
+  // it to a phone's share sheet, to be opened on a computer; no page loads
+  // anything from it by that name.
+  const named = ['cdn.jsdelivr.net', 'huggingface.co', 'github.com', 'localscore.ai', 'raw.githubusercontent.com', 'arxiv.org', 'honestweights.github.io', coordinator];
   assert.ok(!read('public/measure.html').includes(coordinator) && !read('public/measure.js').includes(coordinator), 'the measuring page must not contact the coordinator');
   for (const host of ['cdn.jsdelivr.net', 'huggingface.co', 'hf.co']) assert.ok(section.includes(`<code>${host}</code>`), `${host} is not listed`);
   const files = readdirSync(path.join(root, 'public')).filter((name) => /\.(html|js)$/.test(name));
