@@ -317,6 +317,9 @@ function updateAskButton() {
   const note = $('ask-note');
   // Kept as it is while unchanged, so a screen reader hears it once.
   const say = (key, parts) => {
+    // Why a question was just turned away stays until the box is typed in
+    // or a question is sent: the next update must not wipe it unread.
+    if (note.dataset.says === 'refused' && key === '') return;
     if (note.dataset.says === key) return;
     note.dataset.says = key;
     note.replaceChildren(...parts);
@@ -335,6 +338,7 @@ function updateAskButton() {
 $('use-credits').addEventListener('change', updateAskButton);
 
 $('question').addEventListener('input', () => {
+  if ($('ask-note').dataset.says === 'refused') delete $('ask-note').dataset.says;
   $('ask-count').textContent = `${$('question').value.length} of 500`;
   updateAskButton();
 });
@@ -352,6 +356,7 @@ $('ask-form').addEventListener('submit', (event) => {
   const question = $('question').value.trim();
   if (!question || state.asking || state.ws?.readyState !== WebSocket.OPEN) return;
   state.question = question;
+  delete $('ask-note').dataset.says;
   state.asking = 'pending';
   state.paying = payingNow();
   state.ws.send(JSON.stringify({ type: 'ask', question, show: $('show').checked, ...(state.paying ? { key: state.key } : {}) }));
