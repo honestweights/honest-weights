@@ -180,5 +180,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const ledger = buildLedger();
   console.log(`${ledger.rows.length} rows; still wanted: ${ledger.wanted.join(', ') || 'nothing'}`);
   console.log(changed.length ? `Rewrote: ${changed.join(', ')}` : 'Everything was already up to date.');
-  if (changed.includes('brand/social-card.svg')) console.log('The card changed: make brand/social-card.png again (see "Notes for maintainers" in the README).');
+  if (changed.includes('brand/social-card.svg')) console.log('The card changed: make brand/preview.png again (see "Notes for maintainers" in the README).');
 }

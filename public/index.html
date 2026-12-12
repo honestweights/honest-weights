@@ -15,10 +15,10 @@
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Ask a question. A stranger's computer answers it, and others check it." />
     <meta property="og:description" content="A swarm of lent computers runs an open AI model for anyone. Every answer is checked by other machines, in public. Free, with no coin. Lend yours from a browser tab." />
-    <meta property="og:image" content="https://raw.githubusercontent.com/honestweights/honest-weights/main/brand/social-card.png" />
+    <meta property="og:image" content="https://raw.githubusercontent.com/honestweights/honest-weights/main/brand/preview.png" />
     <meta property="og:image:width" content="1280" />
     <meta property="og:image:height" content="640" />
-    <meta property="og:image:alt" content="The headline &quot;Honest computers disagree a little. A lie disagrees a lot.&quot; above a line of dots: honest measurements in a tight cluster near zero, and one answer with a single word changed far off on its own." />
+    <meta property="og:image:alt" content="The headline &quot;Every idle graphics card, running open AI for anyone.&quot; above a line of dots: honest machines in a tight cluster near zero, and one answer with a single word changed far off on its own." />
     <meta name="twitter:card" content="summary_large_image" />
     <script>
       // Parts of the page that only work with scripts are hidden until this has run.
@@ -94,6 +94,11 @@
           <blockquote id="answer-question"></blockquote>
           <div id="answer-text" class="answer-text prose"></div>
           <p class="fine" id="answer-credit"></p>
+          <p class="actions" id="answer-share" hidden>
+            <button type="button" class="quiet" id="share-button">Share this answer</button>
+            <a id="share-post" href="https://x.com/intent/post" target="_blank" rel="noopener noreferrer">Post it on X</a>
+            <span class="fine" id="share-note" role="status"></span>
+          </p>
         </div>
 
         <noscript><p class="fine">The question box needs JavaScript. The record below reads without it.</p></noscript>
