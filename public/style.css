@@ -621,6 +621,35 @@ details summary::-webkit-details-marker {
   margin: 0 0 1rem;
 }
 
+/* The lending page on a phone. Its <head> marks the phone before the first
+   paint, so each of these is in place from the start and nothing moves.
+   On an iPhone the notice stands in for the lending controls. On any other
+   phone or tablet one line of advice sits above the button. */
+.phone-gate,
+.phone-note,
+.iphone .lend-controls {
+  display: none;
+}
+
+.iphone .phone-gate,
+.phone .phone-note {
+  display: block;
+}
+
+.phone-gate {
+  margin-bottom: 2rem;
+}
+
+.phone-gate .banner {
+  margin-bottom: 1.25rem;
+}
+
+/* Room is kept for the line that says the link was copied. */
+.phone-gate .fine {
+  min-height: 1.5em;
+  margin: 0;
+}
+
 .who-link {
   text-decoration-color: var(--border);
 }

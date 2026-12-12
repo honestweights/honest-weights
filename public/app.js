@@ -5,13 +5,18 @@
 import { currentAccount, ensureAccount, fetchAccount, forgetKey, renameAccount, saveKey, unlinkGitHub } from './account.js';
 import { finishSignIn, startSignIn } from './signin.js';
 import { api, socketUrl } from './api.js';
+import { lendGate, sendLink, shortReason } from './lend-page.js';
 import { BANNED, UNKNOWN_NODE, openNodeSocket } from './node-socket.js';
+import { ACCOUNT_EVERY_MS, pollWhileVisible } from './polling.js';
+import { swarmConfig } from './site.js';
 
 const params = new URLSearchParams(location.search);
 const collude = params.has('collude'); // demo only: return the same wrong vectors as every other colluding tab
 const cheat = params.has('cheat') || collude; // demo only: return made-up vectors instead of running the model
 const forceWasm = params.has('cpu'); // skip WebGPU even if available
 const trusted = params.has('trusted'); // the operator's node, whose answers are used to check the others
+// 'iphone' where lending is not offered, 'phone' on any other phone or tablet, '' on a computer.
+const gate = lendGate({ userAgent: navigator.userAgent, mobile: navigator.userAgentData?.mobile, tryAnyway: params.has('try') });
 
 const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -29,8 +34,9 @@ function render() {
   $('checked').textContent = state.checked.toLocaleString();
 }
 
-// Wraps the web worker in promises.
-function createEngine(config) {
+// Wraps the web worker in promises. `onLost(error)` is called if the worker or
+// its graphics chip gives out, whether or not a task was in hand at the time.
+function createEngine(config, onLost) {
   const worker = new Worker(new URL('./embed-worker.js', import.meta.url), { type: 'module' });
   const pending = new Map();
   let nextId = 1;
@@ -60,6 +66,7 @@ function createEngine(config) {
       pending.get(data.id)?.resolve(data.payload ?? data.data);
       pending.delete(data.id);
     } else if (data.type === 'error') {
+      if (data.about === 'graphics-lost') return lost(new Error(data.message));
       if (data.about === 'init') onFail(new Error(data.message));
       if (data.about === 'init-llm') llmFailed(new Error(data.message));
       pending.get(data.id)?.reject(new Error(data.message));
@@ -73,18 +80,28 @@ function createEngine(config) {
       worker.postMessage({ type, id, ...fields });
     });
   };
-  // A worker that dies (out of memory is the usual reason) must not leave the
-  // page waiting forever on a model that will never arrive.
-  worker.onerror = (event) => {
-    const error = new Error(event.message || 'the model worker stopped, most likely out of memory');
+  // Whatever is still waiting on the worker is told it will not come.
+  const abandon = (error) => {
     onFail(error);
     llmFailed?.(error);
     for (const waiting of pending.values()) waiting.reject(error);
     pending.clear();
   };
+  const lost = (error) => {
+    abandon(error);
+    onLost?.(error);
+  };
+  // A worker that dies (out of memory is the usual reason) must not leave the
+  // page waiting forever on a model that will never arrive.
+  worker.onerror = (event) => lost(new Error(event.message || 'the model worker stopped, most likely out of memory'));
   worker.postMessage({ type: 'init', model: config.model, dtype: config.dtype, forceWasm });
   return {
     ready,
+    // Ends the worker, which frees the models and the graphics chip's memory.
+    stop(error) {
+      abandon(error);
+      worker.terminate();
+    },
     embed: (texts) => ask('embed', { texts }),
     // Language work: write drafts, or score someone else's.
     // `onPartial(text)` hears the answer as it is written, when someone is watching.
@@ -204,10 +221,44 @@ async function join(info) {
   return { nodeId: joined.nodeId, token: joined.token, headers: { authorization: `Bearer ${joined.token}`, 'x-node-id': joined.nodeId } };
 }
 
+// The coordinator removes a node after several results that did not match, or
+// after one that contradicts a machine it trusts. The page cannot tell which,
+// so it says only what is true of both, and what would help.
 function removed() {
   state.running = false;
   $('toggle').disabled = true;
-  setStatus('This computer was removed from the swarm after repeated results that did not match the others.', 'bad');
+  setStatus('', 'bad');
+  const measure = Object.assign(document.createElement('a'), { href: 'measure.html', textContent: 'Measure this machine' });
+  $('status').replaceChildren(
+    'Lending has stopped here, because what this computer sent back did not match the other computers. A graphics chip or its driver can cause that. ',
+    measure,
+    ' so the project can see how it differs.',
+  );
+}
+
+// The model or the graphics chip gave out: the chip was lost, memory ran out,
+// a shader would not build. A tab left joined would go on being listed as
+// ready and sent work it cannot do, so lending stops as if paused. Closing
+// the socket makes the coordinator put a task in hand back in the queue at
+// once (socketClosed in lib/protocol.mjs). The worker is ended too, since a
+// runtime that has lost its chip does not recover: trying again loads the
+// model afresh, from the browser's own copy.
+function stopAfterFailure(error) {
+  if (state.engine?.stop) {
+    $('llm-status').textContent = '';
+    $('llm').disabled = false;
+    $('measure-offer').hidden = true;
+    state.engine.stop(error);
+    state.engine = null;
+    state.kinds = ['embed'];
+  }
+  if (!state.running) return; // already paused: the next start loads the model again
+  state.running = false;
+  state.abort?.abort();
+  state.socket?.close();
+  $('toggle').textContent = 'Try again';
+  $('toggle').classList.remove('quiet');
+  setStatus(`Lending has stopped, because the model failed on this computer: ${shortReason(error?.message)}. Any task it held goes back to the swarm.`, 'bad');
 }
 
 // Use the coordinator's WebSocket if it has one; fall back to polling if it
@@ -258,7 +309,8 @@ async function socketLoop() {
         session.send(task, result, Math.round(performance.now() - started));
         counted(task);
       } catch (error) {
-        setStatus(`A task failed here: ${error.message}`, 'bad');
+        stopAfterFailure(error);
+        break;
       }
     }
     state.socket = null;
@@ -297,7 +349,15 @@ async function pollLoop() {
       if (!poll.ok) throw new Error(`coordinator answered HTTP ${poll.status}`);
       const task = await poll.json();
       const started = performance.now();
-      const result = await compute(task);
+      let result;
+      try {
+        result = await compute(task);
+      } catch (error) {
+        // Not a lost connection: the model failed. There is no way to hand a
+        // task back over HTTP, so the coordinator gives it to another node
+        // when its lease runs out.
+        return stopAfterFailure(error);
+      }
       const ms = Math.round(performance.now() - started);
       const vectors = result instanceof Float32Array;
       const sent = await fetch(api(`api/tasks/${task.taskId}/result`), {
@@ -320,9 +380,12 @@ async function pollLoop() {
 }
 
 async function start() {
+  if (gate === 'iphone') return; // nothing is downloaded: the page says why
   $('toggle').disabled = true;
   try {
-    const config = await fetch(api('api/config')).then((r) => r.json());
+    // The settings were asked for when the page loaded. If that failed,
+    // pressing the button is reason enough to ask once more.
+    const config = await swarmConfig().catch(() => swarmConfig({ fresh: true }));
     state.config = config;
     $('model').textContent = config.model;
     if (!state.engine) {
@@ -331,8 +394,13 @@ async function start() {
         state.engineInfo = { device: 'none', adapter: '' };
         state.engine = {};
       } else {
-        const engine = createEngine(config);
-        state.engineInfo = await engine.ready;
+        const engine = createEngine(config, (error) => state.engine === engine && stopAfterFailure(error));
+        try {
+          state.engineInfo = await engine.ready;
+        } catch (error) {
+          engine.stop(error); // free what it had loaded, so trying again has room
+          throw error;
+        }
         state.engine = engine;
       }
       $('progress').hidden = true;
@@ -340,6 +408,7 @@ async function start() {
     }
     showAccount(await ensureAccount());
     state.node = await join(state.engineInfo);
+    if (!state.engine) throw new Error('the model stopped while this tab was joining');
     state.running = true;
     $('toggle').textContent = 'Pause';
     $('toggle').classList.add('quiet');
@@ -396,16 +465,20 @@ function showAccount(account) {
     `Credited ${account.earned.toLocaleString()} so far, spent ${account.spent.toLocaleString()}.`;
 }
 
-// The coordinator sends the balance with every outcome, so this tab only
-// asks for the whole account now and then, and not while it is hidden.
+// The coordinator sends the balance with every outcome, so the page shows it
+// without asking.
 function showBalance(balance) {
   if (!state.account || typeof balance !== 'number') return;
   state.account.balance = balance;
   $('credits').textContent = balance.toLocaleString();
 }
 
+// The whole account is asked for only now and then, and never while the tab
+// is hidden. It brings what the socket does not: the totals credited and
+// spent, and anything changed from another tab or device, such as credits
+// spent on a job or a new name.
 async function refreshAccount() {
-  if (!state.account || document.hidden) return;
+  if (!state.account) return;
   const account = await fetchAccount(state.account.key).catch(() => null);
   if (account) showAccount(account);
 }
@@ -472,8 +545,8 @@ $('toggle').addEventListener('click', () => (state.running ? pause() : start()))
 $('measure-link').addEventListener('click', () => {
   if (state.running) pause();
 });
-$('llm').addEventListener('change', async () => {
-  if (state.running) loadLanguageModel(await fetch(api('api/config')).then((r) => r.json()));
+$('llm').addEventListener('change', () => {
+  if (state.running) loadLanguageModel(state.config);
 });
 $('cheat-banner').hidden = !cheat;
 if (collude) {
@@ -493,10 +566,8 @@ async function graphicsAvailable() {
   }
 }
 
-const configLoaded = fetch(api('api/config')).then((r) => r.json());
-
 async function setUp() {
-  const [config, graphics] = await Promise.all([configLoaded, graphicsAvailable()]);
+  const [config, graphics] = await Promise.all([swarmConfig(), graphicsAvailable()]);
   $('model').textContent = config.model;
   $('price').textContent = config.price.embed;
   $('github-option').hidden = !config.signIn?.github;
@@ -534,7 +605,26 @@ async function load() {
   if (signedIn?.resume || params.has('autostart')) start();
 }
 
+// ---- phones ----
+
+// donate.html marks a phone before the first paint, so nothing on the page
+// moves. This is the same decision made again with the shared detection, and
+// it is the one that counts: start() will not run on an iPhone.
+document.documentElement.classList.toggle('iphone', gate === 'iphone');
+document.documentElement.classList.toggle('phone', gate === 'phone');
+
+// An iPhone passes the page on to a computer. Its share sheet covers
+// messages, mail and AirDrop. A browser without one copies the address.
+const canShare = typeof navigator.share === 'function';
+if (!canShare) $('send-link').textContent = 'Copy the link';
+$('send-link').addEventListener('click', async () => {
+  $('send-note').textContent = await sendLink({
+    title: document.title,
+    share: canShare ? (data) => navigator.share(data) : null,
+    copy: navigator.clipboard?.writeText ? (text) => navigator.clipboard.writeText(text) : null,
+  });
+});
+
 setInterval(render, 1000);
-setInterval(refreshAccount, 30_000);
-document.addEventListener('visibilitychange', () => !document.hidden && refreshAccount());
+pollWhileVisible({ run: refreshAccount, everyMs: ACCOUNT_EVERY_MS }).start();
 load();

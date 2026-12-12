@@ -11,6 +11,15 @@
     <!-- Where the swarm's coordinator runs. -->
     <meta name="swarm-coordinator" content="https://honest-weights.widgetworks.workers.dev/" />
     <meta name="color-scheme" content="light dark" />
+    <!-- What a link preview shows. The picture is served from the repository; only preview robots fetch it. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Lend your idle graphics card to run open AI for anyone" />
+    <meta property="og:description" content="From a browser tab: no install and no coin. It answers people's questions and checks other computers' answers, with your name beside the work. Stop at any time." />
+    <meta property="og:image" content="https://raw.githubusercontent.com/honestweights/honest-weights/main/brand/preview.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="The headline &quot;Every idle graphics card, running open AI for anyone.&quot; above a line of dots: honest machines in a tight cluster near zero, and one answer with a single word changed far off on its own." />
+    <meta name="twitter:card" content="summary_large_image" />
     <script>
       // Parts of the page that only work with scripts are hidden until this has run.
       document.documentElement.classList.add('js');
@@ -18,6 +27,17 @@
         var t = localStorage.getItem('gpu-swarm-theme');
         if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
       } catch (e) {}
+      // A phone is marked here, before the first paint, so that what the page
+      // shows a phone is in place from the start and nothing moves. app.js
+      // makes the same decision again (lendGate in lend-page.js) and acts on it.
+      (function () {
+        var agent = navigator.userAgent;
+        var data = navigator.userAgentData;
+        var tryAnyway = new URLSearchParams(location.search).has('try');
+        var mobile = data && typeof data.mobile === 'boolean' ? data.mobile : /android|iphone|ipad|mobile/i.test(agent);
+        if (/iphone|ipod/i.test(agent) && !tryAnyway) document.documentElement.classList.add('iphone');
+        else if (mobile) document.documentElement.classList.add('phone');
+      })();
     </script>
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icon-180.png" />
@@ -81,6 +101,17 @@
         answers other computers wrote. Your name goes beside the work it does. Nothing to install.
       </p>
 
+      <!-- Shown on an iPhone in place of the lending controls. See lendGate in lend-page.js. -->
+      <div class="phone-gate">
+        <p class="banner">
+          Lending needs a laptop or desktop computer with a graphics chip. An iPhone does not give a web page the
+          memory the model needs, so nothing is downloaded here. Questions can still be asked from this phone, on the
+          <a href="./#ask">front page</a>.
+        </p>
+        <p class="actions"><button id="send-link" type="button">Send this to my computer</button></p>
+        <p class="fine" id="send-note" aria-live="polite"></p>
+      </div>
+
       <div class="terms wide">
         <div>
           <h2>What you get</h2>
@@ -130,10 +161,13 @@
         </div>
       </div>
 
-      <div class="panel">
+      <div class="panel lend-controls">
         <p class="shown-as" id="shown-as">
           On the front page this computer is shown as <b id="shown-name">a lender</b>.
           <span id="shown-hint"><a href="#name-yourself">Choose how you are shown</a>.</span>
+        </p>
+        <p class="fine phone-note">
+          On a phone or tablet this may run out of memory. A laptop or desktop computer works best.
         </p>
         <button id="toggle">Start lending</button>
         <div class="status" aria-live="polite">
@@ -159,7 +193,7 @@
           machine joins the record under your GitHub name if you send the result in. Lending pauses while it measures.
         </p>
       </div>
-      <p class="fine">
+      <p class="fine lend-controls">
         Pause, or close the tab, at any time. With a strong graphics card, the
         <a href="https://github.com/honestweights/honest-weights/blob/main/docs/technical.md#the-native-app">app you install</a>
         runs larger models.

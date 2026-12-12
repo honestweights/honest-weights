@@ -2,9 +2,12 @@
 
 import { currentAccount } from './account.js';
 import { api } from './api.js';
+import { JOBS_EVERY_MS, pollWhileVisible, stillRunning } from './polling.js';
+import { swarmConfig } from './site.js';
 
 const $ = (id) => document.getElementById(id);
-const state = { account: null, config: null };
+// `waiting` is true while one of this account's jobs is still running.
+const state = { account: null, config: null, waiting: false };
 
 const lines = () => $('texts').value.split('\n').map((line) => line.trim()).filter(Boolean);
 const kind = () => document.querySelector('input[name="kind"]:checked').value;
@@ -92,6 +95,8 @@ async function loadMine() {
   const response = await fetch(api('api/accounts/me/jobs'), { headers: { 'x-account-key': state.account.key } }).catch(() => null);
   if (!response?.ok) return;
   const jobs = await response.json();
+  state.waiting = stillRunning(jobs);
+  following.check();
   $('mine').replaceChildren(
     ...jobs.map((job) => {
       const row = document.createElement('tr');
@@ -111,19 +116,46 @@ async function loadMine() {
   $('no-mine').hidden = jobs.length > 0;
 }
 
-async function load() {
-  const config = await fetch(api('api/config')).then((r) => r.json()).catch(() => null);
+// The form's figures: prices and node counts, and the account's balance.
+// The first call shares the page's one request for the settings. `fresh` asks
+// again, since node counts and the best model change as nodes come and go.
+// Resolves to false if there is nothing to price a job with.
+async function loadForm({ fresh = false } = {}) {
+  const config = await swarmConfig({ fresh }).catch(() => null);
   if (!config && !state.config) {
     // Nothing to price a job with: say so instead of leaving a blank form.
     $('problem').textContent = 'Cannot reach this swarm. Check that it is running, then reload this page.';
-    return;
+    return false;
   }
   state.config = config ?? state.config;
   state.account = (await currentAccount().catch(() => null)) ?? state.account;
   fillModels();
   refresh();
-  loadMine();
+  return true;
 }
+
+async function load(options) {
+  if (await loadForm(options)) loadMine();
+}
+
+// While a job of the visitor's own is running, ask how it is getting on.
+// Once the last one has finished, read the balance and the node counts one
+// more time, and then ask nothing further.
+async function follow() {
+  await loadMine();
+  if (!state.waiting) await loadForm({ fresh: true });
+}
+
+// A hosted coordinator counts every request against a daily allowance, so
+// this page asks again only while it has a running job to show and is in
+// view. Credits arrive while a lending tab is open elsewhere, so the whole
+// page is read again each time it comes back into view.
+const following = pollWhileVisible({
+  run: follow,
+  everyMs: JOBS_EVERY_MS,
+  wanted: () => state.waiting,
+  onReturn: () => load({ fresh: true }),
+});
 
 for (const id of ['texts', 'instruction']) $(id).addEventListener('input', refresh);
 for (const id of ['public', 'model']) $(id).addEventListener('change', refresh);
@@ -157,22 +189,15 @@ $('form').addEventListener('submit', async (event) => {
   const body = await response?.json().catch(() => ({}));
   if (!response?.ok) {
     $('note').textContent = `The job was not queued: ${body?.error ?? 'this swarm did not answer'}.`;
-    await load();
+    await load({ fresh: true });
     return;
   }
   $('texts').value = '';
   $('public').checked = false;
-  await load();
+  await load({ fresh: true });
   const where = Object.assign(document.createElement('a'), { href: 'dashboard', textContent: 'Watch it on the board' });
   $('note').replaceChildren(`Queued "${body.name}" for ${body.cost.toLocaleString()} credits. `, where);
 });
 
 load();
-// Credits keep arriving while a donate tab is open, and jobs finish: stay current.
-setInterval(async () => {
-  state.account = (await currentAccount().catch(() => null)) ?? state.account;
-  state.config = (await fetch(api('api/config')).then((r) => r.json()).catch(() => null)) ?? state.config;
-  fillModels(); // node counts and the best model change as nodes come and go
-  refresh();
-  loadMine();
-}, 3000);
+following.start();

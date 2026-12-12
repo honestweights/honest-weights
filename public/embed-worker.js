@@ -29,6 +29,28 @@ let device = 'wasm';
 let extractor = null;
 let llm = null; // { tokenizer, model }
 
+// A graphics chip can be taken away while a tab is lending: its driver
+// restarts, the system wants the memory back, a laptop changes chips. Every
+// task after that fails. The browser says when it happens, so the page is
+// told at once and stops lending, without waiting for a task to fail. The
+// runtime makes the device itself and offers it once a model has loaded;
+// where it offers none, a failed task is still how the page finds out.
+let watched = null;
+async function watchGraphics() {
+  if (device !== 'webgpu') return;
+  try {
+    const gpu = await env?.backends?.onnx?.webgpu?.device;
+    if (!gpu?.lost || gpu === watched) return;
+    watched = gpu;
+    gpu.lost.then((info) => {
+      const why = info?.message || info?.reason || 'no reason was given';
+      self.postMessage({ type: 'error', about: 'graphics-lost', message: `the graphics chip stopped working (${why})` });
+    });
+  } catch {
+    // This runtime does not hand its device over.
+  }
+}
+
 // ---- embeddings ------------------------------------------------------------
 
 async function loadExtractor(model, dtype) {
@@ -61,6 +83,7 @@ async function init({ model, dtype, forceWasm }) {
     adapter = '';
     extractor = await loadExtractor(model, dtype);
   }
+  watchGraphics();
   self.postMessage({ type: 'ready', device, adapter });
 }
 
@@ -92,6 +115,7 @@ async function initLlm({ model, revision, dtype }) {
   const tokenizer = await AutoTokenizer.from_pretrained(model, pinned);
   const net = await AutoModelForCausalLM.from_pretrained(model, { ...pinned, dtype, device, progress_callback });
   llm = { tokenizer, model: net };
+  watchGraphics();
   self.postMessage({ type: 'llm-ready' });
 }
 
