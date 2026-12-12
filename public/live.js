@@ -489,6 +489,8 @@ function finished(message) {
   $('question').value = '';
   $('ask-count').textContent = '0 of 500';
   updateAskButton();
+  // Answered while the tab was in the background: it may now give its line back.
+  if (document.hidden) state.resting ??= setTimeout(rest, HIDDEN_FOR_MS);
 }
 
 connect();
