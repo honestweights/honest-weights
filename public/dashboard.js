@@ -1,7 +1,9 @@
-// Polls the coordinator once a second and redraws. Node labels come from
-// untrusted browsers, so everything is written with textContent.
+// Asks the coordinator for the state of the swarm now and then, and redraws.
+// Node labels come from untrusted browsers, so everything is written with
+// textContent.
 
 import { api } from './api.js';
+import { BOARD_EVERY_MS, BOARD_LOCAL_EVERY_MS, pollWhileVisible } from './polling.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -179,10 +181,9 @@ $('demo-llm').addEventListener('click', () =>
   }),
 );
 
-// Every second beside a coordinator on this machine. A hosted coordinator
-// counts each request against a daily allowance, so there it is every ten
-// seconds, and never while the tab is hidden.
+// Every second beside a coordinator that serves these pages itself. A hosted
+// coordinator counts each request against a daily allowance, so there it is
+// every thirty seconds. Either way nothing is asked while the tab is hidden,
+// and the board is read afresh the moment it comes back into view.
 const hosted = new URL(api('api/state')).origin !== location.origin;
-tick();
-setInterval(() => !document.hidden && tick(), hosted ? 10_000 : 1000);
-document.addEventListener('visibilitychange', () => !document.hidden && tick());
+pollWhileVisible({ run: tick, everyMs: hosted ? BOARD_EVERY_MS : BOARD_LOCAL_EVERY_MS }).start({ now: true });

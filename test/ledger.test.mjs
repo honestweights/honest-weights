@@ -304,7 +304,8 @@ test('the measuring page names every field a result contains and every host it c
   // and job pages. The measuring page never contacts it.
   // x.com is where the front page's "Post it on X" link goes when an asker
   // presses it; no page loads anything from it. honestweights.github.io is
-  // this site's own address, put into what an asker shares.
+  // this site's own address, put into what an asker shares and what a phone
+  // passes on from the lending page.
   const coordinator = 'honest-weights.widgetworks.workers.dev';
   const named = ['cdn.jsdelivr.net', 'huggingface.co', 'github.com', 'localscore.ai', 'raw.githubusercontent.com', 'arxiv.org', 'x.com', 'honestweights.github.io', coordinator];
   assert.ok(!read('public/measure.html').includes(coordinator) && !read('public/measure.js').includes(coordinator), 'the measuring page must not contact the coordinator');
